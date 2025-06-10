@@ -55,7 +55,7 @@ import androidx.compose.material3.Icon
 @Composable
 fun HomeScreen(username: String = "Juan", navController: NavController) {
     val menuItems = listOf(
-        MenuItem("Caja", Icons.Default.PointOfSale),
+        MenuItem("Caja", Icons.Default.PointOfSale ),
         MenuItem("Comprobantes", Icons.Default.ReceiptLong),
         MenuItem("Listado CPE", Icons.Default.List),
         MenuItem("Créditos", Icons.Default.CreditCard),
@@ -79,7 +79,7 @@ fun HomeScreen(username: String = "Juan", navController: NavController) {
     ) {
         HeaderSection(username = username)
         Spacer(modifier = Modifier.height(12.dp))
-        MenuGrid(menuItems)
+        MenuGrid(menuItems, navController)
     }
 }
 
@@ -92,24 +92,28 @@ fun HeaderSection(username: String) {
 }
 
 @Composable
-fun MenuGrid(menuItems: List<MenuItem>) {
+fun MenuGrid(menuItems: List<MenuItem>, navController: NavController) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         contentPadding = PaddingValues(8.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         items(menuItems.size) { index ->
-            MenuItemCard(menuItems[index])
+            MenuItemCard(menuItems[index], onClick = {
+                when (menuItems[index].title) {
+                    "Caja" -> navController.navigate("cashes")
+                }
+            })
         }
     }
 }
 
 @Composable
-fun MenuItemCard(item: MenuItem) {
+fun MenuItemCard(item: MenuItem, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .padding(8.dp)
-            .clickable { /* Acciones */ }
+            .clickable { onClick() }
             .fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

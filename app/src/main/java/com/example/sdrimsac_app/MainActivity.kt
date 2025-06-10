@@ -49,6 +49,7 @@ import com.example.sdrimsac_app.ui.home.HomeScreen
 import com.example.sdrimsac_app.ui.login.LoginScreen
 import kotlinx.coroutines.launch
 import androidx.core.content.edit
+import com.example.sdrimsac_app.ui.cash.CajaScreen
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
@@ -90,6 +91,7 @@ class MainActivity : ComponentActivity() {
                             composable("homeScreen") {
                                 HomeScreen(navController = navController)
                             }
+                            composable("cashes") { CajaScreen(navController = navController) }
                         }
                     }
                 }
