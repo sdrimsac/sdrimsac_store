@@ -117,7 +117,17 @@ fun MenuGrid(menuItems: List<MenuItem>, navController: NavController) {
             MenuItemCard(item = item, onClick = {
                 when (item.title) {
                     "Caja" -> navController.navigate("cashes")
-                    // Agrega más navegaciones aquí para otros ítems
+                    "Comprobantes" -> navController.navigate("documents")
+                    "Listado CPE" -> navController.navigate("invoices")
+                    "Créditos" -> navController.navigate("credits")
+                    "Cotización" -> navController.navigate("qotations")
+                    "Compras" -> navController.navigate("purchases")
+                    "Guía de Remisión" -> navController.navigate("dispatches")
+                    "Contabilidad" -> navController.navigate("accounting")
+                    "Reportes" -> navController.navigate("reports")
+                    "Inventario" -> navController.navigate("items")
+                    "Mantenimiento" -> navController.navigate("maintences")
+                    "Configuración" -> navController.navigate("configurations")
                 }
             })
         }
