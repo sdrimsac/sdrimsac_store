@@ -3,7 +3,8 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Check estilizado -->
     <path
         android:fillColor="#FF000000"
-        android:pathData="M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41L9,16.17z"/>
+        android:pathData="M8.5,16.6l-4.1,-4.1c-0.3,-0.3 -0.3,-0.8 0,-1.1 0.3,-0.3 0.8,-0.3 1.1,0l3.5,3.5 8.5,-8.5c0.3,-0.3 0.8,-0.3 1.1,0 0.3,0.3 0.3,0.8 0,1.1l-9,9c-0.3,0.3 -0.8,0.3 -1.1,0z"/>
 </vector>
