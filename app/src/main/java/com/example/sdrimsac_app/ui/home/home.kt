@@ -123,7 +123,7 @@ fun MenuGrid(menuItems: List<MenuItem>, navController: NavController) {
                     "Cotización" -> navController.navigate("qotations")
                     "Compras" -> navController.navigate("purchases")
                     "Guía de Remisión" -> navController.navigate("dispatches")
-                    "Contabilidad" -> navController.navigate("accounting")
+                    "Contabilidad" -> navController.navigate("acountings")
                     "Reportes" -> navController.navigate("reports")
                     "Inventario" -> navController.navigate("items")
                     "Mantenimiento" -> navController.navigate("maintences")
