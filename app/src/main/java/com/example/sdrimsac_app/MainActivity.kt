@@ -1,6 +1,8 @@
 package com.example.sdrimsac_app
 
+import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -27,9 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,8 +44,13 @@ import com.example.sdrimsac_app.ui.theme.Sdrimsac_appTheme
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.sdrimsac_app.interfaces.RetrofitInstance
 import com.example.sdrimsac_app.ui.home.HomeScreen
 import com.example.sdrimsac_app.ui.login.LoginScreen
+import kotlinx.coroutines.launch
+import androidx.core.content.edit
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,6 +102,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
     val textState = remember { mutableStateOf("") }
+    val contexto = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val resultado = remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = modifier
@@ -140,7 +151,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
             ),
             suffix = {
                 Text(
-                    text = ".sdrimsac.site",
+                    text = ".sdrimsac.xyz",
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     style = TextStyle(
                         fontWeight = FontWeight.Medium,
@@ -155,7 +166,33 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
         // Botón con diseño mejorado
         Button(
             onClick = {
-                navController.navigate("loginScreen") // Navegar a la pantalla de verificación
+                Log.d("BOTON", "Botón presionado")
+
+                scope.launch {
+                    val fqdn = textState.value + ".sdrimsac.xyz"
+                    Log.d("API", "Lanzando request con fqdn: $fqdn")
+
+                    try {
+                        val response = RetrofitInstance.api.verificarSubdominio(fqdn)
+
+                        Log.d("API", "Response: ${response.code()}")
+
+
+                        if (response.isSuccessful && response.body() != null) {
+                            val hostname = response.body()!!.fqdn
+                            Log.d("API", "Subdominio encontrado: $hostname")
+                            resultado.value = "¡Subdominio existe!"
+                            saveDomain(contexto, hostname)
+                            navController.navigate("loginScreen")
+                        } else {
+                            resultado.value = "Subdominio no encontrado"
+                            Log.d("API", "Respuesta no exitosa: ${response.errorBody()?.string()}")
+                        }
+                    } catch (e: Exception) {
+                        resultado.value = "Error de conexión: ${e.message}"
+                        Log.e("API", "Excepción lanzada", e)
+                    }
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -193,4 +230,25 @@ fun MainScreenPreview() {
             MainScreen(navController = navController)
         }
     }
+}
+
+
+fun getRetrofitInstance(context: Context): Retrofit {
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    val fqdn = prefs.getString("fqdn", null)
+    val baseUrl = if (fqdn != null) "https://$fqdn/api/" else "https://sdrimsac.xyz/api/"
+    return Retrofit.Builder()
+        .baseUrl(baseUrl)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+}
+
+fun saveDomain(context: Context, fqdn: String) {
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    prefs.edit { putString("fqdn", fqdn) }
+}
+
+fun getSavedFqdn(context: Context): String? {
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    return prefs.getString("fqdn", null)
 }
