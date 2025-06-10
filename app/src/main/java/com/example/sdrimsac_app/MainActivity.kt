@@ -52,6 +52,18 @@ import androidx.core.content.edit
 import com.example.sdrimsac_app.ui.cash.CajaScreen
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Error
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -108,6 +120,91 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
     val scope = rememberCoroutineScope()
     val resultado = remember { mutableStateOf<String?>(null) }
 
+    // Estados para controlar los diálogos
+    val showSuccessDialog = remember { mutableStateOf(false) }
+    val showErrorDialog = remember { mutableStateOf(false) }
+    val errorMessage = remember { mutableStateOf("") }
+
+    // Estado para controlar la carga
+    val isLoading = remember { mutableStateOf(false) }
+
+    // Diálogo de éxito
+    if (showSuccessDialog.value) {
+        AlertDialog(
+            onDismissRequest = { showSuccessDialog.value = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = Color(0xFF4CAF50), // Verde
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Éxito", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                }
+            },
+            text = {
+                Text(
+                    "Subdominio verificado correctamente.",
+                    fontSize = 16.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSuccessDialog.value = false
+                        navController.navigate("loginScreen")
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF4CAF50)
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Continuar")
+                }
+            },
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
+
+    // Diálogo de error
+    if (showErrorDialog.value) {
+        AlertDialog(
+            onDismissRequest = { showErrorDialog.value = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Error,
+                        contentDescription = null,
+                        tint = Color(0xFFF44336), // Rojo
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Error", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                }
+            },
+            text = {
+                Text(
+                    errorMessage.value,
+                    fontSize = 16.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showErrorDialog.value = false },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFF44336)
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Reintentar")
+                }
+            },
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -126,8 +223,59 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
             modifier = Modifier.padding(bottom = 32.dp)
         )
 
+        // Campo personalizado con sufijo visible
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (textState.value.isEmpty())
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                else
+                    MaterialTheme.colorScheme.primary
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White)
+                    .padding(horizontal = 16.dp)
+            ) {
+                BasicTextField(
+                    value = textState.value,
+                    onValueChange = { textState.value = it },
+                    textStyle = TextStyle(
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontSize = 16.sp
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                    decorationBox = { innerTextField ->
+                        if (textState.value.isEmpty()) {
+                            Text(
+                                "Ingrese su dominio",
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                fontSize = 16.sp
+                            )
+                        }
+                        innerTextField()
+                    }
+                )
+                Text(
+                    text = ".sdrimsac.xyz",
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
         // Campo de texto
-        OutlinedTextField(
+        /*OutlinedTextField(
             value = textState.value,
             onValueChange = { textState.value = it },
             label = {
@@ -161,14 +309,22 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                     )
                 )
             }
-        )
+        )*/
 
         Spacer(modifier = Modifier.height(32.dp))
 
         // Botón con diseño mejorado
         Button(
             onClick = {
+
+                if (textState.value.isEmpty()) {
+                    errorMessage.value = "Por favor ingrese un dominio"
+                    showErrorDialog.value = true
+                    return@Button
+                }
+
                 Log.d("BOTON", "Botón presionado")
+                isLoading.value = true
 
                 scope.launch {
                     val fqdn = textState.value + ".sdrimsac.xyz"
@@ -185,14 +341,26 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                             Log.d("API", "Subdominio encontrado: $hostname")
                             resultado.value = "¡Subdominio existe!"
                             saveDomain(contexto, hostname)
-                            navController.navigate("loginScreen")
+                            showSuccessDialog.value = true
                         } else {
+                            // Manejo específico de códigos de error
+                            errorMessage.value = when (response.code()) {
+                                404 -> "Subdominio no encontrado"
+                                400 -> "Solicitud incorrecta"
+                                500 -> "Error en el servidor"
+                                else -> "Error desconocido (${response.code()})"
+                            }
+                            showErrorDialog.value = true
                             resultado.value = "Subdominio no encontrado"
                             Log.d("API", "Respuesta no exitosa: ${response.errorBody()?.string()}")
                         }
                     } catch (e: Exception) {
+                        errorMessage.value = "Error de conexión: ${e.message ?: "Intente nuevamente"}"
+                        showErrorDialog.value = true
                         resultado.value = "Error de conexión: ${e.message}"
                         Log.e("API", "Excepción lanzada", e)
+                    } finally {
+                        isLoading.value = false
                     }
                 }
             },
@@ -207,15 +375,25 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
-            )
+            ),
+            enabled = !isLoading.value
         ) {
-            Text(
-                "VERIFICAR AHORA",
-                style = TextStyle(
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+            if (isLoading.value) {
+                // Indicador de carga
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(24.dp)
                 )
-            )
+            } else {
+                Text(
+                    "VERIFICAR AHORA",
+                    style = TextStyle(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
         }
     }
 }

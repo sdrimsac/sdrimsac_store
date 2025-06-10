@@ -48,6 +48,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 
 
 
@@ -55,26 +57,27 @@ import androidx.compose.material3.Icon
 @Composable
 fun HomeScreen(username: String = "Juan", navController: NavController) {
     val menuItems = listOf(
-        MenuItem("Caja", Icons.Default.PointOfSale ),
-        MenuItem("Comprobantes", Icons.Default.ReceiptLong),
-        MenuItem("Listado CPE", Icons.Default.List),
-        MenuItem("Créditos", Icons.Default.CreditCard),
-        MenuItem("Cotización", Icons.Default.Group),
-        MenuItem("Compras", Icons.Default.ShoppingBag),
-        MenuItem("Guía de Remisión", Icons.Default.LocalShipping),
-        MenuItem("Contabilidad", Icons.Default.Calculate),
-        MenuItem("Reportes", Icons.Default.BarChart),
-        MenuItem("Inventario", Icons.Default.Inventory),
-        MenuItem("Mantenimiento", Icons.Default.Build),
-        MenuItem("Configuración", Icons.Default.Settings),
-        MenuItem("Soporte", Icons.Default.AccountBox),
-        MenuItem("Cerrar Sesión", Icons.Default.PowerSettingsNew, isLogout = true)
+        // Usando recursos XML personalizados para algunos íconos
+        MenuItem("Caja", iconVector = Icons.Default.PointOfSale),
+        MenuItem("Comprobantes", iconType = IconType.DrawableResource(R.drawable.cpe)),
+        MenuItem("Listado CPE", iconVector = Icons.Default.List),
+        MenuItem("Créditos", iconVector = Icons.Default.CreditCard),
+        MenuItem("Cotización", iconVector = Icons.Default.Group),
+        MenuItem("Compras", iconVector = Icons.Default.ShoppingBag),
+        MenuItem("Guía de Remisión", iconVector = Icons.Default.LocalShipping),
+        MenuItem("Contabilidad", iconVector = Icons.Default.Calculate),
+        MenuItem("Reportes", iconVector = Icons.Default.BarChart),
+        MenuItem("Inventario", iconVector = Icons.Default.Inventory),
+        MenuItem("Mantenimiento", iconVector = Icons.Default.Build),
+        MenuItem("Configuración", iconVector = Icons.Default.Settings),
+        MenuItem("Soporte",  iconType = IconType.DrawableResource(R.drawable.whatsapp)),
+        MenuItem("Cerrar Sesión", iconVector = Icons.Default.PowerSettingsNew, isLogout = true)
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFD3D3BD)) // color similar al fondo de la imagen
+            .background(MaterialTheme.colorScheme.background) // color similar al fondo de la imagen
             .padding(16.dp)
     ) {
         HeaderSection(username = username)
@@ -85,9 +88,21 @@ fun HomeScreen(username: String = "Juan", navController: NavController) {
 
 @Composable
 fun HeaderSection(username: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("TU NEGOCIO", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Usuario: $username - Administrador", fontSize = 16.sp)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "TU NEGOCIO",
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = "Usuario: $username - Administrador",
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onBackground
+        )
     }
 }
 
@@ -98,10 +113,11 @@ fun MenuGrid(menuItems: List<MenuItem>, navController: NavController) {
         contentPadding = PaddingValues(8.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(menuItems.size) { index ->
-            MenuItemCard(menuItems[index], onClick = {
-                when (menuItems[index].title) {
+        items(menuItems) { item ->
+            MenuItemCard(item = item, onClick = {
+                when (item.title) {
                     "Caja" -> navController.navigate("cashes")
+                    // Agrega más navegaciones aquí para otros ítems
                 }
             })
         }
@@ -110,6 +126,8 @@ fun MenuGrid(menuItems: List<MenuItem>, navController: NavController) {
 
 @Composable
 fun MenuItemCard(item: MenuItem, onClick: () -> Unit) {
+    val tintColor = if (item.isLogout) Color.Red else MaterialTheme.colorScheme.primary
+
     Column(
         modifier = Modifier
             .padding(8.dp)
@@ -117,23 +135,66 @@ fun MenuItemCard(item: MenuItem, onClick: () -> Unit) {
             .fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = item.icon,
-            contentDescription = item.title,
-            tint = if (item.isLogout) Color.Red else Color.DarkGray,
-            modifier = Modifier.size(40.dp)
-        )
+        // Contenedor blanco redondeado para el icono
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            // Renderizar el icono según su tipo
+            when {
+                item.iconType != null && item.iconType is IconType.DrawableResource -> {
+                    Icon(
+                        painter = painterResource(id = (item.iconType as IconType.DrawableResource).resId),
+                        contentDescription = item.title,
+                        tint = tintColor,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                item.iconVector != null -> {
+                    Icon(
+                        imageVector = item.iconVector,
+                        contentDescription = item.title,
+                        tint = tintColor,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         Text(
             text = item.title,
             fontSize = 14.sp,
-            color = if (item.isLogout) Color.Red else Color.Black,
-            textAlign = TextAlign.Center
+            color = if (item.isLogout) Color.Red else MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Medium
         )
     }
 }
 
+// Tipos de iconos soportados
+sealed class IconType {
+    data class DrawableResource(@androidx.annotation.DrawableRes val resId: Int) : IconType()
+}
+
 data class MenuItem(
     val title: String,
-    val icon: ImageVector,
+    val iconVector: ImageVector? = null,
+    val iconType: IconType? = null,
     val isLogout: Boolean = false
-)
+) {
+    init {
+        // Validar que solo un tipo de icono esté presente
+        require(!(iconVector != null && iconType != null)) {
+            "MenuItem solo puede tener un tipo de icono: vector o drawable"
+        }
+        require(iconVector != null || iconType != null) {
+            "MenuItem debe tener al menos un tipo de icono"
+        }
+    }
+}
