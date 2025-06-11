@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavHostController
+import androidx.compose.foundation.clickable
 
 @Composable
 fun MaintencesScreen(navController: NavHostController) {
@@ -33,13 +34,13 @@ fun MaintencesScreen(navController: NavHostController) {
         ) {
             Icon(
                 imageVector = Icons.Default.PointOfSale, // Icono tipo caja registradora
-                contentDescription = "Caja",
+                contentDescription = "Manatenimiento",
                 tint = Color.White,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "CAJA",
+                text = "MANTENIMIENTO",
                 color = Color.White,
                 style = MaterialTheme.typography.titleLarge
             )
@@ -52,7 +53,12 @@ fun MaintencesScreen(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            MaintenceOption(icon = Icons.Default.Inbox, text = "Clientes")
+            //MaintenceOption(icon = Icons.Default.Inbox, text = "Clientes")
+            MaintenceOption(
+                icon = Icons.Default.Inbox,
+                text = "Clientes",
+                onClick = { navController.navigate("persons") }
+            )
             MaintenceOption(icon = Icons.Default.ArrowDownward, text = "Proveedores")
             MaintenceOption(icon = Icons.Default.ArrowUpward, text = "Categorias")
         }
@@ -71,9 +77,14 @@ fun MaintencesScreen(navController: NavHostController) {
 }
 
 @Composable
-fun MaintenceOption(icon: ImageVector, text: String) {
+fun MaintenceOption(
+    icon: ImageVector,
+    text: String,
+    onClick: (() -> Unit)? = null
+) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = if (onClick != null) Modifier.clickable { onClick() } else Modifier
     ) {
         Icon(
             imageVector = icon,
@@ -89,4 +100,6 @@ fun MaintenceOption(icon: ImageVector, text: String) {
         )
     }
 }
+
+
 

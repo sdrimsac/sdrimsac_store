@@ -1,6 +1,5 @@
 package com.example.sdrimsac_app.ui.maintenance.persons
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,12 +12,49 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.border
+import androidx.navigation.NavHostController
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.PersonViewModel
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.*
+import android.content.Context
+import androidx.compose.runtime.livedata.observeAsState
+import android.util.Log
+import com.example.sdrimsac_app.getSavedFqdn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+
 
 @Composable
-fun SimpleUserCardUI() {
+fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewModel = viewModel()) {
+
+    val context = LocalContext.current
+    val clientes by personViewModel.clientes.observeAsState(emptyList())
+    var searchText by remember { mutableStateOf("") }
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    val token = prefs.getString("token", null)
+    val fqdn = getSavedFqdn(context)
+
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        Log.d("PersonsScreen", "Token obtenido en LaunchedEffect: $token")
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            personViewModel.RecordsClients(token, fqdn)
+        } else {
+            Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
+        }
+    }
+
+    val filteredClientes = clientes.filter {
+        it.name?.contains(searchText, ignoreCase = true) == true ||
+                it.number?.contains(searchText, ignoreCase = true) == true
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -30,14 +66,13 @@ fun SimpleUserCardUI() {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             OutlinedTextField(
-                value = "",
-                onValueChange = {},
+                value = searchText,
+                onValueChange = { searchText = it },
                 placeholder = { Text("Buscar") },
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp),
                 shape = RoundedCornerShape(25.dp),
-
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -53,32 +88,39 @@ fun SimpleUserCardUI() {
         Spacer(modifier = Modifier.height(32.dp))
 
         // Tarjeta blanca con borde negro
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp)
-                .border(1.dp, Color.Black, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color.White)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("JUAN PEREZ LUDEÑA", fontSize = 14.sp)
-                    Text("79688689877", fontSize = 12.sp)
-                    Text("346456546754", fontSize = 12.sp)
-                }
-
+            items(filteredClientes) { cliente ->
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFFD6D6)) // Círculo rosado
-                )
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .border(1.dp, Color.Black, RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(cliente.name ?: "", fontSize = 14.sp)
+                            Text(cliente.number ?: "", fontSize = 12.sp)
+                            Text(cliente.telephone ?: "", fontSize = 12.sp)
+                            Text(cliente.address ?: "", fontSize = 12.sp)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFFD6D6))
+                        )
+                    }
+                }
             }
         }
     }

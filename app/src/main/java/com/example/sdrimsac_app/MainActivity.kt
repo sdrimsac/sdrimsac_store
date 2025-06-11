@@ -71,6 +71,7 @@ import com.example.sdrimsac_app.ui.documents.DocumentsScreen
 import com.example.sdrimsac_app.ui.invoice.InvoiceScreen
 import com.example.sdrimsac_app.ui.items.ItemsScreen
 import com.example.sdrimsac_app.ui.maintenance.MaintencesScreen
+import com.example.sdrimsac_app.ui.maintenance.persons.PersonsScreen
 import com.example.sdrimsac_app.ui.purchases.PurchasesScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
@@ -149,6 +150,9 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("reports"){
                                 ReportsScreen(navController = navController)
+                            }
+                            composable( "persons") {
+                                PersonsScreen(navController = navController)
                             }
                         }
                     }

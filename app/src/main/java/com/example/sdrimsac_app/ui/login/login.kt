@@ -286,7 +286,32 @@ fun LoginScreen(navController: NavController) {
                                                             val api = retrofit.create(ApiService::class.java)
                                                             val response = api.login(mapOf("pin" to pinState.value))
                                                             Log.d("API", "Respuesta del login: ${response.body()}")
+                                                            //if (response.isSuccessful && (response.body()?.get("success") as? Boolean == true)) {
+                                                            //    val token = response.body()?.get("token") as? String
+                                                            //    if (token != null) {
+                                                            //        Log.d("API", "Token recibido y listo para guardar: $token")
+                                                            //        val editor = prefs.edit()
+                                                            //        editor.putString("token", token)
+                                                            //        editor.apply()
+                                                            //    }
+
+                                                            //    showSuccessDialog = true
+                                                            //} else {
+                                                            //    errorMessage = "PIN incorrecto"
+                                                            //    showErrorDialog = true
+                                                            //    resultado.value = "PIN incorrecto"
+                                                            //    pinState.value = ""
+                                                            //}
                                                             if (response.isSuccessful && (response.body()?.get("success") as? Boolean == true)) {
+                                                                val user = response.body()?.get("user") as? Map<*, *>
+                                                                val token = user?.get("api_token") as? String
+                                                                if (token != null) {
+                                                                    Log.d("API", "Token recibido y listo para guardar: $token")
+                                                                    val editor = prefs.edit()
+                                                                    editor.putString("token", token)
+                                                                    editor.apply()
+                                                                }
+
                                                                 showSuccessDialog = true
                                                             } else {
                                                                 errorMessage = "PIN incorrecto"
@@ -294,6 +319,7 @@ fun LoginScreen(navController: NavController) {
                                                                 resultado.value = "PIN incorrecto"
                                                                 pinState.value = ""
                                                             }
+
                                                         } else {
                                                             resultado.value = "No hay subdominio guardado"
                                                             errorMessage = "No hay subdominio configurado"
