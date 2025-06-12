@@ -1,7 +1,9 @@
 package com.example.sdrimsac_app.ui.reports
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,23 +13,34 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.TrendingDown
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.example.sdrimsac_app.ui.documents.DocumentsOption
 
 @Composable
 fun ReportsScreen(navController: NavHostController) {
@@ -35,71 +48,133 @@ fun ReportsScreen(navController: NavHostController) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
-            .padding(16.dp)
     ) {
         // Encabezado
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF003366))
-                .padding(16.dp),
+                .padding(vertical = 16.dp, horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.PointOfSale, // Icono tipo caja registradora
-                contentDescription = "Caja",
-                tint = Color.White,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "CAJA",
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge
-            )
+            IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Regresar",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            // Contenedor para título e icono juntos
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "REPORTES",
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(8.dp)) // Espacio reducido entre texto e icono
+                Icon(
+                    imageVector = Icons.Default.BarChart,
+                    contentDescription = "Reporte",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
         }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Fila superior: Apertura/Cierre, Ingresos, Gastos
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
+        // Contenido principal
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ReportsOption(icon = Icons.Default.Inbox, text = "Clientes")
-            ReportsOption(icon = Icons.Default.ArrowDownward, text = "Proveedores")
-            ReportsOption(icon = Icons.Default.ArrowUpward, text = "Categorias")
-        }
+            // Fila superior
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                ReportsOption(
+                    icon = Icons.Default.Inbox,
+                    text = "Clientes",
+                    onClick = { /* Acción aquí */ }
+                )
+                ReportsOption(
+                    icon = Icons.Default.TrendingUp,
+                    text = "Proveedores",
+                    onClick = { /* Acción aquí */ }
+                )
+                ReportsOption(
+                    icon = Icons.Default.TrendingDown,
+                    text = "Categorias",
+                    onClick = { /* Acción aquí */ }
+                )
+            }
 
-        Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(48.dp))
 
-        // Fila inferior: Historial, Comprobantes
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            ReportsOption(icon = Icons.Default.History, text = "Marca")
-            ReportsOption(icon = Icons.Default.Description, text = "Unidad de Medida")
+            // Fila inferior
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                ReportsOption(
+                    icon = Icons.Default.History,
+                    text = "Marca",
+                    onClick = { /* Acción aquí */ }
+                )
+                ReportsOption(
+                    icon = Icons.Default.Receipt,
+                    text = "Unidad de Medida",
+                    onClick = { /* Acción aquí */ }
+                )
+            }
         }
     }
 }
 
 @Composable
-fun ReportsOption(icon: ImageVector, text: String) {
+fun ReportsOption(icon: ImageVector, text: String, onClick: () -> Unit) {
     Column(
+        modifier = Modifier
+            .width(120.dp)
+            .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = text,
-            tint = Color.DarkGray,
-            modifier = Modifier.size(48.dp)
-        )
+        // Contenedor circular para el icono
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = text,
+                tint = Color(0xFF003366),
+                modifier = Modifier.size(32.dp)
+            )
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
+
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = Color.DarkGray
+            color = Color(0xFF003366),
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
     }
 }

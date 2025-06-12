@@ -64,6 +64,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Error
 import com.example.sdrimsac_app.ui.accounting.AcountingScreen
+import com.example.sdrimsac_app.ui.cash.box.BoxesScreen
 import com.example.sdrimsac_app.ui.configurations.ConfigurationScreen
 import com.example.sdrimsac_app.ui.credits.CreditsScreen
 import com.example.sdrimsac_app.ui.dispatches.DispatchesScreen
@@ -153,6 +154,9 @@ class MainActivity : ComponentActivity() {
                             }
                             composable( "persons") {
                                 PersonsScreen(navController = navController)
+                            }
+                            composable("boxes") {
+                                BoxesScreen(navController = navController)
                             }
                         }
                     }

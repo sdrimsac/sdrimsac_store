@@ -15,6 +15,12 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavHostController
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.example.sdrimsac_app.ui.reports.ReportsOption
 
 @Composable
 fun MaintencesScreen(navController: NavHostController) {
@@ -22,56 +28,95 @@ fun MaintencesScreen(navController: NavHostController) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
-            .padding(16.dp)
     ) {
         // Encabezado
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF003366))
-                .padding(16.dp),
+                .padding(vertical = 16.dp, horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.PointOfSale, // Icono tipo caja registradora
-                contentDescription = "Manatenimiento",
-                tint = Color.White,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "MANTENIMIENTO",
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge
-            )
+            IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Regresar",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            // Contenedor para título e icono juntos
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "MANTENIMIENTO",
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(8.dp)) // Espacio reducido entre texto e icono
+                Icon(
+                    imageVector = Icons.Default.BarChart,
+                    contentDescription = "Reporte",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
         }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Fila superior: Apertura/Cierre, Ingresos, Gastos
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
+        // Contenido principal
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            //MaintenceOption(icon = Icons.Default.Inbox, text = "Clientes")
-            MaintenceOption(
-                icon = Icons.Default.Inbox,
-                text = "Clientes",
-                onClick = { navController.navigate("persons") }
-            )
-            MaintenceOption(icon = Icons.Default.ArrowDownward, text = "Proveedores")
-            MaintenceOption(icon = Icons.Default.ArrowUpward, text = "Categorias")
-        }
+            // Fila superior
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                MaintenceOption(
+                    icon = Icons.Default.Inbox,
+                    text = "Clientes",
+                    onClick = { navController.navigate("persons") }
+                )
+                MaintenceOption(
+                    icon = Icons.Default.TrendingUp,
+                    text = "Proveedores",
+                    onClick = { /* Acción aquí */ }
+                )
+                MaintenceOption(
+                    icon = Icons.Default.TrendingDown,
+                    text = "Categorias",
+                    onClick = { /* Acción aquí */ }
+                )
+            }
 
-        Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(48.dp))
 
-        // Fila inferior: Historial, Comprobantes
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            MaintenceOption(icon = Icons.Default.History, text = "Marca")
-            MaintenceOption(icon = Icons.Default.Description, text = "Unidad de Medida")
+            // Fila inferior
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                MaintenceOption(
+                    icon = Icons.Default.History,
+                    text = "Marca",
+                    onClick = { /* Acción aquí */ }
+                )
+                MaintenceOption(
+                    icon = Icons.Default.Receipt,
+                    text = "Unidad de Medida",
+                    onClick = { /* Acción aquí */ }
+                )
+            }
         }
     }
 }
@@ -80,23 +125,40 @@ fun MaintencesScreen(navController: NavHostController) {
 fun MaintenceOption(
     icon: ImageVector,
     text: String,
-    onClick: (() -> Unit)? = null
+    onClick: () -> Unit
 ) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = if (onClick != null) Modifier.clickable { onClick() } else Modifier
+        modifier = Modifier
+            .width(120.dp)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = text,
-            tint = Color.DarkGray,
-            modifier = Modifier.size(48.dp)
-        )
+        // Contenedor circular para el icono
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = text,
+                tint = Color(0xFF003366),
+                modifier = Modifier.size(32.dp)
+            )
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
+
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = Color.DarkGray
+            color = Color(0xFF003366),
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
     }
 }

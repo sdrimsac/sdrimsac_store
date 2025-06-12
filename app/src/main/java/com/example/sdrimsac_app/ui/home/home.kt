@@ -1,5 +1,6 @@
 package com.example.sdrimsac_app.ui.home
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -45,11 +46,22 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import com.example.sdrimsac_app.ui.components.AppFooter // Importa el nuevo componente
 
 
 
@@ -77,12 +89,12 @@ fun HomeScreen(username: String = "Juan", navController: NavController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background) // color similar al fondo de la imagen
-            .padding(16.dp)
+            .background(Color(0xFFC4C3B9)) // color similar al fondo de la imagen
     ) {
         HeaderSection(username = username)
         Spacer(modifier = Modifier.height(12.dp))
-        MenuGrid(menuItems, navController)
+        MenuGrid(menuItems, navController, Modifier.weight(1f))
+        AppFooter()
     }
 }
 
@@ -92,51 +104,137 @@ fun HeaderSection(username: String) {
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "TU NEGOCIO",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = "Usuario: $username - Administrador",
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    }
-}
+        // Fila para las imágenes
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(90.dp)
+                .padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Imagen izquierda
+            Image(
+                painter = painterResource(id = R.drawable.logo_empresa),
+                contentDescription = "Logo Empresa",
+                modifier = Modifier
+                    .size(60.dp)
+                    .weight(1f),
+                alignment = Alignment.CenterStart
+            )
 
-@Composable
-fun MenuGrid(menuItems: List<MenuItem>, navController: NavController) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        contentPadding = PaddingValues(8.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        items(menuItems) { item ->
-            MenuItemCard(item = item, onClick = {
-                when (item.title) {
-                    "Caja" -> navController.navigate("cashes")
-                    "Comprobantes" -> navController.navigate("documents")
-                    "Listado CPE" -> navController.navigate("invoices")
-                    "Créditos" -> navController.navigate("credits")
-                    "Cotización" -> navController.navigate("qotations")
-                    "Compras" -> navController.navigate("purchases")
-                    "Guía de Remisión" -> navController.navigate("dispatches")
-                    "Contabilidad" -> navController.navigate("acountings")
-                    "Reportes" -> navController.navigate("reports")
-                    "Inventario" -> navController.navigate("items")
-                    "Mantenimiento" -> navController.navigate("maintences")
-                    "Configuración" -> navController.navigate("configurations")
-                }
-            })
+            // Espacio central (para mantener el texto centrado)
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Imagen derecha
+            Image(
+                painter = painterResource(id = R.drawable.logo_sistema),
+                contentDescription = "Logo Sistema",
+                modifier = Modifier
+                    .size(60.dp)
+                    .weight(1f),
+                alignment = Alignment.CenterEnd
+            )
+        }
+
+        // Texto con fondo de color primario
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "TU NEGOCIO",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White, // Texto blanco para contraste
+                textAlign = TextAlign.Center
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "Usuario: $username - Administrador",
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
 
 @Composable
-fun MenuItemCard(item: MenuItem, onClick: () -> Unit) {
+fun MenuGrid(menuItems: List<MenuItem>, navController: NavController, modifier: Modifier = Modifier) {
+    val selectedItemTitleState = remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope() // Añade este scope
+
+    // Reacciona a cambios en la selección
+    LaunchedEffect(selectedItemTitleState.value) {
+        selectedItemTitleState.value?.let { title ->
+            // Pequeño delay para la animación
+            delay(150)
+            when (title) {
+                "Caja" -> navController.navigate("cashes")
+                "Comprobantes" -> navController.navigate("documents")
+                "Listado CPE" -> navController.navigate("invoices")
+                "Créditos" -> navController.navigate("credits")
+                "Cotización" -> navController.navigate("qotations")
+                "Compras" -> navController.navigate("purchases")
+                "Guía de Remisión" -> navController.navigate("dispatches")
+                "Contabilidad" -> navController.navigate("acountings")
+                "Reportes" -> navController.navigate("reports")
+                "Inventario" -> navController.navigate("items")
+                "Mantenimiento" -> navController.navigate("maintences")
+                "Configuración" -> navController.navigate("configurations")
+                "Cerrar Sesión" -> navController.navigate("login") { popUpTo(0) }
+            }
+            // Resetear después de navegar
+            selectedItemTitleState.value = null
+        }
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        contentPadding = PaddingValues(8.dp),
+        modifier = modifier.fillMaxSize()
+    ) {
+        items(menuItems) { item ->
+            MenuItemCard(
+                item = item,
+                isSelected = selectedItemTitleState.value == item.title,
+                onClick = {
+                    // Solo actualiza el estado aquí
+                    selectedItemTitleState.value = item.title
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun MenuItemCard(item: MenuItem, isSelected: Boolean = false, onClick: () -> Unit) {
     val tintColor = if (item.isLogout) Color.Red else MaterialTheme.colorScheme.primary
+    val backgroundColor by animateColorAsState(
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.White
+    )
+
+    val iconColor by animateColorAsState(
+        targetValue = when {
+            isSelected -> Color.White
+            item.isLogout -> Color.Red
+            else -> MaterialTheme.colorScheme.primary
+        }
+    )
 
     Column(
         modifier = Modifier
@@ -150,7 +248,7 @@ fun MenuItemCard(item: MenuItem, onClick: () -> Unit) {
             modifier = Modifier
                 .size(72.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
+                .background(backgroundColor)
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -160,7 +258,7 @@ fun MenuItemCard(item: MenuItem, onClick: () -> Unit) {
                     Icon(
                         painter = painterResource(id = (item.iconType as IconType.DrawableResource).resId),
                         contentDescription = item.title,
-                        tint = tintColor,
+                        tint = iconColor,
                         modifier = Modifier.size(32.dp)
                     )
                 }
@@ -168,7 +266,7 @@ fun MenuItemCard(item: MenuItem, onClick: () -> Unit) {
                     Icon(
                         imageVector = item.iconVector,
                         contentDescription = item.title,
-                        tint = tintColor,
+                        tint = iconColor,
                         modifier = Modifier.size(32.dp)
                     )
                 }
