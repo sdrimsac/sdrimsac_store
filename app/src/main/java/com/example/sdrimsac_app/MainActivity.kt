@@ -71,11 +71,15 @@ import com.example.sdrimsac_app.ui.dispatches.DispatchesScreen
 import com.example.sdrimsac_app.ui.documents.DocumentsScreen
 import com.example.sdrimsac_app.ui.invoice.InvoiceScreen
 import com.example.sdrimsac_app.ui.items.ItemsScreen
+import com.example.sdrimsac_app.ui.items.product.CreateProductScreen
+import com.example.sdrimsac_app.ui.items.product.ListProductScreen
 import com.example.sdrimsac_app.ui.maintenance.MaintencesScreen
 import com.example.sdrimsac_app.ui.maintenance.persons.PersonsScreen
 import com.example.sdrimsac_app.ui.purchases.PurchasesScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 
 
 class MainActivity : ComponentActivity() {
@@ -102,7 +106,7 @@ class MainActivity : ComponentActivity() {
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                         NavHost(
                             navController = navController,
-                            startDestination = "mainScreen",
+                            startDestination = "homeScreen",
                             modifier = Modifier
                                 .padding(innerPadding)
                                 .background(MaterialTheme.colorScheme.background)
@@ -158,6 +162,12 @@ class MainActivity : ComponentActivity() {
                             composable("boxes") {
                                 BoxesScreen(navController = navController)
                             }
+                            composable("listProduct") {
+                                ListProductScreen(navController = navController)
+                            }
+                            composable("createProduct") {
+                                CreateProductScreen(navController = navController)
+                            }
                         }
                     }
                 }
@@ -182,16 +192,31 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
     // Estado para controlar la carga
     val isLoading = remember { mutableStateOf(false) }
 
+    LaunchedEffect(showSuccessDialog.value) {
+        if (showSuccessDialog.value) {
+            delay(2000) // Esperar 2 segundos
+            showSuccessDialog.value = false
+            navController.navigate("loginScreen") // Navegar después de cerrar
+        }
+    }
+
+    LaunchedEffect(showErrorDialog.value) {
+        if (showErrorDialog.value) {
+            delay(2000) // Esperar 2 segundos
+            showErrorDialog.value = false
+        }
+    }
+
     // Diálogo de éxito
     if (showSuccessDialog.value) {
         AlertDialog(
-            onDismissRequest = { showSuccessDialog.value = false },
+            onDismissRequest = { /* No permitir cierre manual */ },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = Color(0xFF4CAF50), // Verde
+                        tint = Color(0xFF4CAF50),
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -199,25 +224,14 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                 }
             },
             text = {
-                Text(
-                    "Subdominio verificado correctamente.",
-                    fontSize = 16.sp
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showSuccessDialog.value = false
-                        navController.navigate("loginScreen")
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF4CAF50)
-                    ),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Continuar")
+                Column {
+                    Text("Subdominio verificado correctamente.", fontSize = 16.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Redirigiendo...", fontSize = 14.sp, color = Color.Gray)
                 }
             },
+            confirmButton = { }, // Sin botón de confirmación
+            dismissButton = { }, // Sin botón de cancelar
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -225,13 +239,13 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
     // Diálogo de error
     if (showErrorDialog.value) {
         AlertDialog(
-            onDismissRequest = { showErrorDialog.value = false },
+            onDismissRequest = { /* No permitir cierre manual */ },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Error,
                         contentDescription = null,
-                        tint = Color(0xFFF44336), // Rojo
+                        tint = Color(0xFFF44336),
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -239,22 +253,10 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                 }
             },
             text = {
-                Text(
-                    errorMessage.value,
-                    fontSize = 16.sp
-                )
+                Text(errorMessage.value, fontSize = 16.sp)
             },
-            confirmButton = {
-                Button(
-                    onClick = { showErrorDialog.value = false },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFF44336)
-                    ),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Reintentar")
-                }
-            },
+            confirmButton = { }, // Sin botón de confirmación
+            dismissButton = { }, // Sin botón de cancelar
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -320,7 +322,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                     }
                 )
                 Text(
-                    text = ".sdrimsac.xyz",
+                    text = ".sdrimsac.site",
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium
@@ -344,7 +346,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                 isLoading.value = true
 
                 scope.launch {
-                    val fqdn = textState.value + ".sdrimsac.xyz"
+                    val fqdn = textState.value + ".sdrimsac.site"
                     Log.d("API", "Lanzando request con fqdn: $fqdn")
 
                     try {
@@ -372,7 +374,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                             Log.d("API", "Respuesta no exitosa: ${response.errorBody()?.string()}")
                         }
                     } catch (e: Exception) {
-                        errorMessage.value = "Error de conexión: ${e.message ?: "Intente nuevamente"}"
+                        errorMessage.value = "Error de conexión. Intente nuevamente"
                         showErrorDialog.value = true
                         resultado.value = "Error de conexión: ${e.message}"
                         Log.e("API", "Excepción lanzada", e)

@@ -112,12 +112,12 @@ fun ItemsScreen(navController: NavHostController) {
                 ItemsOption(
                     icon = Icons.Default.AllInbox,
                     text = "Lista de Productos",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("listProduct")}
                 )
                 ItemsOption(
                     icon = Icons.Default.AddBox,
                     text = "Crear Producto",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("createProduct") }
                 )
                 ItemsOption(
                     icon = Icons.Default.Category,

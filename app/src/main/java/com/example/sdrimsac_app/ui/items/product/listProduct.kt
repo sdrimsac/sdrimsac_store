@@ -1,0 +1,480 @@
+package com.example.sdrimsac_app.ui.items.product
+
+import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AllInbox
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.google.zxing.client.android.Intents
+import com.journeyapps.barcodescanner.CaptureActivity
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil.compose.AsyncImage
+import androidx.compose.foundation.lazy.items
+import coil.compose.rememberAsyncImagePainter
+
+
+data class Product(
+    val id: String,
+    val name: String,
+    val internalCode: String,
+    val price: Double,
+    val imageUrl: String? = null // URL de la imagen (puede ser null)
+)
+
+@Composable
+fun ListProductScreen(navController: NavController) {
+    var searchText by remember { mutableStateOf("") }
+    val context = LocalContext.current
+
+    // Lista de productos de ejemplo
+    val products = remember {
+        listOf(
+            Product(
+                id = "1",
+                name = "Leche Gloria Entera",
+                internalCode = "100014-2",
+                price = 3.50,
+                imageUrl = "https://inkscape.app/wp-content/uploads/imagen-vectorial.webp"
+            ),
+            Product(
+                id = "2",
+                name = "Arroz Costeño",
+                internalCode = "AC002",
+                price = 4.20,
+                imageUrl = "https://example.com/arroz.jpg"
+            ),
+            Product(
+                id = "3",
+                name = "Aceite Primor",
+                internalCode = "AP003",
+                price = 8.90,
+                imageUrl = null // Sin imagen
+            ),
+            Product(
+                id = "4",
+                name = "Atún Florida",
+                internalCode = "AF004",
+                price = 5.60,
+                imageUrl = "https://example.com/atun.jpg"
+            ),
+            Product(
+                id = "5",
+                name = "Fideos Don Vittorio",
+                internalCode = "FDV005",
+                price = 2.80,
+                imageUrl = "https://example.com/fideos.jpg"
+            ),
+            Product(
+                id = "6",
+                name = "Azucar Blanca",
+                internalCode = "AB006",
+                price = 2.80,
+                imageUrl = "https://i.blogs.es/8256d5/gpu-openai-chatgpt/500_333.jpeg"
+            )
+
+        )
+    }
+
+    // Filtrar productos según búsqueda
+    val filteredProducts = remember(searchText, products) {
+        if (searchText.isBlank()) {
+            products
+        } else {
+            products.filter { product ->
+                product.name.contains(searchText, ignoreCase = true) ||
+                        product.internalCode.contains(searchText, ignoreCase = true)
+            }
+        }
+    }
+
+    Column (
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFC4C3B9))
+    ) {
+        // Encabezado
+        ListProductHeader(navController)
+        // Campo de búsqueda
+        SearchProduct(
+            searchText = searchText,
+            onSearchTextChange = { searchText = it },
+            onScanBarcode = { barcode ->
+                searchText = barcode
+            }
+        )
+        // Lista de productos con scroll (MODIFICACIÓN PRINCIPAL)
+        Box(
+            modifier = Modifier
+                .weight(1f)  // Ocupa todo el espacio restante
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+            ProductList(
+                products = filteredProducts,
+                onProductClick = { productId ->
+                    navController.navigate("productDetail/$productId")
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun ListProductHeader(navController: NavController) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFC4C3B9))
+    ) {
+        // Encabezado
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF003366))
+                .padding(vertical = 16.dp, horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Regresar",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            // Contenedor para título e icono juntos
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Lista",
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(8.dp)) // Espacio reducido entre texto e icono
+                Icon(
+                    imageVector = Icons.Default.AllInbox,
+                    contentDescription = "Inventario",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+            // Espacio para alinear el icono a la derecha
+            Spacer(modifier = Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(25.dp))
+                    .background(Color.White)
+                    .padding(2.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                IconButton(
+                    onClick = {
+                        navController.navigate("createProduct") // Navegar a la pantalla de creación de producto
+                    },
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Inventario",
+                        tint = Color(0xFF003366),
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SearchProduct(
+    searchText: String,
+    onSearchTextChange: (String) -> Unit,
+    onScanBarcode: (String) -> Unit
+) {
+    val context = LocalContext.current
+
+    // Lanzador para el escáner
+    val barcodeLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val barcode = result.data?.getStringExtra(Intents.Scan.RESULT)
+            barcode?.let {
+                onScanBarcode(it)
+            }
+        } else if (result.resultCode == Activity.RESULT_CANCELED) {
+            Toast.makeText(context, "Escaneo cancelado", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Lanzador para permisos de cámara
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            launchBarcodeScanner(context, barcodeLauncher)
+        } else {
+            Toast.makeText(context, "Se requiere permiso de cámara", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = searchText,
+            onValueChange = { onSearchTextChange(it) },
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(16.dp),
+            placeholder = { Text("Buscar producto...") },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Buscar",
+                    tint = Color(0xFF003366)
+                )
+            },
+            trailingIcon = {
+                if (searchText.isNotEmpty()) {
+                    IconButton(onClick = { onSearchTextChange("") }) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Limpiar",
+                            tint = Color(0xFF003366)
+                        )
+                    }
+                }
+            },
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                focusedIndicatorColor = Color(0xFF003366),
+                unfocusedIndicatorColor = Color.Gray,
+                focusedTextColor = Color.Black,
+                unfocusedTextColor = Color.Black,
+                cursorColor = Color(0xFF003366),
+                focusedPlaceholderColor = Color.Gray,
+                unfocusedPlaceholderColor = Color.Gray
+            ),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = { /* Acción al presionar buscar */ }
+            )
+        )
+
+        // Botón de escáner de código de barras
+        Spacer(modifier = Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .size(50.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF003366))
+                .clickable {
+                    when {
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.CAMERA
+                        ) == PackageManager.PERMISSION_GRANTED -> {
+                            launchBarcodeScanner(context, barcodeLauncher)
+                        }
+                        else -> {
+                            permissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.CameraAlt,
+                contentDescription = "Escanear código de barras",
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+// Función para iniciar el escáner
+private fun launchBarcodeScanner(
+    context: Context,
+    launcher: androidx.activity.result.ActivityResultLauncher<Intent>
+) {
+    val intent = Intent(context, CaptureActivity::class.java).apply {
+        putExtra(Intents.Scan.PROMPT_MESSAGE, "Enfoca un código de barras o QR")
+        putExtra(Intents.Scan.MODE, Intents.Scan.QR_CODE_MODE) // Modo para QR
+        putExtra(Intents.Scan.FORMATS, "QR_CODE,CODE_128,CODE_39,EAN_13,UPC_A") // Formatos soportados
+    }
+    launcher.launch(intent)
+}
+
+@Composable
+fun ProductList(
+    products: List<Product>,
+    onProductClick: (String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 0.dp)
+    ) {
+        items(products) { product ->
+            ProductListItem(
+                product = product,
+                onClick = { onProductClick(product.id) }
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        // Mensaje si no hay productos
+        if (products.isEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No se encontraron productos",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.Gray
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ProductListItem(
+    product: Product,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .background(Color.White, shape = RoundedCornerShape(8.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Imagen del producto
+        Box(
+            modifier = Modifier
+                .size(70.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.LightGray),
+            contentAlignment = Alignment.Center
+        ) {
+            if (product.imageUrl != null) {
+                // Usar Coil para cargar imágenes desde URL
+                AsyncImage(
+                    model = product.imageUrl,
+                    contentDescription = "Imagen de ${product.name}",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Image,
+                    contentDescription = "Sin imagen",
+                    tint = Color.Gray,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        // Información del producto
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = product.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "Código: ${product.internalCode}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Gray
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "S/ ${"%.2f".format(product.price)}",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF003366)
+            )
+        }
+    }
+}
