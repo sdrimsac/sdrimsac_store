@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                         NavHost(
                             navController = navController,
-                            startDestination = "homeScreen",
+                            startDestination = "mainScreen",
                             modifier = Modifier
                                 .padding(innerPadding)
                                 .background(MaterialTheme.colorScheme.background)
