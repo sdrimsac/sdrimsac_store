@@ -26,6 +26,7 @@ import android.util.Log
 import com.example.sdrimsac_app.getSavedFqdn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
 
 
 @Composable
@@ -33,10 +34,32 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
 
     val context = LocalContext.current
     val clientes by personViewModel.clientes.observeAsState(emptyList())
+    val PersonTablesViewModel = viewModel<PersonTablesViewModel>()
+    val tables by PersonTablesViewModel.personTables.observeAsState()
     var searchText by remember { mutableStateOf("") }
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
     val fqdn = getSavedFqdn(context)
+    var openForm by remember { mutableStateOf(false) }
+    //var showDialog by remember { mutableStateOf(false) }
+    var formKey by remember { mutableStateOf(0) }
+
+    val countries = tables?.countries ?: emptyList()
+    val departments = tables?.departments ?: emptyList()
+    val provinces = tables?.provinces ?: emptyList()
+    val districts = tables?.districts ?: emptyList()
+    val identityDocumentTypes = tables?.identity_document_types ?: emptyList()
+
+    fun recargarClientes() {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            personViewModel.RecordsClients(token, fqdn)
+        }
+    }
+
+
 
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
@@ -45,6 +68,7 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
         Log.d("PersonsScreen", "Token obtenido en LaunchedEffect: $token")
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
             personViewModel.RecordsClients(token, fqdn)
+            PersonTablesViewModel.RecordsTables(token, fqdn)
         } else {
             Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
         }
@@ -77,12 +101,41 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            Box(
+            Button(
+                onClick = { formKey++; openForm = true },
                 modifier = Modifier
                     .size(50.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFAA88D8)) // Color morado
-            )
+                    .background(Color(0xFFAA88D8))
+
+            ) {
+                if (openForm && tables != null) {
+                    FormPerson(
+                        countries = countries,
+                        departments = departments,
+                        provinces = provinces,
+                        districts = districts,
+                        identityDocumentTypes = identityDocumentTypes,
+                        token = token ?: "",
+
+                        SavePerson = { newPerson ->
+                            openForm = false
+                        },
+                        onCancelar = { openForm = false },
+                        formKey = formKey,
+                        onRecargar = { recargarClientes() }
+                    )
+                } else {
+                    Button(
+                        onClick = { openForm = true },
+                        modifier = Modifier
+                            .width(80.dp)
+                            .height(30.dp)
+                    ) {
+                        Text("Nuevo Cliente", fontSize = 10.sp)
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -125,4 +178,5 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
         }
     }
 }
+
 

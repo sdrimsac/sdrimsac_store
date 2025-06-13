@@ -18,14 +18,12 @@ class PersonViewModel : ViewModel() {
 
     fun RecordsClients(token: String, fqdn: String) {
         Log.d("PersonViewModel", "Token recibido: $token")
-        Log.d("PersonViewModel", "Subdominio usado: $fqdn")// <-- Aquí validas el token
+        Log.d("PersonViewModel", "Subdominio usado: $fqdn")//
         val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
         viewModelScope.launch {
             try {
                 val response = apiService.getCustomers("Bearer $token")
                 if (response.isSuccessful) {
-                    //_clientes.value = response.body()
-                    //_clientes.value = response.body()
                     _clientes.value = response.body()?.data ?: emptyList()
                     Log.d("PersonViewModel", "Respuesta exitosa: ${response.body()}")
                 } else {

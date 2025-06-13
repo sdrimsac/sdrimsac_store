@@ -46,6 +46,8 @@ dependencies {
     implementation("com.jakewharton.retrofit:retrofit2-kotlinx-serialization-converter:0.8.0")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.runtime:runtime-livedata:1.6.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2")
+    implementation("androidx.compose.runtime:runtime-livedata:1.6.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     //Usar imagen de internet
     implementation("io.coil-kt:coil-compose:2.4.0")
