@@ -2,14 +2,11 @@ package com.example.sdrimsac_app.ui.items.product
 
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -24,9 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AllInbox
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,11 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import coil.request.ImageRequest
-import coil.compose.rememberAsyncImagePainter
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -80,7 +70,13 @@ data class ProductFormState(
     val imageUri: Uri? = null,
 
     // Almacenes
-    val warehouses: List<Warehouse> = emptyList(),
+    val warehouses: List<Warehouse> = listOf(
+        Warehouse(1, "Almacén Principal"),
+        Warehouse(2, "Almacén Secundario"),
+        Warehouse(3, "Bodega Norte"),
+        Warehouse(4, "Bodega Sur"),
+        Warehouse(5, "Depósito Central")
+    ),
 
     // Lista de Precios
     val priceListItems: List<PriceListItem> = emptyList(),
@@ -88,15 +84,47 @@ data class ProductFormState(
     // Compras
     val purchaseAffectation: String = "",
     val purchaseUnitPrice: String = "",
-    val profitPercentage: String = ""
+    val profitPercentage: String = "",
+
+    // Rango de Cantidad-Precio
+    val priceQuantityRanges: List<PriceQuantityRange> = emptyList()
 )
 
 @Composable
 fun CreateProductScreen(navController: NavController) {
     // Estado global que contiene todos los datos
-    val formState = remember { mutableStateOf(ProductFormState()) }
+    val formState = remember {
+        mutableStateOf(
+            ProductFormState(
+                warehouses = listOf(
+                    Warehouse(1, "Almacén Principal"),
+                    Warehouse(2, "Almacén Secundario"),
+                    Warehouse(3, "Bodega Norte"),
+                    Warehouse(4, "Bodega Sur"),
+                    Warehouse(5, "Depósito Central")
+                )
+            )
+        )
+    }
 
     var selectedTab by remember { mutableStateOf("General") }
+
+    // Determina las pestañas a mostrar dinámicamente
+    val tabs = remember(formState.value) {
+        val baseTabs = listOf(
+            "General",
+            "Almacenes",
+            "Lista de Precios",
+            "Rangos",
+            "Compras"
+        )
+
+        if (formState.value.priceListItems.isNotEmpty()) {
+            baseTabs + "Precios por Política"
+        } else {
+            baseTabs
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -105,6 +133,7 @@ fun CreateProductScreen(navController: NavController) {
     ) {
         CreateProductHeader(navController)
         ProductCreationTabs(
+            tabs = tabs,
             selectedTab = selectedTab,
             onTabSelected = { tab -> selectedTab = tab }
         )
@@ -124,6 +153,14 @@ fun CreateProductScreen(navController: NavController) {
                     onStateChange = { newState -> formState.value = newState })
                 "Compras" -> PurchasesTab(state = formState.value,
                     onStateChange = { newState -> formState.value = newState })
+                "Rangos" -> PriceQuantityRangeTab(
+                    state = formState.value,
+                    onStateChange = { newState -> formState.value = newState }
+                )
+                "Precios por Política" -> PricesRangePricePolicyTab(
+                    state = formState.value,
+                    onStateChange = { newState -> formState.value = newState }
+                )
             }
         }
 
@@ -196,8 +233,7 @@ fun CreateProductHeader(navController: NavController) {
 }
 
 @Composable
-fun ProductCreationTabs(selectedTab: String, onTabSelected: (String) -> Unit) {
-    val tabs = listOf("General", "Almacenes", "Lista de Precios", "Compras")
+fun ProductCreationTabs(tabs: List<String>, selectedTab: String, onTabSelected: (String) -> Unit) {
     val scrollState = rememberScrollState()
 
     Row(

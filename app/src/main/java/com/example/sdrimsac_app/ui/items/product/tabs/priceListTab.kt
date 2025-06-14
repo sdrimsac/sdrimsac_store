@@ -1,74 +1,136 @@
 package com.example.sdrimsac_app.ui.items.product.tabs
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.sdrimsac_app.ui.items.product.ProductFormState
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
 
-// Modelo de datos para un item de lista de precios
+// Modelo de datos actualizado
 data class PriceListItem(
     val id: Int,
-    val unitMeasure: String,
-    val description: String,
-    val quantity: String,
-    val unitPrice: String,
-    val warehouse: String
+    val policyCode: String = "",
+    val unitMeasure: String = "",
+    val description: String = "",
+    val quantity: String = "",
+    val unitPrice1: String = "",
+    val unitPrice2: String = "",
+    val unitPrice3: String = "",
+    val defaultPrice: String = "",
+    val warehouse: String = "",
+    val priceRanges: List<PriceRange> = emptyList()
 )
 
 @Composable
-fun PriceListTab(state: ProductFormState,
-                 onStateChange: (ProductFormState) -> Unit) {
-    // Lista de items de precio (máximo 5)
-    val priceList = remember(state.priceListItems) {
-        mutableStateListOf(*state.priceListItems.toTypedArray()) }
-    var showNewItemForm by remember { mutableStateOf(false) }
-    // Calcular el próximo ID basado en la lista actual
-    val nextId = remember(priceList) {
-        (priceList.maxByOrNull { it.id }?.id ?: 0) + 1
-    }
-
-    // Sincronizar cambios con el estado global
-    LaunchedEffect(priceList) {
-        onStateChange(state.copy(priceListItems = priceList.toList()))
-    }
+fun PriceListTab(
+    state: ProductFormState,
+    onStateChange: (ProductFormState) -> Unit
+) {
+    // Estado para controlar qué item se está editando
+    var editingItemId by remember { mutableStateOf<Int?>(null) }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp)
     ) {
-        // Título de la sección
-        Text(
-            text = "Lista de Precios (${priceList.size}/5)",
-            color = Color.Black,
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        // Botón para agregar nuevo item (solo si hay menos de 5)
-        if (priceList.size < 5) {
-            Button(
-                onClick = { showNewItemForm = true },
+        // Título de la sección con diseño mejorado
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = "Lista de Precios",
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    )
+                    Text(
+                        text = "Configuraciones activas: ${state.priceListItems.size}/5",
+                        color = Color.Gray,
+                        fontSize = 14.sp
+                    )
+                }
+
+                // Indicador visual del límite
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (state.priceListItems.size >= 5) Color(0xFFFFEBEE)
+                            else Color(0xFFE8F5E9)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "${state.priceListItems.size}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = if (state.priceListItems.size >= 5) Color.Red else Color(0xFF2E7D32)
+                    )
+                }
+            }
+        }
+
+        // Botón para agregar nuevo item (solo si hay menos de 5)
+        if (state.priceListItems.size < 5) {
+            Button(
+                onClick = {
+                    val newId = System.currentTimeMillis().toInt()
+                    val newItem = PriceListItem(
+                        id = newId,
+                        policyCode = "",
+                        unitMeasure = "",
+                        description = "",
+                        quantity = "",
+                        unitPrice1 = "",
+                        unitPrice2 = "",
+                        unitPrice3 = "",
+                        defaultPrice = "",
+                        warehouse = "",
+                        priceRanges = emptyList()
+                    )
+                    val updatedList = state.priceListItems.toMutableList()
+                    updatedList.add(newItem)
+                    onStateChange(state.copy(priceListItems = updatedList))
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
                     .padding(bottom = 16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF003366)
-                )
+                ),
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically
@@ -79,55 +141,90 @@ fun PriceListTab(state: ProductFormState,
                         tint = Color.White
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Agregar Nuevo Precio", color = Color.White)
+                    Text("Agregar Nueva Lista de Precios", color = Color.White, fontSize = 16.sp)
                 }
             }
         }
 
-        // Formulario para nuevo item
-        if (showNewItemForm) {
-            NewPriceForm(
-                onSave = { newItem ->
-                    priceList.add(newItem.copy(id = nextId))
-                    showNewItemForm = false
-                },
-                onCancel = { showNewItemForm = false }
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
         // Lista de items existentes
-        if (priceList.isNotEmpty()) {
-            Text(
-                text = "Precios Configurados",
-                color = Color.Black,
-                fontWeight = FontWeight.Medium,
-                fontSize = 16.sp,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
+        if (state.priceListItems.isNotEmpty()) {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                itemsIndexed(priceList) { index, item ->
+                items(
+                    items = state.priceListItems,
+                    key = { it.id }
+                ) { item ->
                     PriceListItemCard(
                         item = item,
-                        onRemove = { priceList.removeAt(index) }
+                        itemIndex = state.priceListItems.indexOf(item) + 1,
+                        onEdit = { editingItemId = item.id },
+                        onRemove = {
+                            val updatedList = state.priceListItems.filter { it.id != item.id }
+                            onStateChange(state.copy(priceListItems = updatedList))
+                            if (editingItemId == item.id) {
+                                editingItemId = null
+                            }
+                        }
                     )
                 }
             }
         } else {
-            // Mensaje cuando no hay items
-            Box(
+            // Mensaje cuando no hay items con diseño mejorado
+            Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 32.dp),
-                contentAlignment = Alignment.Center
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
             ) {
-                Text(
-                    text = "No hay precios configurados",
-                    color = Color.Gray
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = Color.Gray
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "No hay listas de precios configuradas",
+                        color = Color.Gray,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        text = "Presiona el botón para agregar una nueva",
+                        color = Color.Gray,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        }
+
+        // Dialog para editar precio
+        editingItemId?.let { id ->
+            val itemToEdit = state.priceListItems.find { it.id == id }
+            if (itemToEdit != null) {
+                EditPriceDialog(
+                    item = itemToEdit,
+                    itemIndex = state.priceListItems.indexOf(itemToEdit) + 1,
+                    onUpdate = { updatedItem ->
+                        val updatedList = state.priceListItems.map { existingItem ->
+                            if (existingItem.id == updatedItem.id) {
+                                updatedItem
+                            } else {
+                                existingItem
+                            }
+                        }
+                        onStateChange(state.copy(priceListItems = updatedList))
+                    },
+                    onDismiss = {
+                        editingItemId = null
+                    }
                 )
             }
         }
@@ -135,180 +232,282 @@ fun PriceListTab(state: ProductFormState,
 }
 
 @Composable
-fun NewPriceForm(
-    onSave: (PriceListItem) -> Unit,
-    onCancel: () -> Unit
+fun EditPriceDialog(
+    item: PriceListItem,
+    itemIndex: Int,
+    onUpdate: (PriceListItem) -> Unit,
+    onDismiss: () -> Unit
 ) {
-    // Estados para cada campo del formulario
-    var unitMeasure by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var quantity by remember { mutableStateOf("") }
-    var unitPrice by remember { mutableStateOf("") }
-    var warehouse by remember { mutableStateOf("") }
+    // Estado local independiente para cada diálogo
+    var policyCode by remember(item.id) { mutableStateOf(item.policyCode) }
+    var unitMeasure by remember(item.id) { mutableStateOf(item.unitMeasure) }
+    var description by remember(item.id) { mutableStateOf(item.description) }
+    var quantity by remember(item.id) { mutableStateOf(item.quantity) }
+    var unitPrice1 by remember(item.id) { mutableStateOf(item.unitPrice1) }
+    var unitPrice2 by remember(item.id) { mutableStateOf(item.unitPrice2) }
+    var unitPrice3 by remember(item.id) { mutableStateOf(item.unitPrice3) }
+    var defaultPrice by remember(item.id) { mutableStateOf(item.defaultPrice) }
+    var warehouse by remember(item.id) { mutableStateOf(item.warehouse) }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        )
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Column(
+        Card(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
+                .fillMaxWidth(0.95f) // Usar 95% del ancho de la pantalla
+                .fillMaxHeight(0.9f) // Usar 90% de la altura
+                .padding(16.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(16.dp)
         ) {
-            // Cabecera del formulario
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
             ) {
-                Text(
-                    text = "Nuevo Precio",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-                IconButton(onClick = onCancel) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Cancelar",
-                        tint = Color.Red
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Fila: Unidad de Medida y Descripción
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Unidad de Medida
-                TextFieldWithLabel(
-                    value = unitMeasure,
-                    onValueChange = { unitMeasure = it },
-                    label = "Unidad de Medida",
-                    placeholder = "Ej: Unidad",
-                    modifier = Modifier.weight(1f)
-                )
-
-                // Descripción
-                TextFieldWithLabel(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = "Descripción",
-                    placeholder = "Descripción breve",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Fila: Cantidad y Precio Unitario
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Cantidad
-                TextFieldWithLabel(
-                    value = quantity,
-                    onValueChange = { newValue ->
-                        if (newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
-                            quantity = newValue
-                        }
-                    },
-                    label = "Cantidad",
-                    placeholder = "0",
-                    modifier = Modifier.weight(1f)
-                )
-
-                // Precio Unitario
-                TextFieldWithLabel(
-                    value = unitPrice,
-                    onValueChange = { newValue ->
-                        if (newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
-                            unitPrice = newValue
-                        }
-                    },
-                    label = "Precio Unitario",
-                    placeholder = "0.00",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Fila: Total y Almacén
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Total (calculado automáticamente)
-                val quantityVal = quantity.toDoubleOrNull() ?: 0.0
-                val unitPriceVal = unitPrice.toDoubleOrNull() ?: 0.0
-                val total = quantityVal * unitPriceVal
-
-                Column(
-                    modifier = Modifier.weight(1f)
+                // Cabecera del formulario con diseño mejorado
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF003366)
                 ) {
-                    Text(
-                        text = "Total",
-                        color = Color.Black,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    )
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
-                            .background(Color.LightGray)
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.CenterStart
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = "S/. ${"%.2f".format(total)}",
-                            color = Color.Black,
-                            fontSize = 16.sp
-                        )
+                        Column {
+                            Text(
+                                text = "Editar Lista de Precios #$itemIndex",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "Complete todos los campos necesarios",
+                                fontSize = 14.sp,
+                                color = Color.White.copy(alpha = 0.8f)
+                            )
+                        }
+                        Row {
+                            // Botón cancelar
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Cancelar",
+                                    tint = Color.White
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            // Botón guardar
+                            IconButton(
+                                onClick = {
+                                    val updatedItem = item.copy(
+                                        policyCode = policyCode,
+                                        unitMeasure = unitMeasure,
+                                        description = description,
+                                        quantity = quantity,
+                                        unitPrice1 = unitPrice1,
+                                        unitPrice2 = unitPrice2,
+                                        unitPrice3 = unitPrice3,
+                                        defaultPrice = defaultPrice,
+                                        warehouse = warehouse,
+                                        priceRanges = item.priceRanges
+                                    )
+                                    onUpdate(updatedItem)
+                                    onDismiss()
+                                },
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(Color(0xFF4CAF50), RoundedCornerShape(8.dp))
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = "Guardar",
+                                    tint = Color.White
+                                )
+                            }
+                        }
                     }
                 }
 
-                // Almacén
-                TextFieldWithLabel(
-                    value = warehouse,
-                    onValueChange = { warehouse = it },
-                    label = "Almacén",
-                    placeholder = "Seleccione almacén",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Botón para guardar
-            Button(
-                onClick = {
-                    // Crear nuevo item con los valores actuales
-                    val newItem = PriceListItem(
-                        id = 0, // Se asignará un ID al guardar
-                        unitMeasure = unitMeasure,
-                        description = description,
-                        quantity = quantity,
-                        unitPrice = unitPrice,
-                        warehouse = warehouse
+                // Contenido del formulario con scroll
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp)
+                ) {
+                    // Sección: Información básica
+                    Text(
+                        text = "Información Básica",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = Color(0xFF003366),
+                        modifier = Modifier.padding(bottom = 16.dp)
                     )
-                    onSave(newItem)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF003366))
-            ) {
-                Text("Guardar Precio", color = Color.White)
+
+                    // Fila 1: Código de política y Unidad de medida
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        TextFieldWithLabel(
+                            value = policyCode,
+                            onValueChange = { newValue -> policyCode = newValue },
+                            label = "Código de política",
+                            placeholder = "Ej: POL-001",
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextFieldWithLabel(
+                            value = unitMeasure,
+                            onValueChange = { newValue -> unitMeasure = newValue },
+                            label = "Unidad de medida",
+                            placeholder = "Ej: Unidad, Kg, Lt",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Fila 2: Descripción
+                    TextFieldWithLabel(
+                        value = description,
+                        onValueChange = { newValue -> description = newValue },
+                        label = "Descripción",
+                        placeholder = "Descripción detallada de la política de precios",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Divider()
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Sección: Configuración de precios
+                    Text(
+                        text = "Configuración de Precios",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = Color(0xFF003366),
+                        modifier = Modifier.padding(bottom = 16.dp)
+                    )
+
+                    // Fila 3: Cantidad y Precio unitario 1
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        TextFieldWithLabel(
+                            value = quantity,
+                            onValueChange = { newValue -> quantity = newValue },
+                            label = "Cantidad",
+                            placeholder = "0",
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextFieldWithLabel(
+                            value = unitPrice1,
+                            onValueChange = { newValue -> unitPrice1 = newValue },
+                            label = "Precio unitario 1",
+                            placeholder = "0.00",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Fila 4: Precio unitario 2 y Precio unitario 3
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        TextFieldWithLabel(
+                            value = unitPrice2,
+                            onValueChange = { newValue -> unitPrice2 = newValue },
+                            label = "Precio unitario 2",
+                            placeholder = "0.00",
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextFieldWithLabel(
+                            value = unitPrice3,
+                            onValueChange = { newValue -> unitPrice3 = newValue },
+                            label = "Precio unitario 3",
+                            placeholder = "0.00",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Fila 5: Precio por defecto y Almacén
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        TextFieldWithLabel(
+                            value = defaultPrice,
+                            onValueChange = { newValue -> defaultPrice = newValue },
+                            label = "Precio por defecto",
+                            placeholder = "0.00",
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextFieldWithLabel(
+                            value = warehouse,
+                            onValueChange = { newValue -> warehouse = newValue },
+                            label = "Almacén",
+                            placeholder = "Seleccione almacén",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // Indicador de rangos configurados
+                    if (item.priceRanges.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Info,
+                                        contentDescription = null,
+                                        tint = Color(0xFF2E7D32),
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column {
+                                        Text(
+                                            text = "Rangos de precios configurados",
+                                            fontWeight = FontWeight.Medium,
+                                            color = Color(0xFF2E7D32)
+                                        )
+                                        Text(
+                                            text = "${item.priceRanges.size} rangos activos",
+                                            fontSize = 14.sp,
+                                            color = Color(0xFF2E7D32).copy(alpha = 0.8f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -317,151 +516,351 @@ fun NewPriceForm(
 @Composable
 fun PriceListItemCard(
     item: PriceListItem,
+    itemIndex: Int,
+    onEdit: () -> Unit,
     onRemove: () -> Unit
 ) {
     Card(
         modifier = Modifier
-            .fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        )
+            .fillMaxWidth()
+            .clickable { onEdit() },
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp,
+            hoveredElevation = 8.dp
+        ),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(12.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(20.dp)
         ) {
-            // Cabecera con botón de eliminar
+            // Cabecera con botones de editar y eliminar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "Precio #${item.id}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Número de precio basado en el índice
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFF003366)
+                        ),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            text = "$itemIndex",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Text(
+                            text = "Lista de Precios",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        )
+                        if (item.policyCode.isNotEmpty()) {
+                            Text(
+                                text = "Código: ${item.policyCode}",
+                                fontSize = 14.sp,
+                                color = Color.Gray
+                            )
+                        }
+                    }
+
+                    // Indicador si tiene rangos configurados
+                    if (item.priceRanges.isNotEmpty()) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFFE8F5E9)
+                            )
+                        ) {
+                            Text(
+                                text = "${item.priceRanges.size} rangos",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                fontSize = 12.sp,
+                                color = Color(0xFF2E7D32)
+                            )
+                        }
+                    }
+                }
+
+                Row {
+                    // Botón editar
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(Color(0xFFE3F2FD), RoundedCornerShape(8.dp))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Editar",
+                            tint = Color(0xFF1976D2),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Botón eliminar
+                    IconButton(
+                        onClick = onRemove,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(Color(0xFFFFEBEE), RoundedCornerShape(8.dp))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Eliminar",
+                            tint = Color.Red,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            // Contenido de la tarjeta expandido
+            if (item.description.isNotEmpty() || item.unitMeasure.isNotEmpty() ||
+                item.quantity.isNotEmpty() || item.defaultPrice.isNotEmpty() ||
+                item.unitPrice1.isNotEmpty() || item.unitPrice2.isNotEmpty() ||
+                item.unitPrice3.isNotEmpty() || item.warehouse.isNotEmpty()) {
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Divider(color = Color.Gray.copy(alpha = 0.2f))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Grid de información
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Descripción
+                    if (item.description.isNotEmpty()) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp)
+                            ) {
+                                Text(
+                                    text = "Descripción",
+                                    color = Color.Gray,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = item.description,
+                                    color = Color.Black,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Información básica en grid
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Columna izquierda
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (item.unitMeasure.isNotEmpty()) {
+                                InfoCard(
+                                    label = "Unidad de medida",
+                                    value = item.unitMeasure,
+                                    icon = Icons.Default.Info
+                                )
+                            }
+
+                            if (item.quantity.isNotEmpty()) {
+                                InfoCard(
+                                    label = "Cantidad",
+                                    value = item.quantity,
+                                    icon = Icons.Default.ShoppingCart
+                                )
+                            }
+
+                            if (item.warehouse.isNotEmpty()) {
+                                InfoCard(
+                                    label = "Almacén",
+                                    value = item.warehouse,
+                                    icon = Icons.Default.Home
+                                )
+                            }
+                        }
+
+                        // Columna derecha - Precios
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (item.defaultPrice.isNotEmpty()) {
+                                PriceCard(
+                                    label = "Precio por defecto",
+                                    value = item.defaultPrice,
+                                    isDefault = true
+                                )
+                            }
+
+                            if (item.unitPrice1.isNotEmpty()) {
+                                PriceCard(
+                                    label = "Precio 1",
+                                    value = item.unitPrice1
+                                )
+                            }
+
+                            if (item.unitPrice2.isNotEmpty()) {
+                                PriceCard(
+                                    label = "Precio 2",
+                                    value = item.unitPrice2
+                                )
+                            }
+
+                            if (item.unitPrice3.isNotEmpty()) {
+                                PriceCard(
+                                    label = "Precio 3",
+                                    value = item.unitPrice3
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Si no hay datos, mostrar mensaje
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = null,
+                            tint = Color.Gray,
+                            modifier = Modifier.size(32.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Sin configurar",
+                            color = Color.Gray,
+                            fontSize = 14.sp
+                        )
+                        Text(
+                            text = "Haga clic para editar",
+                            color = Color.Gray,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun InfoCard(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF9F9F9)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.Gray,
+                    modifier = Modifier.size(16.dp)
                 )
-                IconButton(onClick = onRemove) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Eliminar",
-                        tint = Color.Red
-                    )
-                }
+                Spacer(modifier = Modifier.width(8.dp))
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Fila: Unidad de Medida y Descripción
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Unidad de Medida",
-                        color = Color.Gray,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = item.unitMeasure.ifEmpty { "-" },
-                        color = Color.Black,
-                        fontSize = 14.sp
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Descripción",
-                        color = Color.Gray,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = item.description.ifEmpty { "-" },
-                        color = Color.Black,
-                        fontSize = 14.sp
-                    )
-                }
+            Column {
+                Text(
+                    text = label,
+                    color = Color.Gray,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = value,
+                    color = Color.Black,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
             }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(12.dp))
-            Divider()
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Fila: Cantidad y Precio Unitario
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Cantidad",
-                        color = Color.Gray,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = item.quantity.ifEmpty { "0" },
-                        color = Color.Black,
-                        fontSize = 14.sp
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Precio Unitario",
-                        color = Color.Gray,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = "S/. ${item.unitPrice.ifEmpty { "0.00" }}",
-                        color = Color.Black,
-                        fontSize = 14.sp
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Divider()
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Fila: Total y Almacén
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Total
-                val quantity = item.quantity.toDoubleOrNull() ?: 0.0
-                val unitPrice = item.unitPrice.toDoubleOrNull() ?: 0.0
-                val total = quantity * unitPrice
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Total",
-                        color = Color.Gray,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = "S/. ${"%.2f".format(total)}",
-                        color = Color.Black,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Almacén",
-                        color = Color.Gray,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = item.warehouse.ifEmpty { "-" },
-                        color = Color.Black,
-                        fontSize = 14.sp
-                    )
-                }
+@Composable
+fun PriceCard(
+    label: String,
+    value: String,
+    isDefault: Boolean = false
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDefault) Color(0xFFE8F5E9) else Color(0xFFF9F9F9)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.ShoppingCart,
+                contentDescription = null,
+                tint = if (isDefault) Color(0xFF2E7D32) else Color.Gray,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Column {
+                Text(
+                    text = label,
+                    color = if (isDefault) Color(0xFF2E7D32) else Color.Gray,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "S/. $value",
+                    color = if (isDefault) Color(0xFF2E7D32) else Color.Black,
+                    fontSize = 14.sp,
+                    fontWeight = if (isDefault) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
             }
         }
     }

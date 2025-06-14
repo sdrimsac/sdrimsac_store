@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +48,8 @@ import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.example.sdrimsac_app.ui.items.product.ProductFormState
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +77,35 @@ fun GeneralTab(state: ProductFormState,
     var maxStock by remember { mutableStateOf(state.maxStock) }
     var container by remember { mutableStateOf(state.container) }
     var imageUri by remember { mutableStateOf<Uri?>(state.imageUri) }
+    var scanningForInternal by remember { mutableStateOf(false) } // Variable para saber qué campo se está escaneando
+
+    // Lanzador para escanear códigos de barras
+    val barcodeLauncher = rememberLauncherForActivityResult(
+        contract = ScanContract()
+    ) { result ->
+        if (result.contents != null) {
+            // Asignar el código escaneado al campo correspondiente
+            if (scanningForInternal) {
+                internalCode = result.contents
+            } else {
+                externalCode = result.contents
+            }
+        }
+    }
+
+    // Función para iniciar el escáner
+    fun startBarcodeScanner(isInternal: Boolean) {
+        scanningForInternal = isInternal // Actualiza la variable para saber qué campo se está escaneando
+        val options = ScanOptions().apply {
+            setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
+            setPrompt("Escanea el código de barras o qr del producto")
+            setCameraId(0) // Usar cámara trasera
+            setBeepEnabled(true)
+            setBarcodeImageEnabled(true)
+            setOrientationLocked(false)
+        }
+        barcodeLauncher.launch(options)
+    }
 
     // Sincronizar con estado global cuando cambien los valores
     LaunchedEffect(
@@ -132,61 +164,115 @@ fun GeneralTab(state: ProductFormState,
                     .weight(0.6f)
                     .padding(end = 16.dp)
             ) {
-                // Campo Código Interno
+                // Campo Código Interno con botón de escáner
                 Text(
                     text = "Código Interno",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.Black,
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
-                TextField(
-                    value = internalCode,
-                    onValueChange = { internalCode = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    placeholder = {
-                        Text("Introduce código interno", color = Color.Gray)
-                    },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.LightGray,
-                        unfocusedContainerColor = Color.LightGray,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent
-                    ),
-                    shape = RoundedCornerShape(8.dp),
-                    singleLine = true
-                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextField(
+                        value = internalCode,
+                        onValueChange = { internalCode = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        placeholder = {
+                            Text("Introduce código interno", color = Color.Gray)
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.LightGray,
+                            unfocusedContainerColor = Color.LightGray,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        singleLine = true
+                    )
+                    // Botón para escanear código de barras
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .background(
+                                Color(0xFF003366),
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable {
+                                startBarcodeScanner(true) // Indica que es para el código interno
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = "Escanear código de barras",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Campo Código Externo
+                // Campo Código Externo con botón de escáner
                 Text(
                     text = "Código Externo",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.Black,
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
-                TextField(
-                    value = externalCode,
-                    onValueChange = { externalCode = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    placeholder = {
-                        Text("Introduce código externo", color = Color.Gray)
-                    },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.LightGray,
-                        unfocusedContainerColor = Color.LightGray,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent
-                    ),
-                    shape = RoundedCornerShape(8.dp),
-                    singleLine = true
-                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextField(
+                        value = externalCode,
+                        onValueChange = { externalCode = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        placeholder = {
+                            Text("Introduce código externo", color = Color.Gray)
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.LightGray,
+                            unfocusedContainerColor = Color.LightGray,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        singleLine = true
+                    )
+                    // Botón para escanear código de barras
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .background(
+                                Color(0xFF003366),
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable {
+                                startBarcodeScanner(false) // Indica que es para el código externo
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = "Escanear código de barras",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
             }
 
             // Recuadro para la imagen (ocupa 40% del espacio)

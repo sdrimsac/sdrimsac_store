@@ -1,0 +1,219 @@
+// PriceQuantityRangeTab.kt
+package com.example.sdrimsac_app.ui.items.product.tabs
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.sdrimsac_app.ui.items.product.ProductFormState
+import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
+
+// Modelo de datos para un rango de cantidad-precio
+data class PriceQuantityRange(
+    val id: Int,
+    val quantity: String = "",
+    val price: String = ""
+)
+
+@Composable
+fun PriceQuantityRangeTab(
+    state: ProductFormState,
+    onStateChange: (ProductFormState) -> Unit
+) {
+    // No usar remember aquí, trabajar directamente con el estado padre
+    val ranges = state.priceQuantityRanges
+
+    // Función para actualizar rangos
+    val updateRanges = { newRanges: List<PriceQuantityRange> ->
+        onStateChange(state.copy(priceQuantityRanges = newRanges))
+    }
+
+    // Determinar si se puede agregar más rangos
+    val canAddMore = ranges.size < 5
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        // Título de la sección
+        Text(
+            text = "Rangos de Cantidad y Precio (${ranges.size}/5)",
+            color = Color.Black,
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+
+        // Botón para agregar nuevo rango (si no se ha alcanzado el máximo)
+        if (canAddMore) {
+            Button(
+                onClick = {
+                    val newId = (ranges.maxOfOrNull { it.id } ?: 0) + 1
+                    val newRanges = ranges + PriceQuantityRange(id = newId)
+                    updateRanges(newRanges)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF003366)
+                )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Agregar",
+                        tint = Color.White
+                    )
+                    Spacer(modifier = Modifier.padding(start = 8.dp))
+                    Text("Agregar Nuevo Rango", color = Color.White)
+                }
+            }
+        }
+
+        // Lista de rangos existentes
+        if (ranges.isNotEmpty()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                itemsIndexed(ranges) { index, range ->
+                    PriceQuantityRangeItem(
+                        range = range,
+                        onQuantityChange = { newValue ->
+                            val updatedRanges = ranges.toMutableList()
+                            updatedRanges[index] = range.copy(quantity = newValue)
+                            updateRanges(updatedRanges)
+                        },
+                        onPriceChange = { newValue ->
+                            val updatedRanges = ranges.toMutableList()
+                            updatedRanges[index] = range.copy(price = newValue)
+                            updateRanges(updatedRanges)
+                        },
+                        onRemove = {
+                            val updatedRanges = ranges.toMutableList()
+                            updatedRanges.removeAt(index)
+                            updateRanges(updatedRanges)
+                        }
+                    )
+                }
+            }
+        } else {
+            // Mensaje cuando no hay rangos
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No hay rangos configurados",
+                    color = Color.Gray
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PriceQuantityRangeItem(
+    range: PriceQuantityRange,
+    onQuantityChange: (String) -> Unit,
+    onPriceChange: (String) -> Unit,
+    onRemove: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            // Cabecera con botón de eliminar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Rango #${range.id}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Eliminar rango",
+                        tint = Color.Red
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Fila: Cantidad y Precio
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Cantidad
+                TextFieldWithLabel(
+                    value = range.quantity,
+                    onValueChange = { newValue ->
+                        if (newValue.matches(Regex("^\\d*$"))) {
+                            onQuantityChange(newValue)
+                        }
+                    },
+                    label = "Cantidad",
+                    placeholder = "Ej: 10",
+                    modifier = Modifier.weight(1f)
+                )
+
+                // Precio
+                TextFieldWithLabel(
+                    value = range.price,
+                    onValueChange = { newValue ->
+                        if (newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
+                            onPriceChange(newValue)
+                        }
+                    },
+                    label = "Precio",
+                    placeholder = "0.00",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}

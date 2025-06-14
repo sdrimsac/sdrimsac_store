@@ -12,8 +12,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -33,21 +35,6 @@ data class Warehouse(
 @Composable
 fun WarehouseTab( state: ProductFormState,
                   onStateChange: (ProductFormState) -> Unit) {
-    // Lista observable de almacenes
-    val warehouses = remember {
-        mutableStateListOf(
-            Warehouse(1, "Almacén Principal"),
-            Warehouse(2, "Almacén Secundario"),
-            Warehouse(3, "Bodega Norte"),
-            Warehouse(4, "Bodega Sur"),
-            Warehouse(5, "Depósito Central")
-        )
-    }
-
-    // Estado local basado en el estado del padre
-    val localWarehouses = remember(state.warehouses) {
-        mutableStateListOf(*state.warehouses.toTypedArray())
-    }
 
     Column(
         modifier = Modifier
@@ -64,14 +51,18 @@ fun WarehouseTab( state: ProductFormState,
 
         // Lista de almacenes con sus campos
         LazyColumn {
-            itemsIndexed(warehouses) { index, warehouse ->
+            itemsIndexed(state.warehouses) { index, warehouse ->
                 WarehouseItem(
                     warehouse = warehouse,
                     onSalePriceChange = { newValue ->
-                        warehouses[index] = warehouse.copy(salePrice = newValue)
+                        val updatedWarehouses = state.warehouses.toMutableList()
+                        updatedWarehouses[index] = warehouse.copy(salePrice = newValue)
+                        onStateChange(state.copy(warehouses = updatedWarehouses))
                     },
                     onInitialStockChange = { newValue ->
-                        warehouses[index] = warehouse.copy(initialStock = newValue)
+                        val updatedWarehouses = state.warehouses.toMutableList()
+                        updatedWarehouses[index] = warehouse.copy(initialStock = newValue)
+                        onStateChange(state.copy(warehouses = updatedWarehouses))
                     }
                 )
                 Divider(modifier = Modifier.padding(vertical = 8.dp))
