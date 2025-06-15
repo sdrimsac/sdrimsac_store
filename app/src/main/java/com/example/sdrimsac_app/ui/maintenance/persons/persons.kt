@@ -41,7 +41,6 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
     val token = prefs.getString("token", null)
     val fqdn = getSavedFqdn(context)
     var openForm by remember { mutableStateOf(false) }
-    //var showDialog by remember { mutableStateOf(false) }
     var formKey by remember { mutableStateOf(0) }
 
     val countries = tables?.countries ?: emptyList()
@@ -58,8 +57,6 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
             personViewModel.RecordsClients(token, fqdn)
         }
     }
-
-
 
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)

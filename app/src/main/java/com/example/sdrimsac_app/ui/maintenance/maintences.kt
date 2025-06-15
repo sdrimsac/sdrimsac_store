@@ -20,7 +20,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import com.example.sdrimsac_app.ui.reports.ReportsOption
 
 @Composable
 fun MaintencesScreen(navController: NavHostController) {
@@ -90,18 +89,17 @@ fun MaintencesScreen(navController: NavHostController) {
                 MaintenceOption(
                     icon = Icons.Default.TrendingUp,
                     text = "Proveedores",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("supliers") }
                 )
                 MaintenceOption(
                     icon = Icons.Default.TrendingDown,
                     text = "Categorias",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("categories") }
                 )
             }
 
             Spacer(modifier = Modifier.height(48.dp))
 
-            // Fila inferior
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
@@ -109,12 +107,12 @@ fun MaintencesScreen(navController: NavHostController) {
                 MaintenceOption(
                     icon = Icons.Default.History,
                     text = "Marca",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("brands") }
                 )
                 MaintenceOption(
                     icon = Icons.Default.Receipt,
                     text = "Unidad de Medida",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("units") }
                 )
             }
         }

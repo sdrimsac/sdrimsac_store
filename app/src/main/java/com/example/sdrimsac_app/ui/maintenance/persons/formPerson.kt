@@ -114,11 +114,6 @@ fun FormPerson(
                     LaunchedEffect(apiDirection) {
                         if (apiDirection.isNotEmpty()) address = apiDirection
                     }
-                    //LaunchedEffect(apiDepartment, departments) {
-                    //    if (apiDepartment.isNotEmpty() && departments.isNotEmpty()) {
-                    //        selectedDepartment = departments.find { it.description.trim().equals(apiDepartment.trim(), ignoreCase = true) }
-                    //    }
-                    //}
                     LaunchedEffect(apiDepartment, departments) {
                         if (apiDepartment.isNotEmpty() && departments.isNotEmpty()) {
                             selectedDepartment = departments.find {
@@ -147,15 +142,6 @@ fun FormPerson(
                             selectedDistrict = null
                         }
                     }
-                    //LaunchedEffect(apiProvince, filteredProvinces) {
-                    //    if (apiProvince.isNotEmpty() && filteredProvinces.isNotEmpty()) {
-                    //        selectedProvince = filteredProvinces.find { it.description.trim().equals(apiProvince.trim(), ignoreCase = true) }
-                    //    }
-                    //}
-
-                    //selectedDistrict = filteredDistricts.find {
-                    //    it.description.trim().normalizeText() == apiDistrict.trim().normalizeText()
-                    //}
 
                     LaunchedEffect(selectedDepartment) {
                         departamentId = selectedDepartment?.id ?: ""
@@ -253,6 +239,7 @@ fun FormPerson(
                             province_id = provinceId,
                             district_id = districtId,
                             address = address,
+                            type = "CUSTOMERS"
                         )
                         personFormViewModel.savePerson(
                             token,

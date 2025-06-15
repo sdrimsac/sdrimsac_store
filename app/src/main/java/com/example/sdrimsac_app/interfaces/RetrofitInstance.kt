@@ -5,7 +5,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitInstance {
 
-    private const val BASE_URL = "https://sdrimsac.site/api/"
+    private const val BASE_URL = "https://sdrclientes.site/api/"
 
     val api: ApiService by lazy {
         Retrofit.Builder()

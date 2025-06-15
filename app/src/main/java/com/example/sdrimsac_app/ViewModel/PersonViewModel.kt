@@ -22,7 +22,8 @@ class PersonViewModel : ViewModel() {
         val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
         viewModelScope.launch {
             try {
-                val response = apiService.getCustomers("Bearer $token")
+                //val response = apiService.getCustomers("Bearer $token")
+                val response = apiService.getCustomers("Bearer $token", "customers")
                 if (response.isSuccessful) {
                     _clientes.value = response.body()?.data ?: emptyList()
                     Log.d("PersonViewModel", "Respuesta exitosa: ${response.body()}")

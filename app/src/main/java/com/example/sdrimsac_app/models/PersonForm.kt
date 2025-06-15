@@ -8,5 +8,6 @@ data class PersonForm (
     val department_id: String,
     val province_id: String,
     val district_id: String,
-    val identity_document_type_id: String
+    val identity_document_type_id: String,
+    val type: String
 )

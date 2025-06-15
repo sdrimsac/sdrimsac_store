@@ -71,10 +71,15 @@ import com.example.sdrimsac_app.ui.items.product.CreateProductScreen
 import com.example.sdrimsac_app.ui.items.product.ListProductScreen
 import com.example.sdrimsac_app.ui.maintenance.MaintencesScreen
 import com.example.sdrimsac_app.ui.maintenance.persons.PersonsScreen
+import com.example.sdrimsac_app.ui.maintenance.sellers.SellerScreen
 import com.example.sdrimsac_app.ui.purchases.PurchasesScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
 import androidx.compose.runtime.LaunchedEffect
+import com.example.sdrimsac_app.ui.maintenance.brands.brandsScreen
+import com.example.sdrimsac_app.ui.maintenance.categories.CategoryScreen
+import com.example.sdrimsac_app.ui.maintenance.unit_types.unitsScreen
+import com.example.sdrimsac_app.ui.maintenance.supliers.SuplierScreen
 import kotlinx.coroutines.delay
 
 
@@ -164,6 +169,25 @@ class MainActivity : ComponentActivity() {
                             composable("createProduct") {
                                 CreateProductScreen(navController = navController)
                             }
+                            //composable("sellers"){
+                            //    SellerScreen(navController = navController)
+                            //}
+                            composable("supliers"){
+                                SellerScreen (navController = navController)
+                            }
+                            composable("brands"){
+                                brandsScreen(navController = navController)
+                            }
+                            composable("categories"){
+                                CategoryScreen(navController = navController)
+                            }
+                            composable("units"){
+                                unitsScreen(navController = navController)
+                            }
+                            composable("supliers") {
+                                SuplierScreen(navController = navController)
+                            }
+
                         }
                     }
                 }
@@ -189,15 +213,15 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
 
     LaunchedEffect(showSuccessDialog.value) {
         if (showSuccessDialog.value) {
-            delay(2000) // Esperar 2 segundos
+            delay(2000)
             showSuccessDialog.value = false
-            navController.navigate("loginScreen") // Navegar después de cerrar
+            navController.navigate("loginScreen")
         }
     }
 
     LaunchedEffect(showErrorDialog.value) {
         if (showErrorDialog.value) {
-            delay(2000) // Esperar 2 segundos
+            delay(2000)
             showErrorDialog.value = false
         }
     }
@@ -317,7 +341,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                     }
                 )
                 Text(
-                    text = ".sdrimsac.site",
+                    text = ".sdrclientes.site",
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium
@@ -340,7 +364,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                 isLoading.value = true
 
                 scope.launch {
-                    val fqdn = textState.value + ".sdrimsac.site"
+                    val fqdn = textState.value + ".sdrclientes.site"
                     Log.d("API", "Lanzando request con fqdn: $fqdn")
 
                     try {
@@ -429,7 +453,7 @@ fun MainScreenPreview() {
 fun getRetrofitInstance(context: Context): Retrofit {
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val fqdn = prefs.getString("fqdn", null)
-    val baseUrl = if (fqdn != null) "https://$fqdn/api/" else "https://sdrimsac.xyz/api/"
+    val baseUrl = if (fqdn != null) "https://$fqdn/api/" else "https://sdrclientes.site/api/"
     return Retrofit.Builder()
         .baseUrl(baseUrl)
         .addConverterFactory(GsonConverterFactory.create())

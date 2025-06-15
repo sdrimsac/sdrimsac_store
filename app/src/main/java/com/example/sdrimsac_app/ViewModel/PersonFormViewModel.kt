@@ -44,7 +44,8 @@ class PersonFormViewModel : ViewModel() {
                 department_id = departmentId.toString(),
                 province_id = provinceId.toString(),
                 district_id = districtId.toString(),
-                address = address
+                address = address,
+                type = "CUSTOMERS"
             )
             Log.d("PersonFormViewModel", "Objeto personForm creado: $personForm")
             val response: Response<Void>? = apiService?.SavePerson("Bearer $token", personForm)
