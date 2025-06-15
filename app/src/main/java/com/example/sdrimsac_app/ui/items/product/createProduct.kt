@@ -39,9 +39,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.sp
 import com.example.sdrimsac_app.ui.items.product.tabs.*
 
 // Estados para todas las pestañas
@@ -114,13 +124,13 @@ fun CreateProductScreen(navController: NavController) {
         val baseTabs = listOf(
             "General",
             "Almacenes",
-            "Lista de Precios",
             "Rangos",
+            "Políticas de Precios",
             "Compras"
         )
 
         if (formState.value.priceListItems.isNotEmpty()) {
-            baseTabs + "Precios por Política"
+            baseTabs + "Rango por Política"
         } else {
             baseTabs
         }
@@ -149,7 +159,7 @@ fun CreateProductScreen(navController: NavController) {
                     onStateChange = { newState -> formState.value = newState })
                 "Almacenes" -> WarehouseTab(state = formState.value,
                     onStateChange = { newState -> formState.value = newState })
-                "Lista de Precios" -> PriceListTab(state = formState.value,
+                "Políticas de Precios" -> PriceListTab(state = formState.value,
                     onStateChange = { newState -> formState.value = newState })
                 "Compras" -> PurchasesTab(state = formState.value,
                     onStateChange = { newState -> formState.value = newState })
@@ -157,7 +167,7 @@ fun CreateProductScreen(navController: NavController) {
                     state = formState.value,
                     onStateChange = { newState -> formState.value = newState }
                 )
-                "Precios por Política" -> PricesRangePricePolicyTab(
+                "Rango por Política" -> PricesRangePricePolicyTab(
                     state = formState.value,
                     onStateChange = { newState -> formState.value = newState }
                 )
@@ -170,8 +180,8 @@ fun CreateProductScreen(navController: NavController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(8.dp)),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFF003366)
             )
@@ -275,7 +285,7 @@ fun TabButton(text: String, isSelected: Boolean, onClick: () -> Unit) {
     }
 }
 
-// Componente reutilizable para campos de texto con etiqueta
+// 1. COMPONENTE BASE - Para campos de texto normales
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextFieldWithLabel(
@@ -283,33 +293,384 @@ fun TextFieldWithLabel(
     onValueChange: (String) -> Unit,
     label: String,
     placeholder: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    errorMessage: String? = null,
+    singleLine: Boolean = true,
+    maxLines: Int = 1
 ) {
     Column(modifier = modifier) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.Black,
-            modifier = Modifier.padding(bottom = 4.dp)
+            fontSize = 14.sp,
+            color = Color(0xFF1a1a1a),
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(bottom = 8.dp)
         )
-        TextField(
+
+        OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
             placeholder = {
-                Text(placeholder, color = Color.Gray)
+                Text(
+                    text = placeholder,
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
             },
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.LightGray,
-                unfocusedContainerColor = Color.LightGray,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            isError = isError,
+            singleLine = singleLine,
+            maxLines = maxLines,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color(0xFF003366),
+                unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
+                errorBorderColor = Color.Red,
+                disabledBorderColor = Color.Gray.copy(alpha = 0.3f),
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                disabledContainerColor = Color.Gray.copy(alpha = 0.1f)
+            ),
+            shape = RoundedCornerShape(8.dp)
+        )
+
+        // Mensaje de error si existe
+        if (isError && errorMessage != null) {
+            Text(
+                text = errorMessage,
+                color = Color.Red,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TextFieldWithLabelNumber(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    errorMessage: String? = null,
+    singleLine: Boolean = true,
+    maxLines: Int = 1
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            color = Color(0xFF1a1a1a),
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = {
+                Text(
+                    text = placeholder,
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            isError = isError,
+            singleLine = singleLine,
+            maxLines = maxLines,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color(0xFF003366),
+                unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
+                errorBorderColor = Color.Red,
+                disabledBorderColor = Color.Gray.copy(alpha = 0.3f),
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                disabledContainerColor = Color.Gray.copy(alpha = 0.1f)
             ),
             shape = RoundedCornerShape(8.dp),
-            singleLine = true
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
+            )
+        )
+    }
+}
+
+// 2. COMPONENTE CON SCANNER - Para campos que permiten escaneo
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TextFieldWithScanner(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    onScanClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            color = Color(0xFF1a1a1a),
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = {
+                Text(
+                    text = placeholder,
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color(0xFF003366),
+                unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White
+            ),
+            shape = RoundedCornerShape(8.dp),
+            trailingIcon = {
+                IconButton(
+                    onClick = onScanClick,
+                    modifier = Modifier.size(24.dp),
+                    enabled = enabled
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.QrCodeScanner,
+                        contentDescription = "Escanear código",
+                        tint = if (enabled) Color(0xFF003366) else Color.Gray,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
+    }
+}
+
+// 3. COMPONENTE SELECT/DROPDOWN - Para campos de selección
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SelectFieldWithLabel(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    options: List<String>,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            color = Color(0xFF1a1a1a),
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { if (enabled) expanded = it },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = {},
+                readOnly = true,
+                placeholder = {
+                    Text(
+                        text = placeholder,
+                        fontSize = 14.sp,
+                        color = Color.Gray
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor(),
+                enabled = enabled,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(0xFF003366),
+                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
+                    disabledBorderColor = Color.Gray.copy(alpha = 0.3f),
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    disabledContainerColor = Color.Gray.copy(alpha = 0.1f)
+                ),
+                shape = RoundedCornerShape(8.dp),
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                }
+            )
+
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = option,
+                                fontSize = 14.sp
+                            )
+                        },
+                        onClick = {
+                            onValueChange(option)
+                            expanded = false
+                        },
+                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                    )
+                }
+            }
+        }
+    }
+}
+
+// 4. COMPONENTE SELECT CON OBJETOS COMPLEJOS - Para cuando necesitas mostrar un texto pero guardar un ID
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> SelectFieldWithLabelGeneric(
+    value: T?,
+    onValueChange: (T) -> Unit,
+    label: String,
+    placeholder: String,
+    options: List<T>,
+    displayText: (T) -> String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            color = Color(0xFF1a1a1a),
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { if (enabled) expanded = it },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedTextField(
+                value = value?.let { displayText(it) } ?: "",
+                onValueChange = {},
+                readOnly = true,
+                placeholder = {
+                    Text(
+                        text = placeholder,
+                        fontSize = 14.sp,
+                        color = Color.Gray
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor(),
+                enabled = enabled,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(0xFF003366),
+                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
+                    disabledBorderColor = Color.Gray.copy(alpha = 0.3f),
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    disabledContainerColor = Color.Gray.copy(alpha = 0.1f)
+                ),
+                shape = RoundedCornerShape(8.dp),
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                }
+            )
+
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = displayText(option),
+                                fontSize = 14.sp
+                            )
+                        },
+                        onClick = {
+                            onValueChange(option)
+                            expanded = false
+                        },
+                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                    )
+                }
+            }
+        }
+    }
+}
+
+// 5. COMPONENTE TEXTAREA - Para campos de texto multilínea
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TextAreaWithLabel(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    minLines: Int = 3,
+    maxLines: Int = 5
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            color = Color(0xFF1a1a1a),
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = {
+                Text(
+                    text = placeholder,
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 100.dp),
+            enabled = enabled,
+            singleLine = false,
+            minLines = minLines,
+            maxLines = maxLines,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color(0xFF003366),
+                unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White
+            ),
+            shape = RoundedCornerShape(8.dp)
         )
     }
 }

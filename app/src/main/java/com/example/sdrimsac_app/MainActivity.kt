@@ -229,6 +229,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
     // Diálogo de éxito
     if (showSuccessDialog.value) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.background,
             onDismissRequest = { /* No permitir cierre manual */ },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -244,7 +245,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
             },
             text = {
                 Column {
-                    Text("Subdominio verificado correctamente.", fontSize = 16.sp)
+                    Text("Subdominio verificado correctamente.", fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("Redirigiendo...", fontSize = 14.sp, color = Color.Gray)
                 }
@@ -259,6 +260,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
     if (showErrorDialog.value) {
         AlertDialog(
             onDismissRequest = { /* No permitir cierre manual */ },
+            containerColor = MaterialTheme.colorScheme.background, // Cambia el fondo del contenedor
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -272,7 +274,7 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                 }
             },
             text = {
-                Text(errorMessage.value, fontSize = 16.sp)
+                Text(errorMessage.value, fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
             },
             confirmButton = { }, // Sin botón de confirmación
             dismissButton = { }, // Sin botón de cancelar

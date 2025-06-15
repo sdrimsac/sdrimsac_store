@@ -1,5 +1,11 @@
 package com.example.sdrimsac_app.ui.items.product.tabs
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,6 +29,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.sdrimsac_app.ui.items.product.ProductFormState
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
+import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
+import com.example.sdrimsac_app.ui.items.product.TextFieldWithScanner
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 // Modelo de datos actualizado
 data class PriceListItem(
@@ -249,6 +259,64 @@ fun EditPriceDialog(
     var defaultPrice by remember(item.id) { mutableStateOf(item.defaultPrice) }
     var warehouse by remember(item.id) { mutableStateOf(item.warehouse) }
 
+    // Contexto y configuración del scanner
+    val context = LocalContext.current
+
+    // Launcher para el scanner de código de barras
+    val barcodeLauncher = rememberLauncherForActivityResult(
+        contract = ScanContract()
+    ) { result ->
+        if (result.contents != null) {
+            policyCode = result.contents
+            Toast.makeText(context, "Código escaneado: ${result.contents}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Launcher para solicitar permisos de cámara
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            // Si se otorga el permiso, iniciar el scanner
+            val scanOptions = ScanOptions().apply {
+                setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
+                setPrompt("Escanea el código de barras o QR")
+                setCameraId(0)
+                setBeepEnabled(true)
+                setBarcodeImageEnabled(true)
+                setOrientationLocked(false)
+            }
+            barcodeLauncher.launch(scanOptions)
+        } else {
+            Toast.makeText(context, "Permiso de cámara denegado", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Función para iniciar el escaneo
+    fun startScanning() {
+        when {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED -> {
+                // Si ya tiene permisos, iniciar el scanner
+                val scanOptions = ScanOptions().apply {
+                    setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
+                    setPrompt("Escanea el código de barras o QR")
+                    setCameraId(0)
+                    setBeepEnabled(true)
+                    setBarcodeImageEnabled(true)
+                    setOrientationLocked(false)
+                }
+                barcodeLauncher.launch(scanOptions)
+            }
+            else -> {
+                // Solicitar permisos
+                permissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        }
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -355,18 +423,21 @@ fun EditPriceDialog(
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
 
-                    // Fila 1: Código de política y Unidad de medida
+                    // Fila 1: Código de política con botón integrado y Unidad de medida
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        TextFieldWithLabel(
+                        // Campo con scanner
+                        TextFieldWithScanner(
                             value = policyCode,
-                            onValueChange = { newValue -> policyCode = newValue },
+                            onValueChange = { policyCode = it },
                             label = "Código de política",
                             placeholder = "Ej: POL-001",
+                            onScanClick = { startScanning() },
                             modifier = Modifier.weight(1f)
                         )
+
                         TextFieldWithLabel(
                             value = unitMeasure,
                             onValueChange = { newValue -> unitMeasure = newValue },
@@ -405,14 +476,14 @@ fun EditPriceDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        TextFieldWithLabel(
+                        TextFieldWithLabelNumber(
                             value = quantity,
                             onValueChange = { newValue -> quantity = newValue },
                             label = "Cantidad",
                             placeholder = "0",
                             modifier = Modifier.weight(1f)
                         )
-                        TextFieldWithLabel(
+                        TextFieldWithLabelNumber(
                             value = unitPrice1,
                             onValueChange = { newValue -> unitPrice1 = newValue },
                             label = "Precio unitario 1",
@@ -428,14 +499,14 @@ fun EditPriceDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        TextFieldWithLabel(
+                        TextFieldWithLabelNumber(
                             value = unitPrice2,
                             onValueChange = { newValue -> unitPrice2 = newValue },
                             label = "Precio unitario 2",
                             placeholder = "0.00",
                             modifier = Modifier.weight(1f)
                         )
-                        TextFieldWithLabel(
+                        TextFieldWithLabelNumber(
                             value = unitPrice3,
                             onValueChange = { newValue -> unitPrice3 = newValue },
                             label = "Precio unitario 3",
@@ -507,10 +578,62 @@ fun EditPriceDialog(
                             }
                         }
                     }
+
+                    // Información adicional sobre el escaneo
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                tint = Color(0xFF1976D2),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Escaneo de códigos",
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp,
+                                    color = Color(0xFF1976D2)
+                                )
+                                Text(
+                                    text = "Puede escanear códigos de barras o QR usando el botón junto al campo de código",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF1976D2).copy(alpha = 0.8f),
+                                    lineHeight = 16.sp,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+// Necesitamos agregar el icono QrCodeScanner a los imports de material icons
+// Si no está disponible en material icons filled, podemos usar una alternativa:
+@Composable
+fun QrCodeScannerIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current
+) {
+    Icon(
+        imageVector = Icons.Default.QrCodeScanner, // Alternativa si QrCodeScanner no está disponible
+        contentDescription = "Escanear código",
+        tint = tint,
+        modifier = modifier
+    )
 }
 
 @Composable

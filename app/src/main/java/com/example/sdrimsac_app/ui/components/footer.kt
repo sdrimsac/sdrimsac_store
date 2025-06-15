@@ -25,7 +25,7 @@ fun AppFooter(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(MaterialTheme.colorScheme.background)
             .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {

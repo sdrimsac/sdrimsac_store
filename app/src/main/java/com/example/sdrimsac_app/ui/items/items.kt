@@ -13,25 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddBox
-import androidx.compose.material.icons.filled.AllInbox
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.StackedBarChart
-import androidx.compose.material.icons.filled.TrendingDown
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,8 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.example.sdrimsac_app.ui.cash.CajaOption
-import com.example.sdrimsac_app.ui.documents.DocumentsOption
 
 @Composable
 fun ItemsScreen(navController: NavHostController) {
@@ -55,6 +39,7 @@ fun ItemsScreen(navController: NavHostController) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
+            .verticalScroll(rememberScrollState())
     ) {
         // Encabezado
         Row(
@@ -103,6 +88,7 @@ fun ItemsScreen(navController: NavHostController) {
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
+
         ) {
             // Fila superior
             Row(
@@ -120,8 +106,8 @@ fun ItemsScreen(navController: NavHostController) {
                     onClick = { navController.navigate("createProduct") }
                 )
                 ItemsOption(
-                    icon = Icons.Default.Category,
-                    text = "Categorias",
+                    icon = Icons.Default.BusinessCenter,
+                    text = "Productos Compuestos",
                     onClick = { /* Acción aquí */ }
                 )
             }
@@ -134,18 +120,85 @@ fun ItemsScreen(navController: NavHostController) {
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 ItemsOption(
-                    icon = Icons.Default.AutoAwesome,
-                    text = "Marca",
+                    icon = Icons.Default.CloseFullscreen,
+                    text = "Ingreso y Salida",
                     onClick = { /* Acción aquí */ }
                 )
                 ItemsOption(
-                    icon = Icons.Default.StackedBarChart,
+                    icon = Icons.Default.CompareArrows,
+                    text = "Transformación",
+                    onClick = { /* Acción aquí */ }
+                )
+                ItemsOption(
+                    icon = Icons.Default.LocalShipping,
+                    text = "Guía de Remisión",
+                    onClick = { /* Acción aquí */ }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            // Fila inferior
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                ItemsOption(
+                    icon = Icons.Default.DirectionsBus,
+                    text = "Traslados",
+                    onClick = { /* Acción aquí */ }
+                )
+                ItemsOption(
+                    icon = Icons.Default.Beenhere,
+                    text = "Garantías",
+                    onClick = { /* Acción aquí */ }
+                )
+                ItemsOption(
+                    icon = Icons.Default.BarChart,
                     text = "Series",
                     onClick = { /* Acción aquí */ }
                 )
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            // Fila inferior
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
                 ItemsOption(
-                    icon = Icons.Default.Apps,
+                    icon = Icons.Default.Receipt,
                     text = "Lotes",
+                    onClick = { /* Acción aquí */ }
+                )
+                ItemsOption(
+                    icon = Icons.Default.Palette,
+                    text = "Color & Talla",
+                    onClick = { /* Acción aquí */ }
+                )
+                ItemsOption(
+                    icon = Icons.Default.BrightnessAuto,
+                    text = "Promoción por Puntos",
+                    onClick = { /* Acción aquí */ }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            // Fila inferior
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                ItemsOption(
+                    icon = Icons.Default.MenuBook,
+                    text = "Crear Catálogo",
+                    onClick = { /* Acción aquí */ }
+                )
+                ItemsOption(
+                    icon = Icons.Default.LocalOffer,
+                    text = "Etiquetas",
                     onClick = { /* Acción aquí */ }
                 )
             }

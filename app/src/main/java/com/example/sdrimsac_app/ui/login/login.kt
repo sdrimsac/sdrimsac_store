@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.sp
 import com.example.sdrimsac_app.R
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
@@ -50,11 +49,8 @@ import android.net.Uri
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -68,7 +64,6 @@ fun LoginScreen(navController: NavController) {
     val contexto = LocalContext.current
     val resultado = remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     // Estados para controlar los diálogos
     var showErrorDialog by remember { mutableStateOf(false) }
@@ -345,6 +340,7 @@ fun LoginScreen(navController: NavController) {
                         if (showErrorDialog) {
                             AlertDialog(
                                 onDismissRequest = { showErrorDialog = false },
+                                containerColor = MaterialTheme.colorScheme.background,
                                 title = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
@@ -358,7 +354,7 @@ fun LoginScreen(navController: NavController) {
                                     }
                                 },
                                 text = {
-                                    Text(errorMessage, fontSize = 16.sp)
+                                    Text(errorMessage, fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
                                 },
                                 confirmButton = { },
                                 shape = RoundedCornerShape(16.dp)
@@ -369,6 +365,7 @@ fun LoginScreen(navController: NavController) {
                         if (showSuccessDialog) {
                             AlertDialog(
                                 onDismissRequest = {  },
+                                containerColor = MaterialTheme.colorScheme.background,
                                 title = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
@@ -384,7 +381,8 @@ fun LoginScreen(navController: NavController) {
                                 text = {
                                     Text(
                                         "PIN verificado correctamente",
-                                        fontSize = 16.sp
+                                        fontSize = 16.sp,
+                                        color = MaterialTheme.colorScheme.onBackground
                                     )
                                 },
                                 confirmButton = { },

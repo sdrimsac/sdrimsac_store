@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AllInbox
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,8 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.getValue
@@ -53,14 +49,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
 import androidx.compose.foundation.lazy.items
-import coil.compose.rememberAsyncImagePainter
-
 
 data class Product(
     val id: String,
@@ -73,7 +65,7 @@ data class Product(
 @Composable
 fun ListProductScreen(navController: NavController) {
     var searchText by remember { mutableStateOf("") }
-    val context = LocalContext.current
+    //val context = LocalContext.current
 
     // Lista de productos de ejemplo
     val products = remember {
@@ -346,7 +338,7 @@ fun SearchProduct(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.CameraAlt,
+                imageVector = Icons.Default.QrCodeScanner,
                 contentDescription = "Escanear código de barras",
                 tint = Color.White,
                 modifier = Modifier.size(24.dp)

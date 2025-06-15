@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -26,10 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sdrimsac_app.ui.items.product.ProductFormState
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
+import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
 
 // Modelo de datos para un rango de cantidad-precio
 data class PriceQuantityRange(
@@ -189,7 +192,7 @@ fun PriceQuantityRangeItem(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Cantidad
-                TextFieldWithLabel(
+                TextFieldWithLabelNumber(
                     value = range.quantity,
                     onValueChange = { newValue ->
                         if (newValue.matches(Regex("^\\d*$"))) {
@@ -198,11 +201,11 @@ fun PriceQuantityRangeItem(
                     },
                     label = "Cantidad",
                     placeholder = "Ej: 10",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
 
                 // Precio
-                TextFieldWithLabel(
+                TextFieldWithLabelNumber(
                     value = range.price,
                     onValueChange = { newValue ->
                         if (newValue.matches(Regex("^\\d*\\.?\\d*$"))) {

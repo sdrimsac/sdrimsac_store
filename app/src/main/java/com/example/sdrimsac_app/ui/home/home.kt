@@ -157,7 +157,7 @@ fun HeaderSection(username: String) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primaryContainer)
+                .background(MaterialTheme.colorScheme.background)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -196,7 +196,7 @@ fun MenuGrid(menuItems: List<MenuItem>, navController: NavController, modifier: 
                 "Inventario" -> navController.navigate("items")
                 "Mantenimiento" -> navController.navigate("maintences")
                 "Configuración" -> navController.navigate("configurations")
-                "Cerrar Sesión" -> navController.navigate("login") { popUpTo(0) }
+                "Cerrar Sesión" -> navController.navigate("loginScreen") { popUpTo(0) }
             }
             // Resetear después de navegar
             selectedItemTitleState.value = null
@@ -223,7 +223,7 @@ fun MenuGrid(menuItems: List<MenuItem>, navController: NavController, modifier: 
 
 @Composable
 fun MenuItemCard(item: MenuItem, isSelected: Boolean = false, onClick: () -> Unit) {
-    val tintColor = if (item.isLogout) Color.Red else MaterialTheme.colorScheme.primary
+    //val tintColor = if (item.isLogout) Color.Red else MaterialTheme.colorScheme.primary
     val backgroundColor by animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.White
     )

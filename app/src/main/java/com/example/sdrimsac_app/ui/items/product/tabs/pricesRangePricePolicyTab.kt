@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sdrimsac_app.ui.items.product.ProductFormState
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
+import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
 
 // Modelo para los rangos de precios por política
 data class PriceRange(
@@ -37,7 +38,7 @@ fun PricesRangePricePolicyTab(
             .padding(16.dp)
     ) {
         Text(
-            text = "Precios por Política",
+            text = "Rango de Precios por Política",
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = Color.Black,
@@ -168,7 +169,7 @@ fun AddRangeForm(onAddRange: (PriceRange) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Campo de cantidad
-                TextFieldWithLabel(
+                TextFieldWithLabelNumber(
                     value = quantity,
                     onValueChange = { quantity = it },
                     label = "Cantidad",
@@ -177,7 +178,7 @@ fun AddRangeForm(onAddRange: (PriceRange) -> Unit) {
                 )
 
                 // Campo de precio
-                TextFieldWithLabel(
+                TextFieldWithLabelNumber(
                     value = price,
                     onValueChange = { price = it },
                     label = "Precio",
