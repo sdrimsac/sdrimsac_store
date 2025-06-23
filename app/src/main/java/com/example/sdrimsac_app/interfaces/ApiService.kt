@@ -6,6 +6,9 @@ import com.example.sdrimsac_app.models.CategoriesResponse
 import com.example.sdrimsac_app.models.CategoryForm
 import com.example.sdrimsac_app.models.CustomersResponse
 import com.example.sdrimsac_app.models.Hostnames
+import com.example.sdrimsac_app.models.ItemsForm
+import com.example.sdrimsac_app.models.ItemsResponse
+import com.example.sdrimsac_app.models.ItemsTables
 import com.example.sdrimsac_app.models.PersonTables
 import com.google.gson.JsonObject
 import retrofit2.http.Body
@@ -60,5 +63,16 @@ interface ApiService {
 
     @POST("unit_types")
     suspend fun SaveUnitType(@Header("Authorization") token: String, @Body unitType: UnitForm): Response<Void>
+
+
+    // para obtener los items
+    @GET("items/recordsMobile")
+    suspend fun getItems(@Header("Authorization") token: String): Response<ItemsResponse>
+
+    @GET("items/tables")
+    suspend fun getItemTables(@Header("Authorization") token: String): Response<ItemsTables>
+
+    @POST("items")
+    suspend fun SaveItems(@Header("Authorization") token: String, @Body item: ItemsForm): Response<Void>
 
 }

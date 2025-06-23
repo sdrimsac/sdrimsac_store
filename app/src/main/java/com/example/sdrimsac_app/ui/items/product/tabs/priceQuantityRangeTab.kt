@@ -30,28 +30,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sdrimsac_app.ui.items.product.ProductFormState
+import com.example.sdrimsac_app.models.ItemsForm
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
+import com.example.sdrimsac_app.models.ItemPriceRanges
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
 
-// Modelo de datos para un rango de cantidad-precio
-data class PriceQuantityRange(
-    val id: Int,
-    val quantity: String = "",
-    val price: String = ""
-)
 
 @Composable
 fun PriceQuantityRangeTab(
-    state: ProductFormState,
-    onStateChange: (ProductFormState) -> Unit
+    state: ItemsForm,
+    onStateChange: (ItemsForm) -> Unit
 ) {
     // No usar remember aquí, trabajar directamente con el estado padre
-    val ranges = state.priceQuantityRanges
+    //val ranges = state.ItemForm.ItemPriceRange
+    val ranges = state.item_price_ranges
 
     // Función para actualizar rangos
-    val updateRanges = { newRanges: List<PriceQuantityRange> ->
-        onStateChange(state.copy(priceQuantityRanges = newRanges))
+    val updateRanges = { newRanges: List<ItemPriceRanges> ->
+        onStateChange(state.copy(item_price_ranges = newRanges))
     }
 
     // Determinar si se puede agregar más rangos
@@ -76,7 +72,13 @@ fun PriceQuantityRangeTab(
             Button(
                 onClick = {
                     val newId = (ranges.maxOfOrNull { it.id } ?: 0) + 1
-                    val newRanges = ranges + PriceQuantityRange(id = newId)
+                    //val newRanges = ranges + ItemPriceRange(id = newId)
+                    val newRanges = ranges + ItemPriceRanges(
+                        id = newId,
+                        item_id = 0,
+                        quantity_min = "",
+                        price = ""
+                    )
                     updateRanges(newRanges)
                 },
                 modifier = Modifier
@@ -111,7 +113,7 @@ fun PriceQuantityRangeTab(
                         range = range,
                         onQuantityChange = { newValue ->
                             val updatedRanges = ranges.toMutableList()
-                            updatedRanges[index] = range.copy(quantity = newValue)
+                            updatedRanges[index] = range.copy(quantity_min = newValue)
                             updateRanges(updatedRanges)
                         },
                         onPriceChange = { newValue ->
@@ -146,7 +148,7 @@ fun PriceQuantityRangeTab(
 
 @Composable
 fun PriceQuantityRangeItem(
-    range: PriceQuantityRange,
+    range: ItemPriceRanges,
     onQuantityChange: (String) -> Unit,
     onPriceChange: (String) -> Unit,
     onRemove: () -> Unit
@@ -192,8 +194,8 @@ fun PriceQuantityRangeItem(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Cantidad
-                TextFieldWithLabelNumber(
-                    value = range.quantity,
+                TextFieldWithLabel(
+                    value = range.quantity_min,
                     onValueChange = { newValue ->
                         if (newValue.matches(Regex("^\\d*$"))) {
                             onQuantityChange(newValue)

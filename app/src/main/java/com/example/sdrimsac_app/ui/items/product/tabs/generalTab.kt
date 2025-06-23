@@ -2,12 +2,7 @@ package com.example.sdrimsac_app.ui.items.product.tabs
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +14,25 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,68 +44,126 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
-import com.example.sdrimsac_app.ui.items.product.ProductFormState
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithScanner
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import okhttp3.*
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.asRequestBody
-import java.io.File
-import java.io.FileOutputStream
-import java.text.SimpleDateFormat
 import java.util.*
+import com.example.sdrimsac_app.models.ItemsForm
+import com.example.sdrimsac_app.models.Affectation_igv_types
+import com.example.sdrimsac_app.models.All_commercial_treatment
+import com.example.sdrimsac_app.models.Area
+import com.example.sdrimsac_app.models.Brand
+import com.example.sdrimsac_app.models.Categories
+import com.example.sdrimsac_app.models.Currency_types
+import com.example.sdrimsac_app.models.Unit_types
+import com.example.sdrimsac_app.models.Warehouse
+import com.example.sdrimsac_app.models.Attribute_type
+import android.graphics.Bitmap
+import android.net.Uri
+import java.io.File
+import java.text.SimpleDateFormat
+import java.io.FileOutputStream
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.MediaType.Companion.toMediaType
+import android.graphics.BitmapFactory
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 
-// Constante para la API Key (mejor guardarla en un lugar seguro)
-private const val REMOVE_BG_API_KEY = "ANGQYQoNmN4nKVXYBxKtruVB"
-
+const val REMOVE_BG_API_KEY = "ANGQYQoNmN4nKVXYBxKtruVB"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GeneralTab(state: ProductFormState,
-               onStateChange: (ProductFormState) -> Unit) {
-    // Estados para los campos de texto
-    var internalCode by remember { mutableStateOf(state.internalCode) }
-    var externalCode by remember { mutableStateOf(state.externalCode) }
-    var productName by remember { mutableStateOf(state.productName) }
-    var secondaryName by remember { mutableStateOf(state.secondaryName) }
-    var warehouse by remember { mutableStateOf(state.warehouse) }
-    var category by remember { mutableStateOf(state.category) }
-    var brand by remember { mutableStateOf(state.brand) }
-    var model by remember { mutableStateOf(state.model) }
-    var quality by remember { mutableStateOf(state.quality) }
-    var affectation by remember { mutableStateOf(state.affectation) }
-    var currency by remember { mutableStateOf(state.currency) }
-    var salePrice by remember { mutableStateOf(state.salePrice) }
-    var addDelivery by remember { mutableStateOf(state.addDelivery) }
-    var commission by remember { mutableStateOf(state.commission) }
-    var zone by remember { mutableStateOf(state.zone) }
-    var location by remember { mutableStateOf(state.location) }
-    var unitMeasure by remember { mutableStateOf(state.unitMeasure) }
-    var minStock by remember { mutableStateOf(state.minStock) }
-    var maxStock by remember { mutableStateOf(state.maxStock) }
-    var container by remember { mutableStateOf(state.container) }
-    var imageUri by remember { mutableStateOf<Uri?>(state.imageUri) }
-    var scanningForInternal by remember { mutableStateOf(false) } // Variable para saber qué campo se está escaneando
-    // Estados para el menú de opciones de imagen
-    var showImageOptionsMenu by remember { mutableStateOf(false) }
+fun GeneralTab(state: ItemsForm,
+               onStateChange: (ItemsForm) -> Unit,
+               affectation_igv_types: List<Affectation_igv_types>,
+               attribute_types: List<Attribute_type>,
+               brands: List<Brand>,
+               categories: List<Categories>,
+               currency_types: List<Currency_types>,
+               unit_types: List<Unit_types>,
+               warehouses: List<Warehouse>,
+               all_commercial_treatments: List<All_commercial_treatment>,
+               areas : List<Area>,
+               ) {
 
-    // Estados para el procesamiento de imagen
-    var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var isProcessingImage by remember { mutableStateOf(false) }
+    //private const val REMOVE_BG_API_KEY = "ANGQYQoNmN4nKVXYBxKtruVB"
+    var internal_id by remember { mutableStateOf(state.internal_id) }
+    var barcode by remember { mutableStateOf(state.barcode) }
+    var description by remember { mutableStateOf(state.description) }
+    var second_name by remember { mutableStateOf(state.second_name) }
+    var category_id by remember { mutableStateOf(state.category_id) }
+    var brand_id by remember { mutableStateOf(state.brand_id) }
+    var model by remember { mutableStateOf(state.model) }
+    //var area_id by remember { mutableStateOf(state.area_id) }
+    var quality by remember { mutableStateOf(state.quality) }
+    //var sale_affectation_igv_type_id by remember { mutableStateOf(state.sale_affectation_igv_type_id) }
+    var purchase_affectation_igv_type_id by remember { mutableStateOf(state.purchase_affectation_igv_type_id) }
+    var currency_type_id by remember { mutableStateOf(state.currency_type_id) }
+    var sale_unit_price by remember { mutableStateOf(state.sale_unit_price) }
+    var stock by remember { mutableStateOf(state.stock) }
+    var stock_min by remember { mutableStateOf(state.stock_min) }
+    var location by remember { mutableStateOf(state.location) }
+    //var warehouse_id by remember { mutableStateOf(state.warehouse_id) }
+    //var warehouse_id by remember { mutableStateOf(if (state.warehouse_id.isNullOrEmpty()) "1" else state.warehouse_id) }
+    val warehouse_id = remember { mutableStateOf(if (state.warehouse_id == null || state.warehouse_id == "") "1" else state.warehouse_id) }
+    var sale_affectation_igv_type_id by remember { mutableStateOf(if (state.sale_affectation_igv_type_id.isNullOrEmpty()) "10" else state.sale_affectation_igv_type_id) }
+    //var unitMeasure by remember { mutableStateOf(state.unitMeasure) }
+    var unit_type_id by remember { mutableStateOf(if (state.unit_type_id.isNullOrEmpty()) "NIU" else state.unit_type_id) }
+    //var area_id by remember { mutableStateOf(if (state.area_id.isNullOrEmpty()) "2" else state.area_id) }
+    val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id.toString() == "") "2" else state.area_id.toString()) }
+    var image by remember { mutableStateOf(state.image) }
+    var delivery_cost by remember { mutableStateOf(state.delivery_cost) }
+    var image_url by remember { mutableStateOf(state.image_url) }
+    var temp_path by remember { mutableStateOf(state.temp_path) }
+    var scanningForInternal by remember { mutableStateOf(false) }
+    //var item_type_id by remember { mutableStateOf(state.item_type_id) }
+
+
+
+    //var expanded by remember { mutableStateOf(false) }
+    var expandedWarehouse by remember { mutableStateOf(false) }
+    var expandedCategory by remember { mutableStateOf(false) }
+    var expandedBrand by remember { mutableStateOf(false) }
+    var expandedAffectation by remember { mutableStateOf(false) }
+    var expandedCurrency by remember { mutableStateOf(false) }
+    var expandedArea by remember { mutableStateOf(false) }
+    var expandedUnitType by remember { mutableStateOf(false) }
+
+
+
+    //val selectedWarehouse = warehouses.find { it.id == warehouse_id.toIntOrNull() }
+    val selectedWarehouse = warehouses.find { it.id == warehouse_id.value.toIntOrNull() }
+    val selectedCategories = categories.find { it.id == category_id.toIntOrNull() }
+    val selectedBrands = brands.find { it.id == brand_id.toIntOrNull() }
+    val selectedAffectation = affectation_igv_types.find { it.id == sale_affectation_igv_type_id }
+    val selectedCurrency = currency_types.find { it.id == currency_type_id }
+    //val selectedArea = areas.find { it.id == area_id.toIntOrNull() }
+    val selectedArea = areas.find { it.id == area_id.value.toIntOrNull() }
+    val selectedUnitType = unit_types.find { it.id == unit_type_id }
+
+
+    var showImageOptionsMenu by remember { mutableStateOf(false) }
     var showBackgroundRemoved by remember { mutableStateOf(false) }
-    var originalImageUri by remember { mutableStateOf<Uri?>(null) }
+    var isProcessingImage by remember { mutableStateOf(false) }
+    var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var isChecked by remember { mutableStateOf(false) }
+
+    //var image_url by remember { mutableStateOf(null) }
+    //var originalImageUri by remember { mutableStateOf<Uri?>(null) }
+    //var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    var originalImageUri by remember { mutableStateOf<Uri?>(null) }
+
 
     // Cliente HTTP
     val okHttpClient = remember {
@@ -259,9 +331,9 @@ fun GeneralTab(state: ProductFormState,
         if (result.contents != null) {
             // Asignar el código escaneado al campo correspondiente
             if (scanningForInternal) {
-                internalCode = result.contents
+                internal_id = result.contents
             } else {
-                externalCode = result.contents
+                barcode = result.contents
             }
         }
     }
@@ -297,48 +369,44 @@ fun GeneralTab(state: ProductFormState,
 
     // Sincronizar con estado global cuando cambien los valores
     LaunchedEffect(
-        internalCode, externalCode, productName, secondaryName, warehouse,
-        category, brand, model, quality, affectation, currency, salePrice,
-        addDelivery, commission, zone, location, unitMeasure, minStock,
-        maxStock, container, imageUri
+        internal_id, barcode, description, second_name, category_id,
+        brand_id, sale_affectation_igv_type_id, model, quality, purchase_affectation_igv_type_id, currency_type_id, sale_unit_price,
+        stock, stock_min, image, location, image_url, area_id, warehouse_id, temp_path, delivery_cost, unit_type_id
     ) {
         onStateChange(state.copy(
-            internalCode = internalCode,
-            externalCode = externalCode,
-            productName = productName,
-            secondaryName = secondaryName,
-            warehouse = warehouse,
-            category = category,
-            brand = brand,
+            internal_id = internal_id,
+            barcode = barcode,
+            description = description,
+            second_name = second_name,
+            //warehouse_id = warehouse_id,
+            warehouse_id = warehouse_id.value,
+            category_id = category_id,
+            brand_id = brand_id,
             model = model,
             quality = quality,
-            affectation = affectation,
-            currency = currency,
-            salePrice = salePrice,
-            addDelivery = addDelivery,
-            commission = commission,
-            zone = zone,
+            sale_affectation_igv_type_id = sale_affectation_igv_type_id,
+            currency_type_id = currency_type_id,
+            sale_unit_price = sale_unit_price,
+            //addDelivery = addDelivery,
+            //commission = commission,
+            //area_id = area_id.value,
+            area_id = area_id.value.toIntOrNull() ?: 0,
             location = location,
-            unitMeasure = unitMeasure,
-            minStock = minStock,
-            maxStock = maxStock,
-            container = container,
-            imageUri = imageUri
+            stock = stock,
+            stock_min = stock_min,
+            image = image,
+            image_url = image_url,
+            unit_type_id = unit_type_id,
+            delivery_cost = delivery_cost,
         ))
     }
 
-    // Lanzador para seleccionar imagen
-    /*val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let { imageUri = it }
-    }*/
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
-            .verticalScroll(rememberScrollState()) // HABILITAR SCROLL VERTICAL
+            .verticalScroll(rememberScrollState())
     ) {
         // Fila principal que contiene los campos de código y la imagen
         Row(
@@ -352,38 +420,114 @@ fun GeneralTab(state: ProductFormState,
                     .weight(0.6f)
                     .padding(end = 16.dp)
             ) {
+                // Campo Código Interno con botón de escáner
+                Text(
+                    text = "Código Interno",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Black,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Campo con scanner
-                    TextFieldWithScanner(
-                        value = internalCode,
-                        onValueChange = { internalCode = it },
-                        label = "Código Interno",
-                        placeholder = "Ej: POL-001",
-                        onScanClick = { startBarcodeScanner(true) },
-                        modifier = Modifier.weight(1f)
+                    TextField(
+                        value = internal_id,
+                        onValueChange = { internal_id = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        placeholder = {
+                            Text("Introduce código interno", color = Color.Gray)
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.LightGray,
+                            unfocusedContainerColor = Color.LightGray,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        singleLine = true
                     )
+                    // Botón para escanear código de barras
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .background(
+                                Color(0xFF003366),
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable {
+                                startBarcodeScanner(true) // Indica que es para el código interno
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = "Escanear código de barras",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // Campo Código Externo con botón de escáner
+                Text(
+                    text = "Código Externo",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Black,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Campo con scanner
-                    TextFieldWithScanner(
-                        value = externalCode,
-                        onValueChange = { externalCode = it },
-                        label = "Código Externo",
-                        placeholder = "Ej: POL-001",
-                        onScanClick = { startBarcodeScanner(false) },
-                        modifier = Modifier.weight(1f)
+                    TextField(
+                        value = barcode,
+                        onValueChange = { barcode = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        placeholder = {
+                            Text("Introduce código externo", color = Color.Gray)
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.LightGray,
+                            unfocusedContainerColor = Color.LightGray,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        singleLine = true
                     )
+                    // Botón para escanear código de barras
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .background(
+                                Color(0xFF003366),
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable {
+                                startBarcodeScanner(false) // Indica que es para el código externo
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = "Escanear código de barras",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
 
@@ -693,8 +837,8 @@ fun GeneralTab(state: ProductFormState,
 
         // SECCIÓN 1: Campos básicos
         TextFieldWithLabel(
-            value = productName,
-            onValueChange = { productName = it },
+            value = description,
+            onValueChange = { description = it },
             label = "Nombre del Producto",
             placeholder = "Introduce el nombre del producto"
         )
@@ -702,38 +846,108 @@ fun GeneralTab(state: ProductFormState,
         Spacer(modifier = Modifier.height(16.dp))
 
         TextFieldWithLabel(
-            value = secondaryName,
-            onValueChange = { secondaryName = it },
+            value = second_name,
+            onValueChange = { second_name = it },
             label = "Nombre Secundario",
             placeholder = "Introduce nombre secundario"
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextFieldWithLabel(
-            value = warehouse,
-            onValueChange = { warehouse = it },
-            label = "Almacén",
-            placeholder = "Selecciona almacén"
-        )
+        ExposedDropdownMenuBox(
+            expanded = expandedWarehouse,
+            onExpandedChange = { expandedWarehouse = !expandedWarehouse }
+        ) {
+            OutlinedTextField(
+                value = selectedWarehouse?.description ?: "",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Almacén") },
+                placeholder = { Text("Selecciona almacén") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedWarehouse) },
+                modifier = Modifier.menuAnchor()
+            )
+            ExposedDropdownMenu(
+                expanded = expandedWarehouse,
+                onDismissRequest = { expandedWarehouse = false }
+            ) {
+                warehouses.forEach { warehouse ->
+                    DropdownMenuItem(
+                        text = { Text(warehouse.description) },
+                        onClick = {
+                            //warehouse_id = warehouse.id.toString()
+                            //warehouse_id = warehouse.id.toString()
+                            warehouse_id.value = warehouse.id.toString()
+                            expandedWarehouse = false
+                        }
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextFieldWithLabel(
-            value = category,
-            onValueChange = { category = it },
-            label = "Categoría",
-            placeholder = "Selecciona categoría"
-        )
+        ExposedDropdownMenuBox(
+            expanded = expandedCategory,
+            onExpandedChange = { expandedCategory = !expandedCategory }
+        ) {
+            OutlinedTextField(
+                value = selectedCategories?.name ?: "",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Categoria") },
+                placeholder = { Text("Selecciona categoria") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCategory) },
+                modifier = Modifier.menuAnchor()
+            )
+            ExposedDropdownMenu(
+                expanded = expandedCategory,
+                onDismissRequest = { expandedCategory = false }
+            ) {
+                categories.forEach { categories ->
+                    DropdownMenuItem(
+                        text = { Text(categories.name) },
+                        onClick = {
+                            //warehouse_id = warehouse.id.toString()
+                            category_id = categories.id.toString()
+                            expandedCategory = false
+                        }
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextFieldWithLabel(
-            value = brand,
-            onValueChange = { brand = it },
-            label = "Marca",
-            placeholder = "Selecciona marca"
-        )
+        ExposedDropdownMenuBox(
+            expanded = expandedBrand,
+            onExpandedChange = { expandedBrand = !expandedBrand }
+        ) {
+            OutlinedTextField(
+                value = selectedBrands?.name ?: "",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Marca") },
+                placeholder = { Text("Seleccione marca") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedBrand) },
+                modifier = Modifier.menuAnchor()
+            )
+            ExposedDropdownMenu(
+                expanded = expandedBrand,
+                onDismissRequest = { expandedBrand = false }
+            ) {
+                brands.forEach { brands ->
+                    DropdownMenuItem(
+                        text = { Text(brands.name) },
+                        onClick = {
+                            //warehouse_id = warehouse.id.toString()
+                            brand_id = brands.id.toString()
+                            expandedBrand = false
+                        }
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -755,12 +969,50 @@ fun GeneralTab(state: ProductFormState,
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextFieldWithLabel(
-            value = affectation,
-            onValueChange = { affectation = it },
-            label = "Afectación",
-            placeholder = "Selecciona afectación"
-        )
+        ExposedDropdownMenuBox(
+            expanded = expandedAffectation,
+            onExpandedChange = { expandedAffectation = !expandedAffectation }
+        ) {
+            OutlinedTextField(
+                value = selectedAffectation?.description ?: "",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Afectacion") },
+                placeholder = { Text("Seleccione Afectacion igv") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedAffectation) },
+                modifier = Modifier.menuAnchor()
+            )
+            ExposedDropdownMenu(
+                expanded = expandedAffectation,
+                onDismissRequest = { expandedAffectation = false }
+            ) {
+                affectation_igv_types.forEach { affectation_igv_types ->
+                    DropdownMenuItem(
+                        text = { Text(affectation_igv_types.description) },
+                        onClick = {
+                            //warehouse_id = warehouse.id.toString()
+                            sale_affectation_igv_type_id = affectation_igv_types.id
+                            expandedAffectation = false
+                        }
+                    )
+                }
+            }
+        }
+
+        //Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Checkbox(
+                checked = isChecked,
+                onCheckedChange = { isChecked = it }
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Incluye IGV")
+        }
+
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -770,19 +1022,40 @@ fun GeneralTab(state: ProductFormState,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabel(
-                    value = currency,
-                    onValueChange = { currency = it },
-                    label = "Moneda",
-                    placeholder = "Selecciona moneda"
-                )
+
+                ExposedDropdownMenuBox(
+                    expanded = expandedCurrency,
+                    onExpandedChange = { expandedCurrency = !expandedCurrency }
+                ) {
+                    OutlinedTextField(
+                        value = selectedCurrency?.description ?: "",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("moneda") },
+                        placeholder = { Text("Seleccione moneda") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCurrency) },
+                        modifier = Modifier.menuAnchor()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expandedCurrency,
+                        onDismissRequest = { expandedCurrency = false }
+                    ) {
+                        currency_types.forEach { currency_types ->
+                            DropdownMenuItem(
+                                text = { Text(currency_types.description) },
+                                onClick = {
+                                    currency_type_id = currency_types.id
+                                    expandedCurrency = false
+                                }
+                            )
+                        }
+                    }
+                }
             }
             Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabelNumber(
-                    value = salePrice,
-                    onValueChange = { newValue ->
-                        salePrice = filterDecimalInput(salePrice, newValue)
-                    },
+                TextFieldWithLabel(
+                    value = sale_unit_price,
+                    onValueChange = { sale_unit_price = it },
                     label = "Precio de Venta",
                     placeholder = "0.00"
                 )
@@ -797,25 +1070,21 @@ fun GeneralTab(state: ProductFormState,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabelNumber(
-                    value = addDelivery,
-                    onValueChange = { newValue ->
-                        addDelivery = filterDecimalInput(addDelivery, newValue)
-                    },
+                TextFieldWithLabel(
+                    value = delivery_cost,
+                    onValueChange = { delivery_cost = it },
                     label = "Add Delivery",
                     placeholder = "0.00"
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabelNumber(
-                    value = commission,
-                    onValueChange = { newValue ->
-                        commission = filterDecimalInput(commission, newValue)
-                    },
-                    label = "Comisión por Producto",
-                    placeholder = "0.00"
-                )
-            }
+            //Column(modifier = Modifier.weight(1f)) {
+            //    TextFieldWithLabel(
+            //        value = commission,
+            //        onValueChange = { commission = it },
+            //        label = "Comisión por Producto",
+            //        placeholder = "0.00"
+            //    )
+            //}
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -826,12 +1095,36 @@ fun GeneralTab(state: ProductFormState,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabel(
-                    value = zone,
-                    onValueChange = { zone = it },
-                    label = "Zona",
-                    placeholder = "Selecciona zona"
-                )
+
+                ExposedDropdownMenuBox(
+                    expanded = expandedArea,
+                    onExpandedChange = { expandedArea = !expandedArea }
+                ) {
+                    OutlinedTextField(
+                        value = selectedArea?.description ?: "",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("zona") },
+                        placeholder = { Text("Seleccione zona") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedArea) },
+                        modifier = Modifier.menuAnchor()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expandedArea,
+                        onDismissRequest = { expandedArea = false }
+                    ) {
+                        areas.forEach { areas ->
+                            DropdownMenuItem(
+                                text = { Text(areas.description) },
+                                onClick = {
+                                    //area_id = areas.id.toString()
+                                    area_id.value = areas.id.toString()
+                                    expandedCurrency = false
+                                }
+                            )
+                        }
+                    }
+                }
             }
             Column(modifier = Modifier.weight(1f)) {
                 TextFieldWithLabel(
@@ -851,21 +1144,44 @@ fun GeneralTab(state: ProductFormState,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabel(
-                    value = unitMeasure,
-                    onValueChange = { unitMeasure = it },
-                    label = "Unidad de Medida",
-                    placeholder = "Selecciona unidad"
-                )
+
+                ExposedDropdownMenuBox(
+                    expanded = expandedUnitType,
+                    onExpandedChange = { expandedUnitType = !expandedUnitType }
+                ) {
+                    OutlinedTextField(
+                        value = selectedUnitType?.description ?: "",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Unidad de medida") },
+                        placeholder = { Text("Seleccione unidad de medida") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedUnitType) },
+                        modifier = Modifier.menuAnchor()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expandedUnitType,
+                        onDismissRequest = { expandedUnitType = false }
+                    ) {
+                        unit_types.forEach { unit_types ->
+                            DropdownMenuItem(
+                                text = { Text(unit_types.description) },
+                                onClick = {
+                                    unit_type_id = unit_types.id
+                                    expandedUnitType = false
+                                }
+                            )
+                        }
+                    }
+                }
             }
-            Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabel(
-                    value = container,
-                    onValueChange = { container = it },
-                    label = "Contenedor",
-                    placeholder = "Selecciona contenedor"
-                )
-            }
+            //Column(modifier = Modifier.weight(1f)) {
+            //    TextFieldWithLabel(
+            //        value = container,
+            //        onValueChange = { container = it },
+            //        label = "Contenedor",
+            //        placeholder = "Selecciona contenedor"
+            //    )
+            //}
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -876,21 +1192,17 @@ fun GeneralTab(state: ProductFormState,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabelNumber(
-                    value = minStock,
-                    onValueChange = { newValue ->
-                        minStock = filterIntegerInput(newValue)
-                    },
+                TextFieldWithLabel(
+                    value = stock,
+                    onValueChange = { stock = it },
                     label = "Stock Mínimo",
                     placeholder = "0"
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabelNumber(
-                    value = maxStock,
-                    onValueChange = { mewValue ->
-                        maxStock = filterIntegerInput(mewValue)
-                    },
+                TextFieldWithLabel(
+                    value = stock_min,
+                    onValueChange = { stock_min = it },
                     label = "Stock Máximo",
                     placeholder = "0"
                 )

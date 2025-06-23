@@ -47,85 +47,58 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.util.Log
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.ItemViewModel
+import com.example.sdrimsac_app.getSavedFqdn
+import com.example.sdrimsac_app.models.Items
 import androidx.compose.foundation.lazy.items
 
-data class Product(
-    val id: String,
-    val name: String,
-    val internalCode: String,
-    val price: Double,
-    val imageUrl: String? = null // URL de la imagen (puede ser null)
-)
 
 @Composable
-fun ListProductScreen(navController: NavController) {
+fun ListProductScreen(navController: NavController, ItemViewModel: ItemViewModel = viewModel()) {
     var searchText by remember { mutableStateOf("") }
-    //val context = LocalContext.current
+    val context = LocalContext.current
+    var openForm by remember { mutableStateOf(false) }
+    var formKey by remember { mutableStateOf(0) }
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    val token = prefs.getString("token", null)
 
-    // Lista de productos de ejemplo
-    val products = remember {
-        listOf(
-            Product(
-                id = "1",
-                name = "Leche Gloria Entera",
-                internalCode = "100014-2",
-                price = 3.50,
-                imageUrl = "https://inkscape.app/wp-content/uploads/imagen-vectorial.webp"
-            ),
-            Product(
-                id = "2",
-                name = "Arroz Costeño",
-                internalCode = "AC002",
-                price = 4.20,
-                imageUrl = "https://example.com/arroz.jpg"
-            ),
-            Product(
-                id = "3",
-                name = "Aceite Primor",
-                internalCode = "AP003",
-                price = 8.90,
-                imageUrl = null // Sin imagen
-            ),
-            Product(
-                id = "4",
-                name = "Atún Florida",
-                internalCode = "AF004",
-                price = 5.60,
-                imageUrl = "https://example.com/atun.jpg"
-            ),
-            Product(
-                id = "5",
-                name = "Fideos Don Vittorio",
-                internalCode = "FDV005",
-                price = 2.80,
-                imageUrl = "https://example.com/fideos.jpg"
-            ),
-            Product(
-                id = "6",
-                name = "Azucar Blanca",
-                internalCode = "AB006",
-                price = 2.80,
-                imageUrl = "https://i.blogs.es/8256d5/gpu-openai-chatgpt/500_333.jpeg"
-            )
-
-        )
+    fun recargarItems() {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            ItemViewModel.RecordItems(token, fqdn)
+        }
     }
 
-    // Filtrar productos según búsqueda
-    val filteredProducts = remember(searchText, products) {
-        if (searchText.isBlank()) {
-            products
+    val items by ItemViewModel.items.observeAsState(emptyList())
+
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        Log.d("category", "Token obtenido en LaunchedEffect: $token")
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            ItemViewModel.RecordItems(token, fqdn)
         } else {
-            products.filter { product ->
-                product.name.contains(searchText, ignoreCase = true) ||
-                        product.internalCode.contains(searchText, ignoreCase = true)
-            }
+            Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
         }
+    }
+
+    val filteredItems = items.filter {
+        it.description?.contains(searchText, ignoreCase = true) == true ||
+                it.internal_id?.contains(searchText, ignoreCase = true) == true
     }
 
     Column (
@@ -151,7 +124,7 @@ fun ListProductScreen(navController: NavController) {
                 .padding(horizontal = 16.dp)
         ) {
             ProductList(
-                products = filteredProducts,
+                items = filteredItems,
                 onProductClick = { productId ->
                     navController.navigate("productDetail/$productId")
                 }
@@ -161,7 +134,7 @@ fun ListProductScreen(navController: NavController) {
 }
 
 @Composable
-fun ListProductHeader(navController: NavController) {
+fun ListProductHeader(navController: NavController, token: String? = null) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -218,7 +191,7 @@ fun ListProductHeader(navController: NavController) {
             ) {
                 IconButton(
                     onClick = {
-                        navController.navigate("createProduct") // Navegar a la pantalla de creación de producto
+                        navController.navigate("createProduct?token=$token") // Navegar a la pantalla de creación de producto
                     },
                     modifier = Modifier.size(30.dp)
                 ) {
@@ -362,7 +335,7 @@ private fun launchBarcodeScanner(
 
 @Composable
 fun ProductList(
-    products: List<Product>,
+    items: List<Items>,
     onProductClick: (String) -> Unit
 ) {
     LazyColumn(
@@ -370,16 +343,16 @@ fun ProductList(
             .fillMaxSize()
             .padding(horizontal = 0.dp)
     ) {
-        items(products) { product ->
+        items(items) { item ->
             ProductListItem(
-                product = product,
-                onClick = { onProductClick(product.id) }
+                item = item,
+                onClick = { onProductClick(item.id) }
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
 
         // Mensaje si no hay productos
-        if (products.isEmpty()) {
+        if (items.isEmpty()) {
             item {
                 Box(
                     modifier = Modifier
@@ -400,7 +373,7 @@ fun ProductList(
 
 @Composable
 fun ProductListItem(
-    product: Product,
+    item: Items,
     onClick: () -> Unit
 ) {
     Row(
@@ -419,11 +392,11 @@ fun ProductListItem(
                 .background(Color.LightGray),
             contentAlignment = Alignment.Center
         ) {
-            if (product.imageUrl != null) {
+            if (item.image_url != null) {
                 // Usar Coil para cargar imágenes desde URL
                 AsyncImage(
-                    model = product.imageUrl,
-                    contentDescription = "Imagen de ${product.name}",
+                    model = item.image_url,
+                    contentDescription = "Imagen de ${item.description}",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
@@ -444,7 +417,7 @@ fun ProductListItem(
             modifier = Modifier.weight(1f)
         ) {
             Text(
-                text = product.name,
+                text = item.description,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -454,7 +427,7 @@ fun ProductListItem(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Código: ${product.internalCode}",
+                text = "Código: ${item.internal_id}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.Gray
             )
@@ -462,7 +435,7 @@ fun ProductListItem(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "S/ ${"%.2f".format(product.price)}",
+                text = "S/ ${"%.2f".format(item.sale_unit_price)}",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF003366)

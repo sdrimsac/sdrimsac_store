@@ -9,6 +9,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -16,37 +28,33 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sdrimsac_app.ui.items.product.ProductFormState
+import com.example.sdrimsac_app.models.Affectation_igv_types
+import com.example.sdrimsac_app.models.ItemsForm
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PurchasesTab(
-    state: ProductFormState,
-    onStateChange: (ProductFormState) -> Unit
-) {
+fun PurchasesTab(state: ItemsForm,
+                 onStateChange: (ItemsForm) -> Unit,
+                 affectation_igv_types: List<Affectation_igv_types>
+                 ) {
     // Estados para los campos
-    var affectationType by remember { mutableStateOf(state.purchaseAffectation) }
-    var purchaseUnitPrice by remember { mutableStateOf(state.purchaseUnitPrice) }
-    var profitPercentage by remember { mutableStateOf(state.profitPercentage) }
+    var purchase_affectation_igv_type_id by remember { mutableStateOf(state.purchase_affectation_igv_type_id) }
+    var purchase_unit_price by remember { mutableStateOf(state.purchase_unit_price) }
+    var percentage_of_profit by remember { mutableStateOf(state.percentage_of_profit) }
+    var suggestedSalePrice by remember { mutableStateOf("0.00") }
 
-    // Calcular precio sugerido
-    val suggestedPrice = remember(purchaseUnitPrice, profitPercentage) {
-        val purchase = purchaseUnitPrice.toDoubleOrNull() ?: 0.0
-        val percentage = profitPercentage.toDoubleOrNull() ?: 0.0
-        if (purchase > 0 && percentage >= 0) {
-            purchase * (1 + percentage / 100)
-        } else {
-            0.0
-        }
-    }
+    var expandedAffectationPurchase by remember { mutableStateOf(false) }
+
+    val selectedAffectationPurchase = affectation_igv_types.find { it.id == purchase_affectation_igv_type_id }
 
     // Actualizar estado global cuando cambien los valores
-    LaunchedEffect(affectationType, purchaseUnitPrice, profitPercentage) {
+    LaunchedEffect(purchase_affectation_igv_type_id, purchase_unit_price, percentage_of_profit) {
         onStateChange(state.copy(
-            purchaseAffectation = affectationType,
-            purchaseUnitPrice = purchaseUnitPrice,
-            profitPercentage = profitPercentage
+            purchase_affectation_igv_type_id = purchase_affectation_igv_type_id,
+            purchase_unit_price = purchase_unit_price,
+            percentage_of_profit = percentage_of_profit
         ))
     }
 
@@ -109,172 +117,118 @@ fun PurchasesTab(
         }
 
         // Campo: Tipo de afectación (compra)
-        TextFieldWithLabel(
-            value = affectationType,
-            onValueChange = { affectationType = it },
-            label = "Tipo de afectación (compra)",
-            placeholder = "Seleccione tipo de afectación",
-            modifier = Modifier.fillMaxWidth()
-        )
+        ExposedDropdownMenuBox(
+            expanded = expandedAffectationPurchase,
+            onExpandedChange = { expandedAffectationPurchase = !expandedAffectationPurchase }
+        ) {
+            OutlinedTextField(
+                value = selectedAffectationPurchase?.description ?: "",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Affectacion") },
+                placeholder = { Text("Seleccione Afectacion igv") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedAffectationPurchase) },
+                modifier = Modifier.menuAnchor()
+            )
+            ExposedDropdownMenu(
+                expanded = expandedAffectationPurchase,
+                onDismissRequest = { expandedAffectationPurchase = false }
+            ) {
+                affectation_igv_types.forEach { affectation_igv_types ->
+                    DropdownMenuItem(
+                        text = { Text(affectation_igv_types.description) },
+                        onClick = {
+                            //warehouse_id = warehouse.id.toString()
+                            purchase_affectation_igv_type_id = affectation_igv_types.id
+                            expandedAffectationPurchase = false
+                        }
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Tarjeta para campos numéricos
-        Card(
+        // Fila: Precio unitario (compra) y Porcentaje de ganancia
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.White
-            ),
-            elevation = CardDefaults.cardElevation(
-                defaultElevation = 2.dp
-            )
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = "Cálculo de Precios",
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 16.sp,
-                    color = Color(0xFF003366),
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Precio unitario (compra) - Solo números con decimales
-                    Column(modifier = Modifier.weight(1f)) {
-                        TextFieldWithLabelNumber(
-                            value = purchaseUnitPrice,
-                            onValueChange = { newValue ->
-                                // Filtrar solo números y un punto decimal
-                                val filtered = newValue.filter { char ->
-                                    char.isDigit() || (char == '.' && !purchaseUnitPrice.contains('.'))
-                                }
-                                purchaseUnitPrice = filtered
-                            },
-                            label = "Precio unitario (compra)",
-                            placeholder = "0.00",
-                            modifier = Modifier.fillMaxWidth()
-                        )
+            // Precio unitario (compra)
+            TextFieldWithLabel(
+                value = purchase_unit_price,
+                onValueChange = {
+                    purchase_unit_price = it
+                    updateSuggestedPrice(purchase_unit_price, percentage_of_profit) { suggested ->
+                        suggestedSalePrice = suggested
                     }
+                },
+                label = "Precio unitario (compra)",
+                placeholder = "0.00",
+                modifier = Modifier.weight(1f)
+            )
 
-                    // Porcentaje de ganancia - Solo números enteros
-                    Column(modifier = Modifier.weight(1f)) {
-                        TextFieldWithLabelNumber(
-                            value = profitPercentage,
-                            onValueChange = { newValue ->
-                                // Filtrar solo números
-                                val filtered = newValue.filter { it.isDigit() }
-                                profitPercentage = filtered
-                            },
-                            label = "Porcentaje de ganancia (%)",
-                            placeholder = "0",
-                            modifier = Modifier.fillMaxWidth()
-                        )
+            // Porcentaje de ganancia
+            TextFieldWithLabel(
+                value = percentage_of_profit,
+                onValueChange = {
+                    percentage_of_profit = it
+                    updateSuggestedPrice(purchase_unit_price, percentage_of_profit) { suggested ->
+                        suggestedSalePrice = suggested
                     }
-                }
-            }
+                },
+                label = "Porcentaje de ganancia",
+                placeholder = "0",
+                modifier = Modifier.weight(1f)
+            )
         }
 
         // Mostrar precio calculado si hay valores válidos
-        if (suggestedPrice > 0) {
-            Spacer(modifier = Modifier.height(20.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFE8F5E9)
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 0.dp
-                )
+        // Precio de venta sugerido
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        ) {
+            Text(
+                text = "Precio de venta sugerido",
+                color = Color.Black,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .background(Color.LightGray)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Precio de venta sugerido",
-                                fontSize = 14.sp,
-                                color = Color.Gray
-                            )
-                            Text(
-                                text = "S/. ${"%.2f".format(suggestedPrice)}",
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF2E7D32)
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.TrendingUp,
-                            contentDescription = null,
-                            tint = Color(0xFF2E7D32),
-                            modifier = Modifier.size(40.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Desglose del cálculo
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Color.White.copy(alpha = 0.5f),
-                                RoundedCornerShape(8.dp)
-                            )
-                            .padding(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "Precio de compra:",
-                                fontSize = 13.sp,
-                                color = Color(0xFF555555)
-                            )
-                            Text(
-                                "S/. ${purchaseUnitPrice}",
-                                fontSize = 13.sp,
-                                color = Color(0xFF555555)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "Ganancia (${profitPercentage}%):",
-                                fontSize = 13.sp,
-                                color = Color(0xFF555555)
-                            )
-                            Text(
-                                "S/. ${"%.2f".format(suggestedPrice - (purchaseUnitPrice.toDoubleOrNull() ?: 0.0))}",
-                                fontSize = 13.sp,
-                                color = Color(0xFF555555)
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = "S/. $suggestedSalePrice",
+                    color = Color.Black,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
+    }
+}
 
-        // Sección de resumen
-        Spacer(modifier = Modifier.height(24.dp))
+// Función para calcular el precio de venta sugerido
+private fun updateSuggestedPrice(
+    purchasePrice: String,
+    profitPercentage: String,
+    onCalculated: (String) -> Unit
+) {
+    val purchase = purchasePrice.toDoubleOrNull() ?: 0.0
+    val percentage = profitPercentage.toDoubleOrNull() ?: 0.0
 
+    if (purchase > 0 && percentage >= 0) {
+        val salePrice = purchase * (1 + percentage / 100)
+        onCalculated("%.2f".format(salePrice))
+    } else {
+        onCalculated("0.00")
     }
 }

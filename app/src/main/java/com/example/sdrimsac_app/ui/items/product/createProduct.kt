@@ -1,7 +1,8 @@
 package com.example.sdrimsac_app.ui.items.product
 
 
-import android.net.Uri
+import android.content.Context
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
 import androidx.compose.runtime.remember
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
@@ -52,75 +51,47 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.ItemTablesViewModel
+import com.example.sdrimsac_app.getSavedFqdn
+import com.example.sdrimsac_app.models.ItemUnitTypes
+import com.example.sdrimsac_app.models.ItemsForm
 import com.example.sdrimsac_app.ui.items.product.tabs.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.livedata.observeAsState
+import com.example.sdrimsac_app.ViewModel.ItemsSaveViewModel
+import com.example.sdrimsac_app.models.ItemPriceRanges
+import com.example.sdrimsac_app.models.WarehouseForm
+import com.google.gson.JsonObject
+
 
 // Estados para todas las pestañas
-data class ProductFormState(
-    // General
-    val internalCode: String = "",
-    val externalCode: String = "",
-    val productName: String = "",
-    val secondaryName: String = "",
-    val warehouse: String = "",
-    val category: String = "",
-    val brand: String = "",
-    val model: String = "",
-    val quality: String = "",
-    val affectation: String = "",
-    val currency: String = "",
-    val salePrice: String = "",
-    val addDelivery: String = "",
-    val commission: String = "",
-    val zone: String = "",
-    val location: String = "",
-    val unitMeasure: String = "",
-    val minStock: String = "",
-    val maxStock: String = "",
-    val container: String = "",
-    val imageUri: Uri? = null,
-
-    // Almacenes
-    val warehouses: List<Warehouse> = listOf(
-        Warehouse(1, "Almacén Principal"),
-        Warehouse(2, "Almacén Secundario"),
-        Warehouse(3, "Bodega Norte"),
-        Warehouse(4, "Bodega Sur"),
-        Warehouse(5, "Depósito Central")
-    ),
-
-    // Lista de Precios
-    val priceListItems: List<PriceListItem> = emptyList(),
-
-    // Compras
-    val purchaseAffectation: String = "",
-    val purchaseUnitPrice: String = "",
-    val profitPercentage: String = "",
-
-    // Rango de Cantidad-Precio
-    val priceQuantityRanges: List<PriceQuantityRange> = emptyList()
-)
 
 @Composable
-fun CreateProductScreen(navController: NavController) {
-    // Estado global que contiene todos los datos
-    val formState = remember {
-        mutableStateOf(
-            ProductFormState(
-                warehouses = listOf(
-                    Warehouse(1, "Almacén Principal"),
-                    Warehouse(2, "Almacén Secundario"),
-                    Warehouse(3, "Bodega Norte"),
-                    Warehouse(4, "Bodega Sur"),
-                    Warehouse(5, "Depósito Central")
-                )
-            )
-        )
-    }
+fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTablesViewModel = viewModel(), token: String) {
+
+    val formState = remember { mutableStateOf(ItemsForm(
+        description = "",
+        internal_id = "",
+        sale_unit_price = "",
+        categoria_madera = listOf(),
+        //item_warehouses = listOf(),
+        item_unit_types = listOf(),
+        item_price_ranges = listOf(),
+        item_codes = listOf(),
+        item_type_id = "",
+        item_code = "",
+        area_id = 0,
+    )) }
+
+    val context = LocalContext.current
+
 
     var selectedTab by remember { mutableStateOf("General") }
 
     // Determina las pestañas a mostrar dinámicamente
-    val tabs = remember(formState.value) {
+    /*val tabs = remember(formState.value) {
         val baseTabs = listOf(
             "General",
             "Almacenes",
@@ -129,12 +100,66 @@ fun CreateProductScreen(navController: NavController) {
             "Compras"
         )
 
-        if (formState.value.priceListItems.isNotEmpty()) {
-            baseTabs + "Rango por Política"
+        if (formState.value.item_unit_types.isNotEmpty() == true) {
+            baseTabs + "Precios por Política"
         } else {
             baseTabs
         }
+    }*/
+
+    val tabs = remember(formState.value.item_unit_types) {
+        val baseTabs = mutableListOf(
+            "General",
+            "Almacenes",
+            "Lista de Precios",
+            "Rangos",
+            "Políticas de Precios",
+            "Compras"
+        )
+
+        if (formState.value.item_unit_types.isNotEmpty()) {
+            baseTabs.add("Políticas de Precios")
+        }
+
+        baseTabs
     }
+
+
+    val ItemTablesViewModel = viewModel<ItemTablesViewModel>()
+
+    val itemsSaveViewModel: ItemsSaveViewModel = viewModel()
+    val tables by ItemTablesViewModel.itemTables.observeAsState()
+
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        Log.d("category", "Token obtenido en LaunchedEffect: $token")
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            ItemTablesViewModel.RecordsItemsTables(token, fqdn)
+        } else {
+            Log.e("itemtables", "Token o FQDN no encontrado o vacío en LaunchedEffect")
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val fqdn = getSavedFqdn(context)
+        if (!fqdn.isNullOrEmpty()) {
+            itemsSaveViewModel.initializeApiService(fqdn)
+        }
+    }
+
+    val affectation_igv_types = tables?.affectation_igv_types ?: emptyList()
+    val all_commercial_treatments = tables?.all_commercial_treatments ?: emptyList()
+    val attribute_types = tables?.attribute_types ?: emptyList()
+    val brands = tables?.brands ?: emptyList()
+    val categoria_madera = tables?.categoria_madera ?: emptyList()
+    val categories = tables?.categories ?: emptyList()
+    //val configuration = tables?.configuration ?: emptyList()
+    val currency_types = tables?.currency_types ?: emptyList()
+    val unit_types = tables?.unit_types ?: emptyList()
+    val warehouses = tables?.warehouses ?: emptyList()
+    val areas = tables?.areas ?: emptyList()
 
     Column(
         modifier = Modifier
@@ -155,28 +180,126 @@ fun CreateProductScreen(navController: NavController) {
                 .fillMaxWidth()
         ) {
             when (selectedTab) {
-                "General" -> GeneralTab(state = formState.value,
-                    onStateChange = { newState -> formState.value = newState })
+                "General" -> GeneralTab(
+                    state = formState.value,
+                    onStateChange = { newState: ItemsForm -> formState.value = newState },
+                    affectation_igv_types = affectation_igv_types,
+                    all_commercial_treatments = all_commercial_treatments,
+                    attribute_types = attribute_types,
+                    brands = brands,
+                    categories = categories,
+                    currency_types = currency_types,
+                    unit_types = unit_types,
+                    warehouses = warehouses,
+                    areas = areas,
+                )
+
                 "Almacenes" -> WarehouseTab(state = formState.value,
-                    onStateChange = { newState -> formState.value = newState })
-                "Políticas de Precios" -> PriceListTab(state = formState.value,
-                    onStateChange = { newState -> formState.value = newState })
+                    onStateChange = { newState: ItemsForm -> formState.value = newState },
+                    warehouses = warehouses,
+                )
+
+                "Lista de Precios" -> PriceListTab(state = formState.value,
+                    onStateChange = { newState: ItemsForm -> formState.value = newState },
+                    warehouses = warehouses,
+                    unit_types = unit_types
+                )
                 "Compras" -> PurchasesTab(state = formState.value,
-                    onStateChange = { newState -> formState.value = newState })
+                    onStateChange = { newState: ItemsForm -> formState.value = newState },
+                    affectation_igv_types = affectation_igv_types,
+
+                )
                 "Rangos" -> PriceQuantityRangeTab(
                     state = formState.value,
-                    onStateChange = { newState -> formState.value = newState }
+                    onStateChange = { newState: ItemsForm -> formState.value = newState }
                 )
-                "Rango por Política" -> PricesRangePricePolicyTab(
-                    state = formState.value,
-                    onStateChange = { newState -> formState.value = newState }
+                "Precios por Política" -> PricesRangePricePolicyTab(
+                    state = formState.value.item_unit_types.firstOrNull(),
+                    onStateChange = { newUnitType: ItemUnitTypes ->
+                        formState.value = formState.value.copy(item_unit_types = listOf(newUnitType))
+                    }
                 )
             }
         }
 
         // Botón de Guardar fuera de las pestañas (fijo en la parte inferior)
         Button(
-            onClick = { /* Acción de guardar */ },
+            onClick = {
+                val datos = formState.value
+                itemsSaveViewModel.saveItems(
+                    description = datos.description,
+                    account_id =  datos.account_id,
+                    all_establishment = datos.all_establishment,
+                    area_id = datos.area_id,
+                    attributes = datos.attributes,
+                brand_id = datos.brand_id,
+                barcode = datos.barcode,
+                calculate_quantity = datos.calculate_quantity,
+                category_id = datos.category_id,
+                color_sizes = datos.color_sizes,
+                commercial_treatments = datos.commercial_treatments,
+                commission = datos.commission,
+                currency_type_id = datos.currency_type_id,
+                date_of_due = datos.date_of_due,
+                has_igv = datos.has_igv,
+                has_isc = datos.has_isc,
+                has_perception = datos.has_perception,
+                image = datos.image,
+                image_url = datos.image_url,
+                init_report = datos.init_report,
+                    internal_id = datos.internal_id,
+                is_manufactured = datos.is_manufactured,
+                is_set = datos.is_set,
+                item_code = datos.item_code,
+                item_code_gs1 = datos.item_code_gs1,
+                item_codes = datos.item_codes,
+                item_price_ranges = datos.item_price_ranges,
+                item_type_id = datos.item_type_id,
+                    item_unit_types = datos.item_unit_types,
+                //item_warehouses = datos.item_warehouses,
+                //warehouse_prices = datos.warehouse_prices,
+                //warehouseForm = datos.warehouseForm,
+                location = datos.location,
+                    lot_code = datos.lot_code,
+                lots = datos.lots,
+                lots_enabled = datos.lots_enabled,
+                model = datos.model,
+                    month_day = datos.month_day,
+                name = datos.name,
+                origin = datos.origin,
+                percentage_isc = datos.percentage_isc,
+                percentage_of_profit = datos.percentage_of_profit,
+                    percentage_perception = datos.percentage_perception,
+                purchase_affectation_igv_type_id = datos.purchase_affectation_igv_type_id,
+                    purchase_unit_price =  datos.purchase_unit_price,
+                quality = datos.quality,
+                sale_affectation_igv_type_id = datos.sale_affectation_igv_type_id,
+                sale_unit_price = datos.sale_unit_price,
+                second_name = datos.second_name,
+                series_enabled = datos.series_enabled,
+                stock = datos.stock,
+                stock_min = datos.stock_min,
+                subject_to_detraction = datos.subject_to_detraction,
+                suggested_price = datos.suggested_price,
+                system_isc_type_id = datos.system_isc_type_id,
+                temp_path = datos.temp_path,
+                unit_type_id = datos.unit_type_id,
+                warehouse_id = datos.warehouse_id,
+                delivery_cost = datos.delivery_cost,
+                categoria_madera = datos.categoria_madera,
+                    token = token ?: "",
+                ) { success ->
+                    if (success == true) {
+                        Log.d("CreateProductScreen", "Producto guardado exitosamente")
+                        // Aquí puedes navegar a otra pantalla o mostrar un mensaje de éxito
+                        navController.popBackStack()
+                    } else {
+                        Log.e("CreateProductScreen", "Error al guardar el Producto")
+                        // Aquí puedes mostrar un mensaje de error
+                    }
+                }
+
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)

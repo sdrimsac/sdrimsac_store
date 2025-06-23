@@ -1,11 +1,5 @@
 package com.example.sdrimsac_app.ui.items.product.tabs
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,34 +21,45 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.sdrimsac_app.ui.items.product.ProductFormState
+import com.example.sdrimsac_app.models.ItemsForm
+import com.example.sdrimsac_app.models.ItemUnitTypes
+import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.example.sdrimsac_app.models.Unit_types
+import com.example.sdrimsac_app.models.Warehouse
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithScanner
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 
-// Modelo de datos actualizado
-data class PriceListItem(
-    val id: Int,
-    val policyCode: String = "",
-    val unitMeasure: String = "",
-    val description: String = "",
-    val quantity: String = "",
-    val unitPrice1: String = "",
-    val unitPrice2: String = "",
-    val unitPrice3: String = "",
-    val defaultPrice: String = "",
-    val warehouse: String = "",
-    val priceRanges: List<PriceRange> = emptyList()
+val gson = Gson()
+val newItem = ItemUnitTypes(
+    id = 0,
+    item_id = "",
+    unit_type_id = "",
+    quantity_unit = "",
+    description = "",
+    price1 = "",
+    price2 = "",
+    price3 = "",
+    price_default = "",
+    warehouse_id = "",
+    total = "",
+    has_promotion = "",
+    qty_min = "",
+    qty_max = "",
+    qty_free = "",
+    unique_code = ""
 )
 
+val jsonObject: JsonObject = gson.toJsonTree(newItem).asJsonObject
+
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PriceListTab(
-    state: ProductFormState,
-    onStateChange: (ProductFormState) -> Unit
-) {
-    // Estado para controlar qué item se está editando
+    state: ItemsForm,
+    onStateChange: (ItemsForm) -> Unit,
+    unit_types: List<Unit_types>,
+    warehouses: List<Warehouse>,
+    ) {
     var editingItemId by remember { mutableStateOf<Int?>(null) }
 
     Column(
@@ -84,7 +89,7 @@ fun PriceListTab(
                         fontSize = 20.sp
                     )
                     Text(
-                        text = "Configuraciones activas: ${state.priceListItems.size}/5",
+                        text = "Configuraciones activas: ${state.item_unit_types?.size}/5",
                         color = Color.Gray,
                         fontSize = 14.sp
                     )
@@ -96,42 +101,51 @@ fun PriceListTab(
                         .size(48.dp)
                         .clip(RoundedCornerShape(50))
                         .background(
-                            if (state.priceListItems.size >= 5) Color(0xFFFFEBEE)
+                            if ((state.item_unit_types?.size ?: 0) >= 5) Color(0xFFFFEBEE)
                             else Color(0xFFE8F5E9)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "${state.priceListItems.size}",
+                        text = "${state.item_unit_types?.size}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = if (state.priceListItems.size >= 5) Color.Red else Color(0xFF2E7D32)
+                        color = if ((state.item_unit_types?.size ?: 0) >= 5) Color.Red else Color(0xFF2E7D32)
                     )
                 }
             }
         }
 
         // Botón para agregar nuevo item (solo si hay menos de 5)
-        if (state.priceListItems.size < 5) {
+        if ((state.item_unit_types?.size ?: 0) < 5) {
             Button(
                 onClick = {
                     val newId = System.currentTimeMillis().toInt()
-                    val newItem = PriceListItem(
+                    val newItem = ItemUnitTypes(
                         id = newId,
-                        policyCode = "",
-                        unitMeasure = "",
+                        item_id = "",
+                        unit_type_id = "",
+                        quantity_unit = "",
                         description = "",
-                        quantity = "",
-                        unitPrice1 = "",
-                        unitPrice2 = "",
-                        unitPrice3 = "",
-                        defaultPrice = "",
-                        warehouse = "",
-                        priceRanges = emptyList()
+                        price1 = "",
+                        price2 = "",
+                        price3 = "",
+                        price_default = "",
+                        warehouse_id = "",
+                        total = "",
+                        has_promotion = "",
+                        qty_min = "",
+                        qty_max = "",
+                        qty_free = "",
+                        unique_code = "",
                     )
-                    val updatedList = state.priceListItems.toMutableList()
+                    //val updatedList = state.item_unit_types?.toMutableList()
+                    //updatedList.add(newItem)
+                    //onStateChange(state.copy(item_unit_types = updatedList))
+
+                    val updatedList = state.item_unit_types?.toMutableList() ?: mutableListOf()
                     updatedList.add(newItem)
-                    onStateChange(state.copy(priceListItems = updatedList))
+                    onStateChange(state.copy(item_unit_types = updatedList))
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -157,22 +171,22 @@ fun PriceListTab(
         }
 
         // Lista de items existentes
-        if (state.priceListItems.isNotEmpty()) {
+        if (state.item_unit_types?.isNotEmpty() == true) {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 items(
-                    items = state.priceListItems,
+                    items = state.item_unit_types,
                     key = { it.id }
                 ) { item ->
                     PriceListItemCard(
                         item = item,
-                        itemIndex = state.priceListItems.indexOf(item) + 1,
+                        itemIndex = state.item_unit_types.indexOf(item) + 1,
                         onEdit = { editingItemId = item.id },
                         onRemove = {
-                            val updatedList = state.priceListItems.filter { it.id != item.id }
-                            onStateChange(state.copy(priceListItems = updatedList))
+                            val updatedList = state.item_unit_types.filter { it.id != item.id }
+                            onStateChange(state.copy(item_unit_types = updatedList))
                             if (editingItemId == item.id) {
                                 editingItemId = null
                             }
@@ -217,105 +231,68 @@ fun PriceListTab(
 
         // Dialog para editar precio
         editingItemId?.let { id ->
-            val itemToEdit = state.priceListItems.find { it.id == id }
+            //val itemToEdit = state.item_unit_types.find { it.id == id }
+            val itemToEdit = state.item_unit_types?.find { it.id == id }
             if (itemToEdit != null) {
                 EditPriceDialog(
                     item = itemToEdit,
-                    itemIndex = state.priceListItems.indexOf(itemToEdit) + 1,
+                    itemIndex = state.item_unit_types.indexOf(itemToEdit) + 1,
                     onUpdate = { updatedItem ->
-                        val updatedList = state.priceListItems.map { existingItem ->
+                        val updatedList = state.item_unit_types.map { existingItem ->
                             if (existingItem.id == updatedItem.id) {
                                 updatedItem
                             } else {
                                 existingItem
                             }
                         }
-                        onStateChange(state.copy(priceListItems = updatedList))
+                        onStateChange(state.copy(item_unit_types = updatedList))
                     },
                     onDismiss = {
-                        editingItemId = null
-                    }
+                        editingItemId = null },
+                    unit_types = unit_types,
+                    warehouses = warehouses
                 )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditPriceDialog(
-    item: PriceListItem,
+    item: ItemUnitTypes,
     itemIndex: Int,
-    onUpdate: (PriceListItem) -> Unit,
-    onDismiss: () -> Unit
+    onUpdate: (ItemUnitTypes) -> Unit,
+    onDismiss: () -> Unit,
+    unit_types: List<Unit_types>,
+    warehouses: List<Warehouse>,
 ) {
     // Estado local independiente para cada diálogo
-    var policyCode by remember(item.id) { mutableStateOf(item.policyCode) }
-    var unitMeasure by remember(item.id) { mutableStateOf(item.unitMeasure) }
+    var item_id by remember(item.id) { mutableStateOf(item.item_id) }
+    //var unit_type_id  by remember(item.id) { mutableStateOf(item.unit_type_id ) }
+    var unit_type_id by remember { mutableStateOf(if (item.unit_type_id.isNullOrEmpty()) "NIU" else item.unit_type_id) }
+    var warehouse_id by remember { mutableStateOf(if (item.warehouse_id.isNullOrEmpty()) "1" else item.warehouse_id) }
+    var quantity_unit  by remember(item.id) { mutableStateOf(item.quantity_unit ) }
     var description by remember(item.id) { mutableStateOf(item.description) }
-    var quantity by remember(item.id) { mutableStateOf(item.quantity) }
-    var unitPrice1 by remember(item.id) { mutableStateOf(item.unitPrice1) }
-    var unitPrice2 by remember(item.id) { mutableStateOf(item.unitPrice2) }
-    var unitPrice3 by remember(item.id) { mutableStateOf(item.unitPrice3) }
-    var defaultPrice by remember(item.id) { mutableStateOf(item.defaultPrice) }
-    var warehouse by remember(item.id) { mutableStateOf(item.warehouse) }
+    var price1 by remember(item.id) { mutableStateOf(item.price1) }
+    var price2 by remember(item.id) { mutableStateOf(item.price2) }
+    var price3 by remember(item.id) { mutableStateOf(item.price3) }
+    var price_default by remember(item.id) { mutableStateOf(item.price_default) }
+    //var warehouse_id by remember(item.id) { mutableStateOf(item.warehouse_id) }
+    var total by remember(item.id) { mutableStateOf(item.total) }
+    var has_promotion by remember(item.id) { mutableStateOf(item.has_promotion) }
+    var qty_min by remember(item.id) { mutableStateOf(item.qty_min) }
+    var qty_max by remember(item.id) { mutableStateOf(item.qty_max) }
+    var qty_free by remember(item.id) { mutableStateOf(item.qty_free) }
+    var unique_code by remember(item.id) { mutableStateOf(item.unique_code) }
 
-    // Contexto y configuración del scanner
-    val context = LocalContext.current
+    var expandedUnitType by remember { mutableStateOf(false) }
+    var expandedWarehouse by remember { mutableStateOf(false) }
+    val selectedUnitType = unit_types.find { it.id == unit_type_id }
+    val selectedWarehouse = warehouses.find { it.id == warehouse_id.toIntOrNull() }
 
-    // Launcher para el scanner de código de barras
-    val barcodeLauncher = rememberLauncherForActivityResult(
-        contract = ScanContract()
-    ) { result ->
-        if (result.contents != null) {
-            policyCode = result.contents
-            Toast.makeText(context, "Código escaneado: ${result.contents}", Toast.LENGTH_SHORT).show()
-        }
-    }
 
-    // Launcher para solicitar permisos de cámara
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) {
-            // Si se otorga el permiso, iniciar el scanner
-            val scanOptions = ScanOptions().apply {
-                setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
-                setPrompt("Escanea el código de barras o QR")
-                setCameraId(0)
-                setBeepEnabled(true)
-                setBarcodeImageEnabled(true)
-                setOrientationLocked(false)
-            }
-            barcodeLauncher.launch(scanOptions)
-        } else {
-            Toast.makeText(context, "Permiso de cámara denegado", Toast.LENGTH_SHORT).show()
-        }
-    }
 
-    // Función para iniciar el escaneo
-    fun startScanning() {
-        when {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.CAMERA
-            ) == PackageManager.PERMISSION_GRANTED -> {
-                // Si ya tiene permisos, iniciar el scanner
-                val scanOptions = ScanOptions().apply {
-                    setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
-                    setPrompt("Escanea el código de barras o QR")
-                    setCameraId(0)
-                    setBeepEnabled(true)
-                    setBarcodeImageEnabled(true)
-                    setOrientationLocked(false)
-                }
-                barcodeLauncher.launch(scanOptions)
-            }
-            else -> {
-                // Solicitar permisos
-                permissionLauncher.launch(Manifest.permission.CAMERA)
-            }
-        }
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -323,8 +300,8 @@ fun EditPriceDialog(
     ) {
         Card(
             modifier = Modifier
-                .fillMaxWidth(0.95f) // Usar 95% del ancho de la pantalla
-                .fillMaxHeight(0.9f) // Usar 90% de la altura
+                .fillMaxWidth(0.95f)
+                .fillMaxHeight(0.9f)
                 .padding(16.dp),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -348,7 +325,7 @@ fun EditPriceDialog(
                     ) {
                         Column {
                             Text(
-                                text = "Editar Lista de Precios #$itemIndex",
+                                text = "Crear Lista de Precios #$itemIndex",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,
                                 color = Color.White
@@ -378,16 +355,22 @@ fun EditPriceDialog(
                             IconButton(
                                 onClick = {
                                     val updatedItem = item.copy(
-                                        policyCode = policyCode,
-                                        unitMeasure = unitMeasure,
+                                        item_id = item_id,
+                                        unit_type_id = unit_type_id,
+                                        quantity_unit = quantity_unit,
                                         description = description,
-                                        quantity = quantity,
-                                        unitPrice1 = unitPrice1,
-                                        unitPrice2 = unitPrice2,
-                                        unitPrice3 = unitPrice3,
-                                        defaultPrice = defaultPrice,
-                                        warehouse = warehouse,
-                                        priceRanges = item.priceRanges
+                                        price1 = price1,
+                                        price2 = price2,
+                                        price3 = price3,
+                                        price_default = price_default,
+                                        warehouse_id = warehouse_id,
+                                        total = total,
+                                        has_promotion = has_promotion,
+                                        qty_min = qty_min,
+                                        qty_max = qty_max,
+                                        qty_free = qty_free,
+                                        unique_code = unique_code
+
                                     )
                                     onUpdate(updatedItem)
                                     onDismiss()
@@ -423,28 +406,55 @@ fun EditPriceDialog(
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
 
-                    // Fila 1: Código de política con botón integrado y Unidad de medida
+                    // Fila 1: Código de política y Unidad de medida
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // Campo con scanner
-                        TextFieldWithScanner(
-                            value = policyCode,
-                            onValueChange = { policyCode = it },
+                        TextFieldWithLabel(
+                            value = unique_code,
+                            onValueChange = { newValue -> unique_code = newValue },
                             label = "Código de política",
                             placeholder = "Ej: POL-001",
-                            onScanClick = { startScanning() },
                             modifier = Modifier.weight(1f)
                         )
+                    }
 
-                        TextFieldWithLabel(
-                            value = unitMeasure,
-                            onValueChange = { newValue -> unitMeasure = newValue },
-                            label = "Unidad de medida",
-                            placeholder = "Ej: Unidad, Kg, Lt",
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        ExposedDropdownMenuBox(
+                            expanded = expandedUnitType,
+                            onExpandedChange = { expandedUnitType = !expandedUnitType },
                             modifier = Modifier.weight(1f)
-                        )
+                        ) {
+                            OutlinedTextField(
+                                value = selectedUnitType?.description ?: "",
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Unid. medida") },
+                                placeholder = { Text("Seleccione unidad de medida") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedUnitType) },
+                                modifier = Modifier.menuAnchor()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expandedUnitType,
+                                onDismissRequest = { expandedUnitType = false }
+                            ) {
+                                unit_types.forEach { unit_types ->
+                                    DropdownMenuItem(
+                                        text = { Text(unit_types.description) },
+                                        onClick = {
+                                            unit_type_id = unit_types.id
+                                            expandedUnitType = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -454,7 +464,7 @@ fun EditPriceDialog(
                         value = description,
                         onValueChange = { newValue -> description = newValue },
                         label = "Descripción",
-                        placeholder = "Descripción detallada de la política de precios",
+                        placeholder = "Descripción de la política de precios",
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -476,16 +486,16 @@ fun EditPriceDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        TextFieldWithLabelNumber(
-                            value = quantity,
-                            onValueChange = { newValue -> quantity = newValue },
+                        TextFieldWithLabel(
+                            value = quantity_unit,
+                            onValueChange = { newValue -> quantity_unit = newValue },
                             label = "Cantidad",
                             placeholder = "0",
                             modifier = Modifier.weight(1f)
                         )
-                        TextFieldWithLabelNumber(
-                            value = unitPrice1,
-                            onValueChange = { newValue -> unitPrice1 = newValue },
+                        TextFieldWithLabel(
+                            value = price1,
+                            onValueChange = { newValue -> price1 = newValue },
                             label = "Precio unitario 1",
                             placeholder = "0.00",
                             modifier = Modifier.weight(1f)
@@ -499,16 +509,16 @@ fun EditPriceDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        TextFieldWithLabelNumber(
-                            value = unitPrice2,
-                            onValueChange = { newValue -> unitPrice2 = newValue },
+                        TextFieldWithLabel(
+                            value = price2,
+                            onValueChange = { newValue -> price2 = newValue },
                             label = "Precio unitario 2",
                             placeholder = "0.00",
                             modifier = Modifier.weight(1f)
                         )
-                        TextFieldWithLabelNumber(
-                            value = unitPrice3,
-                            onValueChange = { newValue -> unitPrice3 = newValue },
+                        TextFieldWithLabel(
+                            value = price3,
+                            onValueChange = { newValue -> price3 = newValue },
                             label = "Precio unitario 3",
                             placeholder = "0.00",
                             modifier = Modifier.weight(1f)
@@ -523,23 +533,54 @@ fun EditPriceDialog(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         TextFieldWithLabel(
-                            value = defaultPrice,
-                            onValueChange = { newValue -> defaultPrice = newValue },
+                            value = price_default,
+                            onValueChange = { newValue -> price_default = newValue },
                             label = "Precio por defecto",
                             placeholder = "0.00",
                             modifier = Modifier.weight(1f)
                         )
-                        TextFieldWithLabel(
-                            value = warehouse,
-                            onValueChange = { newValue -> warehouse = newValue },
-                            label = "Almacén",
-                            placeholder = "Seleccione almacén",
-                            modifier = Modifier.weight(1f)
-                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+
+                        ExposedDropdownMenuBox(
+                            expanded = expandedWarehouse,
+                            onExpandedChange = { expandedWarehouse = !expandedWarehouse },
+                        ) {
+                            OutlinedTextField(
+                                value = selectedWarehouse?.description ?: "",
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Almacén") },
+                                placeholder = { Text("Selecciona almacén") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedWarehouse) },
+                                modifier = Modifier.menuAnchor()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expandedWarehouse,
+                                onDismissRequest = { expandedWarehouse = false }
+                            ) {
+                                warehouses.forEach { warehouse ->
+                                    DropdownMenuItem(
+                                        text = { Text(warehouse.description) },
+                                        onClick = {
+                                            //warehouse_id = warehouse.id.toString()
+                                            warehouse_id = warehouse.id.toString()
+                                            expandedWarehouse = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     // Indicador de rangos configurados
-                    if (item.priceRanges.isNotEmpty()) {
+                    if (item.itemUnitTypePriceRanges.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(24.dp))
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -569,7 +610,7 @@ fun EditPriceDialog(
                                             color = Color(0xFF2E7D32)
                                         )
                                         Text(
-                                            text = "${item.priceRanges.size} rangos activos",
+                                            text = "${item.itemUnitTypePriceRanges.size} rangos activos",
                                             fontSize = 14.sp,
                                             color = Color(0xFF2E7D32).copy(alpha = 0.8f)
                                         )
@@ -638,7 +679,7 @@ fun QrCodeScannerIcon(
 
 @Composable
 fun PriceListItemCard(
-    item: PriceListItem,
+    item: ItemUnitTypes,
     itemIndex: Int,
     onEdit: () -> Unit,
     onRemove: () -> Unit
@@ -690,9 +731,9 @@ fun PriceListItemCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
-                        if (item.policyCode.isNotEmpty()) {
+                        if (item.unique_code.isNotEmpty()) {
                             Text(
-                                text = "Código: ${item.policyCode}",
+                                text = "Código: ${item.unique_code}",
                                 fontSize = 14.sp,
                                 color = Color.Gray
                             )
@@ -700,7 +741,7 @@ fun PriceListItemCard(
                     }
 
                     // Indicador si tiene rangos configurados
-                    if (item.priceRanges.isNotEmpty()) {
+                    if (item.itemUnitTypePriceRanges.isNotEmpty()) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Card(
                             colors = CardDefaults.cardColors(
@@ -708,7 +749,7 @@ fun PriceListItemCard(
                             )
                         ) {
                             Text(
-                                text = "${item.priceRanges.size} rangos",
+                                text = "${item.itemUnitTypePriceRanges.size} rangos",
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 fontSize = 12.sp,
                                 color = Color(0xFF2E7D32)
@@ -753,10 +794,10 @@ fun PriceListItemCard(
             }
 
             // Contenido de la tarjeta expandido
-            if (item.description.isNotEmpty() || item.unitMeasure.isNotEmpty() ||
-                item.quantity.isNotEmpty() || item.defaultPrice.isNotEmpty() ||
-                item.unitPrice1.isNotEmpty() || item.unitPrice2.isNotEmpty() ||
-                item.unitPrice3.isNotEmpty() || item.warehouse.isNotEmpty()) {
+            if (item.description.isNotEmpty() || item.unit_type_id.isNotEmpty() ||
+                item.quantity_unit.isNotEmpty() || item.price_default.isNotEmpty() ||
+                item.price1.isNotEmpty() || item.price2.isNotEmpty() ||
+                item.price3.isNotEmpty() || item.warehouse_id.isNotEmpty()) {
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Divider(color = Color.Gray.copy(alpha = 0.2f))
@@ -804,26 +845,26 @@ fun PriceListItemCard(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            if (item.unitMeasure.isNotEmpty()) {
+                            if (item.unit_type_id.isNotEmpty()) {
                                 InfoCard(
                                     label = "Unidad de medida",
-                                    value = item.unitMeasure,
+                                    value = item.unit_type_id,
                                     icon = Icons.Default.Info
                                 )
                             }
 
-                            if (item.quantity.isNotEmpty()) {
+                            if (item.quantity_unit.isNotEmpty()) {
                                 InfoCard(
                                     label = "Cantidad",
-                                    value = item.quantity,
+                                    value = item.quantity_unit,
                                     icon = Icons.Default.ShoppingCart
                                 )
                             }
 
-                            if (item.warehouse.isNotEmpty()) {
+                            if (item.warehouse_id.isNotEmpty()) {
                                 InfoCard(
                                     label = "Almacén",
-                                    value = item.warehouse,
+                                    value = item.warehouse_id,
                                     icon = Icons.Default.Home
                                 )
                             }
@@ -834,32 +875,32 @@ fun PriceListItemCard(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            if (item.defaultPrice.isNotEmpty()) {
+                            if (item.price_default.isNotEmpty()) {
                                 PriceCard(
                                     label = "Precio por defecto",
-                                    value = item.defaultPrice,
+                                    value = item.price_default,
                                     isDefault = true
                                 )
                             }
 
-                            if (item.unitPrice1.isNotEmpty()) {
+                            if (item.price1.isNotEmpty()) {
                                 PriceCard(
                                     label = "Precio 1",
-                                    value = item.unitPrice1
+                                    value = item.price1
                                 )
                             }
 
-                            if (item.unitPrice2.isNotEmpty()) {
+                            if (item.price2.isNotEmpty()) {
                                 PriceCard(
                                     label = "Precio 2",
-                                    value = item.unitPrice2
+                                    value = item.price2
                                 )
                             }
 
-                            if (item.unitPrice3.isNotEmpty()) {
+                            if (item.price3.isNotEmpty()) {
                                 PriceCard(
                                     label = "Precio 3",
-                                    value = item.unitPrice3
+                                    value = item.price3
                                 )
                             }
                         }

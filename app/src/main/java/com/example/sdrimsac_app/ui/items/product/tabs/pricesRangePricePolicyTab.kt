@@ -3,7 +3,6 @@ package com.example.sdrimsac_app.ui.items.product.tabs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -16,21 +15,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sdrimsac_app.ui.items.product.ProductFormState
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
 import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
+import com.example.sdrimsac_app.models.ItemUnitTypes
+import com.example.sdrimsac_app.models.ItemUnitTypePriceRanges
+import androidx.compose.foundation.lazy.items
 
-// Modelo para los rangos de precios por política
-data class PriceRange(
-    val id: Int,
-    val quantity: String = "",
-    val price: String = ""
-)
 
 @Composable
 fun PricesRangePricePolicyTab(
-    state: ProductFormState,
-    onStateChange: (ProductFormState) -> Unit
+    state: ItemUnitTypes?,
+    onStateChange: (ItemUnitTypes) -> Unit,
+
 ) {
     Column(
         modifier = Modifier
@@ -45,7 +40,7 @@ fun PricesRangePricePolicyTab(
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        if (state.priceListItems.isEmpty()) {
+        if (state?.itemUnitTypePriceRanges?.isEmpty() == true) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -62,14 +57,14 @@ fun PricesRangePricePolicyTab(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                items(state.priceListItems) { policy ->
-                    PricePolicyRangesCard(
-                        policy = policy,
-                        onUpdatePolicy = { updatedPolicy ->
-                            val updatedList = state.priceListItems.map {
-                                if (it.id == updatedPolicy.id) updatedPolicy else it
+                items(state?.itemUnitTypePriceRanges ?: emptyList()) { range ->
+                    RangeItem(
+                        range = range,
+                        onDelete = {
+                            val updatedList = state?.itemUnitTypePriceRanges?.filter { it.id != range.id } ?: emptyList()
+                            if (state != null) {
+                                onStateChange(state.copy(itemUnitTypePriceRanges = updatedList))
                             }
-                            onStateChange(state.copy(priceListItems = updatedList))
                         }
                     )
                 }
@@ -80,11 +75,10 @@ fun PricesRangePricePolicyTab(
 
 @Composable
 fun PricePolicyRangesCard(
-    policy: PriceListItem,
-    onUpdatePolicy: (PriceListItem) -> Unit
+    policy: ItemUnitTypes,
+    onUpdatePolicy: (ItemUnitTypes) -> Unit
 ) {
     // Estado para los rangos de esta política
-    //val ranges = remember { mutableStateOf(policy.priceRanges) }
 
     Card(
         modifier = Modifier
@@ -99,7 +93,8 @@ fun PricePolicyRangesCard(
         ) {
             // Título con la descripción de la política
             Text(
-                text = policy.description.ifEmpty { "Política sin descripción" },
+                text = "Política sin descripción",
+                //text = policy.price.ifEmpty { "Política sin descripción" }
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = Color(0xFF003366),
@@ -107,22 +102,22 @@ fun PricePolicyRangesCard(
             )
             // Contador de rangos
             Text(
-                text = "Rangos (${policy.priceRanges.size}/5)",
+                text = "Rangos (${policy.itemUnitTypePriceRanges.size}/5)",
                 color = Color.Gray,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             // Formulario para agregar nuevo rango
-            if (policy.priceRanges.size < 5) {
+            if (policy.itemUnitTypePriceRanges.size < 5) {
                 AddRangeForm(onAddRange = { newRange ->
-                    val updatedRanges = policy.priceRanges + newRange
-                    onUpdatePolicy(policy.copy(priceRanges = updatedRanges))
+                    val updatedRanges = policy.itemUnitTypePriceRanges + newRange
+                    onUpdatePolicy(policy.copy(itemUnitTypePriceRanges = updatedRanges))
                 })
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
             // Lista de rangos existentes
-            if (policy.priceRanges.isEmpty()) {
+            if (policy.itemUnitTypePriceRanges.isEmpty()) {
                 Text(
                     text = "No hay rangos configurados",
                     color = Color.Gray,
@@ -133,12 +128,12 @@ fun PricePolicyRangesCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    policy.priceRanges.forEach { range ->
+                    policy.itemUnitTypePriceRanges.forEach { range ->
                         RangeItem(
                             range = range,
                             onDelete = {
-                                val updatedRanges = policy.priceRanges.filter { it.id != range.id }
-                                onUpdatePolicy(policy.copy(priceRanges = updatedRanges))
+                                val updatedRanges = policy.itemUnitTypePriceRanges.filter { it.id != range.id }
+                                onUpdatePolicy(policy.copy(itemUnitTypePriceRanges = updatedRanges))
                             }
                         )
                     }
@@ -149,7 +144,7 @@ fun PricePolicyRangesCard(
 }
 
 @Composable
-fun AddRangeForm(onAddRange: (PriceRange) -> Unit) {
+fun AddRangeForm(onAddRange: (ItemUnitTypePriceRanges) -> Unit) {
     var quantity by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
 
@@ -193,10 +188,11 @@ fun AddRangeForm(onAddRange: (PriceRange) -> Unit) {
             Button(
                 onClick = {
                     if (quantity.isNotBlank() && price.isNotBlank()) {
-                        val newRange = PriceRange(
-                            id = System.currentTimeMillis().toInt(), // ID único basado en timestamp
-                            quantity = quantity,
-                            price = price
+                        val newRange = ItemUnitTypePriceRanges(
+                            id = System.currentTimeMillis().toInt(),
+                            unit_type_id = "1",// ID único basado en timestamp
+                            quantity_min = quantity.toDouble(),
+                            price = price.toDouble()
                         )
                         onAddRange(newRange)
                         quantity = ""
@@ -224,7 +220,7 @@ fun AddRangeForm(onAddRange: (PriceRange) -> Unit) {
 
 
 @Composable
-fun RangeItem(range: PriceRange, onDelete: () -> Unit) {
+fun RangeItem(range: ItemUnitTypePriceRanges, onDelete: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth(),
@@ -245,7 +241,7 @@ fun RangeItem(range: PriceRange, onDelete: () -> Unit) {
             ) {
                 Column {
                     Text("Cantidad:", color = Color.Gray, fontSize = 12.sp)
-                    Text(range.quantity, fontWeight = FontWeight.Medium)
+                    Text(range.quantity_min.toString(), fontWeight = FontWeight.Medium)
                 }
 
                 Column {

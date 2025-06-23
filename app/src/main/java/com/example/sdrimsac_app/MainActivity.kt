@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
                                 ListProductScreen(navController = navController)
                             }
                             composable("createProduct") {
-                                CreateProductScreen(navController = navController)
+                                CreateProductScreen(navController = navController, token = String())
                             }
                             //composable("sellers"){
                             //    SellerScreen(navController = navController)
