@@ -5,6 +5,7 @@ import com.example.sdrimsac_app.models.BrandsResponse
 import com.example.sdrimsac_app.models.CategoriesResponse
 import com.example.sdrimsac_app.models.CategoryForm
 import com.example.sdrimsac_app.models.CustomersResponse
+import com.example.sdrimsac_app.models.EditCustomersResponse
 import com.example.sdrimsac_app.models.Hostnames
 import com.example.sdrimsac_app.models.ItemsForm
 import com.example.sdrimsac_app.models.ItemsResponse
@@ -37,6 +38,9 @@ interface ApiService {
     @GET("persons/tablesMobile")
     suspend fun getTables(@Header("Authorization") token: String): Response<PersonTables>
 
+    @GET("persons/record/{person}")
+    suspend fun getPersonEdit(@Header("Authorization") token: String, @Path("person") person: String): Response<EditCustomersResponse>
+
     // para obtener datos de dni y ruc
     @GET("service/{type}/{number}")
     suspend fun searchDocument(@Header("Authorization") token: String, @Path("type") type: String, @Path("number") number: String): Response<JsonObject>
@@ -50,7 +54,6 @@ interface ApiService {
 
     @POST("categories")
     suspend fun SaveCategory(@Header("Authorization") token: String, @Body category: CategoryForm): Response<Void>
-
 
     @GET("brands/records")
     suspend fun getBrands(@Header("Authorization") token: String): Response<BrandsResponse>

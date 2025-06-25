@@ -14,17 +14,31 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Boy
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Church
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Person2
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.StackedBarChart
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Icon
@@ -42,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.example.sdrimsac_app.ui.documents.DocumentsOption
+import com.example.sdrimsac_app.ui.maintenance.MaintenceOption
 
 @Composable
 fun ConfigurationScreen(navController: NavHostController) {
@@ -94,7 +109,8 @@ fun ConfigurationScreen(navController: NavHostController) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -103,21 +119,35 @@ fun ConfigurationScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ConfigurationOption(
-                    icon = Icons.Default.Inbox,
-                    text = "Clientes",
-                    onClick = { /* Acción aquí */ }
-                )
-                ConfigurationOption(
-                    icon = Icons.Default.TrendingUp,
-                    text = "Proveedores",
-                    onClick = { /* Acción aquí */ }
-                )
-                ConfigurationOption(
-                    icon = Icons.Default.TrendingDown,
-                    text = "Categorias",
-                    onClick = { /* Acción aquí */ }
-                )
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.AccountBalance,
+                        text = "Empresa",
+                        onClick = { /* Acción aquí */ }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.Settings,
+                        text = "Personalización Avanzada",
+                        onClick = { /* Acción aquí */ }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.Download,
+                        text = "Descargar CPE",
+                        onClick = { /* Acción aquí */ }
+                    )
+                }
+
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -127,20 +157,88 @@ fun ConfigurationScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ConfigurationOption(
-                    icon = Icons.Default.History,
-                    text = "Marca",
-                    onClick = { /* Acción aquí */ }
-                )
-                ConfigurationOption(
-                    icon = Icons.Default.Receipt,
-                    text = "Unidad de Medida",
-                    onClick = { /* Acción aquí */ }
-                )
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.CalendarMonth,
+                        text = "Tareas Programadas",
+                        onClick = { /* Acción aquí */ }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.PictureAsPdf,
+                        text = "Plantillas CPE",
+                        onClick = { /* Acción aquí */ }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.FormatListNumbered,
+                        text = "Numeración de CPE",
+                        onClick = { /* Acción aquí */ }
+                    )
+                }
+
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row (
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.Person2,
+                        text = "Usuarios",
+                        onClick = { navController.navigate("documents") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.Boy,
+                        text = "Tipo de Usuario",
+                        onClick = { /* Acción aquí */ }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.Category,
+                        text = "Área de Trabajo",
+                        onClick = { /* Acción aquí */ }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {// Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.StackedBarChart,
+                        text = "Herramientas de Prueba",
+                        onClick = { /* Acción aquí */ }
+                    )
+                }
             }
         }
-
-
     }
 }
 

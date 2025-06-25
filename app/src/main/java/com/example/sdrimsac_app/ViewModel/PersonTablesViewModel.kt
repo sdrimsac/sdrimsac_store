@@ -121,6 +121,14 @@ class PersonTablesViewModel : ViewModel() {
             }
         }
     }
+
+    fun clearFormData() {
+        _personName.value = ""
+        _direccion.value = ""
+        _departamento.value = ""
+        _provincia.value = ""
+        _distrito.value = ""
+    }
 }
 
 data class RucData (

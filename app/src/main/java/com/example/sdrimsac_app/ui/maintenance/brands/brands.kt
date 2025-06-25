@@ -3,8 +3,12 @@ package com.example.sdrimsac_app.ui.maintenance.brands
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,15 +29,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.ViewModel.BrandViewModel
 import com.example.sdrimsac_app.getSavedFqdn
@@ -102,13 +126,24 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
                 )
             }
 
-            Text(
-                text = "CATEGORÍAS",
-                color = Color.White,
-                style = MaterialTheme.typography.headlineMedium,
+            Row(
                 modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Center
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Marcas",
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Default.Bookmark,
+                    contentDescription = "Marca",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -117,51 +152,75 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
                 value = searchText,
                 onValueChange = { searchText = it },
-                placeholder = { Text("Buscar") },
                 modifier = Modifier
                     .weight(1f)
-                    .height(50.dp),
-                shape = RoundedCornerShape(25.dp),
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                placeholder = {
+                    Text("Buscar Marca...", color = Color.Gray,
+                        fontSize = 14.sp)
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Buscar",
+                        tint = Color(0xFF003366)
+                    )
+                },
+                trailingIcon = {
+                    if (searchText.isNotEmpty()) {
+                        IconButton(onClick = { searchText = "" }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Limpiar",
+                                tint = Color(0xFF003366)
+                            )
+                        }
+                    }
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(0xFF003366),
+                    unfocusedBorderColor = Color(0xFFCCCCCC),
+                    focusedTextColor = Color.Black,
+                    unfocusedTextColor = Color.Black,
+                    cursorColor = Color(0xFF003366),
+                    focusedLeadingIconColor = Color(0xFF003366),
+                    unfocusedLeadingIconColor = Color(0xFF666666),
+                    focusedTrailingIconColor = Color(0xFF003366),
+                    unfocusedTrailingIconColor = Color(0xFF666666),
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    disabledContainerColor = Color.White
+                ),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = { /* Acción al presionar buscar */ }
+                )
             )
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            Button(
-                onClick = { formKey++; openForm = true },
+            Box(
                 modifier = Modifier
                     .size(50.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFAA88D8))
-
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF003366))
+                    .clickable { formKey++; openForm = true },
+                contentAlignment = Alignment.Center
             ) {
-                if (openForm ) {
-                    BrandsForm(
-                        name = "",
-                        token = token ?: "",
-                        SaveBrands = { newBrands ->
-                            openForm = false
-                        },
-                        onCancelar = { openForm = false },
-                        formKey = formKey,
-                        onRecargar = { recargarBrands() }
-                    )
-                } else {
-                    Button(
-                        onClick = { openForm = true },
-                        modifier = Modifier
-                            .width(80.dp)
-                            .height(30.dp)
-                    ) {
-                        Text("Nuevo Cliente", fontSize = 10.sp)
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Nuevo Marca",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
 
@@ -173,38 +232,142 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
                 .fillMaxWidth()
                 .weight(1f)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(vertical = 8.dp)
         ) {
             items(filteredCategory) { category ->
-                Box(
+                var isPressed by remember { mutableStateOf(false) }
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(100.dp)
-                        .border(1.dp, Color.Black, RoundedCornerShape(20.dp))
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White)
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .height(90.dp)
+                        .scale(if (isPressed) 0.95f else 1f)
+                        .alpha(if (isPressed) 0.8f else 1f)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { /* Acción al hacer clic */ }
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = {
+                                    isPressed = true
+                                    tryAwaitRelease()
+                                    isPressed = false
+                                }
+                            )
+                        },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (isPressed) Color(0xFFF8F9FA) else Color.White,
+                    shadowElevation = if (isPressed) 2.dp else 3.dp,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF003366).copy(alpha = 0.1f),
+                                Color(0xFF003366).copy(alpha = 0.3f)
+                            )
+                        )
+                    )
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(category.name ?: "", fontSize = 14.sp)
-                            //Text(category.icono ?: "", fontSize = 12.sp)
-                        }
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFFFD6D6))
-                        )
+                                .background(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            Color(0xFF4A90B8),      // Centro más claro
+                                            Color(0xFF2E6B8A),      // Medio
+                                            Color(0xFF1A4A6B),      // Más oscuro
+                                            Color(0xFF003366)       // Tu color principal en el borde
+                                        ),
+                                        radius = 60f,
+                                        center = Offset(0.3f, 0.3f)
+                                    )
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = Color(0xFF003366).copy(alpha = 0.3f),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = category.name?.firstOrNull()?.uppercase() ?: "?",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                style = TextStyle(
+                                    shadow = Shadow(
+                                        color = Color.Black.copy(alpha = 0.3f),
+                                        offset = Offset(1f, 1f),
+                                        blurRadius = 2f
+                                    )
+                                )
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        // Contenido de texto
+                        Column(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = category.name ?: "Sin nombre",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF003366),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            Text(
+                                text = "Toca para explorar",
+                                fontSize = 12.sp,
+                                color = Color(0xFF003366).copy(alpha = 0.7f),
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+
+                        //Text(category.icono ?: "", fontSize = 12.sp)
+                        // Flecha más estilizada
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF003366).copy(alpha = 0.1f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowRight,
+                                contentDescription = "Ver más",
+                                tint = Color(0xFF003366),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
         }
-
+    }
+    if (openForm ) {
+        BrandsForm(
+            name = "",
+            token = token ?: "",
+            SaveBrands = { newBrands ->
+                openForm = false
+            },
+            onCancelar = { openForm = false },
+            formKey = formKey,
+            onRecargar = { recargarBrands() }
+        )
     }
 }
 

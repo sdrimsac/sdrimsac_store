@@ -1,6 +1,7 @@
 package com.example.sdrimsac_app.models
 
 data class PersonForm (
+    val id: Int,
     val name: String,
     val number: String,
     val address: String,

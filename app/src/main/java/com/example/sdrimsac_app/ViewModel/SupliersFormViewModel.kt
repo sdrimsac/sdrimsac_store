@@ -13,12 +13,24 @@ import retrofit2.Response
 class SupliersFormViewModel : ViewModel() {
 
     private var apiService: ApiService? = null
-    private var isApiInitialized = false
+    internal var isApiInitialized = false
+
+//    fun initializeApiService(fqdn: String) {
+//        if (!isApiInitialized) {
+//            apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
+//            isApiInitialized = true
+//        }
+//    }
 
     fun initializeApiService(fqdn: String) {
         if (!isApiInitialized) {
-            apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
-            isApiInitialized = true
+            try {
+                apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
+                isApiInitialized = true
+                Log.d("SupliersFormViewModel", "API inicializada correctamente")
+            } catch (e: Exception) {
+                Log.e("SupliersFormViewModel", "Error al inicializar API: ${e.message}")
+            }
         }
     }
 
@@ -33,11 +45,18 @@ class SupliersFormViewModel : ViewModel() {
         districtId: Int,
         address: String,
         type: String,
+        id: Int, // Asumiendo que el ID es 0 para una nueva persona
         onResult: (Boolean) -> Unit
     ) {
-        Log.d("SUPLIERSFormViewModel", "SUPLLIER llamado con: number=$number, name=$name, identityDocumentTypeId=$identityDocumentTypeId, countryId=$countryId, departmentId=$departmentId, provinceId=$provinceId, districtId=$districtId, address=$address")
+        //Log.d("SUPLIERSFormViewModel", "SUPLLIER llamado con: number=$number, name=$name, identityDocumentTypeId=$identityDocumentTypeId, countryId=$countryId, departmentId=$departmentId, provinceId=$provinceId, districtId=$districtId, address=$address")
+        if (apiService == null) {
+            Log.e("SupliersFormViewModel", "Error: apiService no está inicializado")
+            onResult(false)
+            return
+        }
         viewModelScope.launch {
             val personForm = PersonForm(
+                id = id, // Asumiendo que el ID es 0 para una nueva persona
                 number = number,
                 name = name,
                 identity_document_type_id = identityDocumentTypeId.toString(),

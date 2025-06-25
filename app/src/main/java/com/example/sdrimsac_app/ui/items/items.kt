@@ -39,7 +39,6 @@ fun ItemsScreen(navController: NavHostController) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
-            .verticalScroll(rememberScrollState())
     ) {
         // Encabezado
         Row(
@@ -85,7 +84,8 @@ fun ItemsScreen(navController: NavHostController) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
 
@@ -108,7 +108,7 @@ fun ItemsScreen(navController: NavHostController) {
                 ItemsOption(
                     icon = Icons.Default.BusinessCenter,
                     text = "Productos Compuestos",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("composite") }
                 )
             }
 
@@ -122,17 +122,17 @@ fun ItemsScreen(navController: NavHostController) {
                 ItemsOption(
                     icon = Icons.Default.CloseFullscreen,
                     text = "Ingreso y Salida",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("incomeExit") }
                 )
                 ItemsOption(
                     icon = Icons.Default.CompareArrows,
                     text = "Transformación",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("transformation") }
                 )
                 ItemsOption(
                     icon = Icons.Default.LocalShipping,
                     text = "Guía de Remisión",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("dispatches") }
                 )
             }
 
@@ -146,17 +146,17 @@ fun ItemsScreen(navController: NavHostController) {
                 ItemsOption(
                     icon = Icons.Default.DirectionsBus,
                     text = "Traslados",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("transfers") }
                 )
                 ItemsOption(
                     icon = Icons.Default.Beenhere,
                     text = "Garantías",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("warranty") }
                 )
                 ItemsOption(
                     icon = Icons.Default.BarChart,
                     text = "Series",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("series") }
                 )
             }
 
@@ -170,17 +170,17 @@ fun ItemsScreen(navController: NavHostController) {
                 ItemsOption(
                     icon = Icons.Default.Receipt,
                     text = "Lotes",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("lots") }
                 )
                 ItemsOption(
                     icon = Icons.Default.Palette,
                     text = "Color & Talla",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("colorSize") }
                 )
                 ItemsOption(
                     icon = Icons.Default.BrightnessAuto,
                     text = "Promoción por Puntos",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("promotionPoints") }
                 )
             }
 
@@ -194,12 +194,12 @@ fun ItemsScreen(navController: NavHostController) {
                 ItemsOption(
                     icon = Icons.Default.MenuBook,
                     text = "Crear Catálogo",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("catalog") }
                 )
                 ItemsOption(
                     icon = Icons.Default.LocalOffer,
                     text = "Etiquetas",
-                    onClick = { /* Acción aquí */ }
+                    onClick = { navController.navigate("tag") }
                 )
             }
         }

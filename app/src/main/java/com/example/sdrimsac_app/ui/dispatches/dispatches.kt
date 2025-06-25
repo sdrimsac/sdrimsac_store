@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.example.sdrimsac_app.ui.cash.CajaOption
 import com.example.sdrimsac_app.ui.documents.DocumentsOption
 
 @Composable

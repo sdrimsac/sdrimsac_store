@@ -13,19 +13,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.TrendingDown
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.example.sdrimsac_app.ui.documents.DocumentsOption
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.sdrimsac_app.R
 
 @Composable
 fun ReportsScreen(navController: NavHostController) {
@@ -93,30 +88,45 @@ fun ReportsScreen(navController: NavHostController) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
+
         ) {
             // Fila superior
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ReportsOption(
-                    icon = Icons.Default.Inbox,
-                    text = "Clientes",
-                    onClick = { /* Acción aquí */ }
-                )
-                ReportsOption(
-                    icon = Icons.Default.TrendingUp,
-                    text = "Proveedores",
-                    onClick = { /* Acción aquí */ }
-                )
-                ReportsOption(
-                    icon = Icons.Default.TrendingDown,
-                    text = "Categorias",
-                    onClick = { /* Acción aquí */ }
-                )
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = ImageVector.vectorResource(id = R.drawable.excel),
+                        text = "Reporte Contable",
+                        onClick = { navController.navigate("acountings") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.CreditCard,
+                        text = "Reporte Métodos de Pago",
+                        onClick = { navController.navigate("methodReport") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.MonetizationOn,
+                        text = "Reporte Créditos",
+                        onClick = { navController.navigate("creditsReport") }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -126,16 +136,160 @@ fun ReportsScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ReportsOption(
-                    icon = Icons.Default.History,
-                    text = "Marca",
-                    onClick = { /* Acción aquí */ }
-                )
-                ReportsOption(
-                    icon = Icons.Default.Receipt,
-                    text = "Unidad de Medida",
-                    onClick = { /* Acción aquí */ }
-                )
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.CalendarMonth,
+                        text = "Reporte Diario - Crédito",
+                        onClick = { navController.navigate("dailyCredits") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.House,
+                        text = "Consolidado Créditos",
+                        onClick = { navController.navigate("consolidateCredits") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.AttachMoney,
+                        text = "Ganancias Hogar / Efectivo",
+                        onClick = { navController.navigate("earningsHomeCash") }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            // Fila inferior
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.TrendingUp,
+                        text = "Reporte Ganancias",
+                        onClick = { navController.navigate("earnings") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.TrendingUp,
+                        text = "Reporte Ganancias Exportable",
+                        onClick = { navController.navigate("exportableProfits") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.Money,
+                        text = "Stock Valorizado de Productos",
+                        onClick = { navController.navigate("valuedStockProducts") }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = ImageVector.vectorResource(id = R.drawable.users),
+                        text = "Reporte Productos x Clientes",
+                        onClick = { navController.navigate("productsCustomers") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = ImageVector.vectorResource(id = R.drawable.box_open),
+                        text = "Stock Mínimo",
+                        onClick = { navController.navigate("minimumStock") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = ImageVector.vectorResource(id = R.drawable.box_open),
+                        text = "Stock de Productos",
+                        onClick = { navController.navigate("stockProducts") }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = ImageVector.vectorResource(id = R.drawable.kardex),
+                        text = "Kardex",
+                        onClick = { navController.navigate("kardex") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = ImageVector.vectorResource(id = R.drawable.barcode),
+                        text = "Venta de Series",
+                        onClick = { navController.navigate("seriesSale") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.Description,
+                        text = "Productos Vendidos Boleta y Factura",
+                        onClick = { navController.navigate("productsSoldReceiptInvoice") }
+                    )
+                }
+
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ReportsOption(
+                        icon = Icons.Default.Description,
+                        text = "Productos Vendidos Nota de venta",
+                        onClick = { navController.navigate("productsSoldSalesNote") }
+                    )
+                }
             }
         }
     }
@@ -143,38 +297,50 @@ fun ReportsScreen(navController: NavHostController) {
 
 @Composable
 fun ReportsOption(icon: ImageVector, text: String, onClick: () -> Unit) {
-    Column(
+    Box(
         modifier = Modifier
-            .width(120.dp)
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(4.dp),
+        contentAlignment = Alignment.Center
     ) {
-        // Contenedor circular para el icono
-        Box(
+        Column(
             modifier = Modifier
-                .size(72.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth() // Ocupa todo el ancho disponible
+                .wrapContentHeight(), // Altura según contenido
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = text,
-                tint = Color(0xFF003366),
-                modifier = Modifier.size(32.dp)
+            // Contenedor circular para el icono
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White)
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = text,
+                    tint = Color(0xFF003366),
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFF003366),
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .fillMaxWidth() // Ocupa todo el ancho
+                    .padding(horizontal = 4.dp),
+                maxLines = 2, // Máximo 2 líneas
+                overflow = TextOverflow.Ellipsis // ... si es muy largo
             )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF003366),
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
     }
 }

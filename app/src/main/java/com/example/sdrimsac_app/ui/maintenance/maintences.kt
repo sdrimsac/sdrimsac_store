@@ -18,8 +18,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.sdrimsac_app.R
+import com.example.sdrimsac_app.ui.documents.DocumentsOption
 
 @Composable
 fun MaintencesScreen(navController: NavHostController) {
@@ -81,21 +85,35 @@ fun MaintencesScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                MaintenceOption(
-                    icon = Icons.Default.Inbox,
-                    text = "Clientes",
-                    onClick = { navController.navigate("persons") }
-                )
-                MaintenceOption(
-                    icon = Icons.Default.TrendingUp,
-                    text = "Proveedores",
-                    onClick = { navController.navigate("supliers") }
-                )
-                MaintenceOption(
-                    icon = Icons.Default.TrendingDown,
-                    text = "Categorias",
-                    onClick = { navController.navigate("categories") }
-                )
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.Groups,
+                        text = "Clientes",
+                        onClick = { navController.navigate("persons") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.Groups,
+                        text = "Proveedores",
+                        onClick = { navController.navigate("supliers") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.Category,
+                        text = "Categorias",
+                        onClick = { navController.navigate("categories") }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -104,16 +122,103 @@ fun MaintencesScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                MaintenceOption(
-                    icon = Icons.Default.History,
-                    text = "Marca",
-                    onClick = { navController.navigate("brands") }
-                )
-                MaintenceOption(
-                    icon = Icons.Default.Receipt,
-                    text = "Unidad de Medida",
-                    onClick = { navController.navigate("units") }
-                )
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.Bookmark,
+                        text = "Marca",
+                        onClick = { navController.navigate("brands") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = ImageVector.vectorResource(id = R.drawable.ruler),
+                        text = "Unidad de Medida",
+                        onClick = { navController.navigate("units") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.CompareArrows,
+                        text = "Tipo de Transacciones",
+                        onClick = { navController.navigate("typeTransactions") }
+                    )
+                }
+
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.DirectionsCar,
+                        text = "Vehiculo de Transporte",
+                        onClick = { navController.navigate("transportVehicle") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.Groups,
+                        text = "Conductores",
+                        onClick = { navController.navigate("drivers") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.AccountTree,
+                        text = "Atributos",
+                        onClick = { navController.navigate("attributes") }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.CreditScore,
+                        text = "Cuentas Bancarias",
+                        onClick = { navController.navigate("bankAccount") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                // Primer elemento (30%)
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.CurrencyExchange,
+                        text = "Bancos",
+                        onClick = { navController.navigate("banks") }
+                    )
+                }
+                // Espaciador (5%)
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    MaintenceOption(
+                        icon = Icons.Default.AssignmentInd,
+                        text = "Vendendor",
+                        onClick = { navController.navigate("units") }
+                    )
+                }
             }
         }
     }
@@ -125,39 +230,51 @@ fun MaintenceOption(
     text: String,
     onClick: () -> Unit
 ) {
-    Column(
+    Box(
         modifier = Modifier
-            .width(120.dp)
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(4.dp),
+        contentAlignment = Alignment.Center
     ) {
-        // Contenedor circular para el icono
-        Box(
+        Column(
             modifier = Modifier
-                .size(72.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth() // Ocupa todo el ancho disponible
+                .wrapContentHeight(), // Altura según contenido
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = text,
-                tint = Color(0xFF003366),
-                modifier = Modifier.size(32.dp)
+            // Contenedor circular para el icono
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White)
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = text,
+                    tint = Color(0xFF003366),
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFF003366),
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .fillMaxWidth() // Ocupa todo el ancho
+                    .padding(horizontal = 4.dp),
+                maxLines = 2, // Máximo 2 líneas
+                overflow = TextOverflow.Ellipsis // ... si es muy largo
             )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF003366),
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
     }
 }
 

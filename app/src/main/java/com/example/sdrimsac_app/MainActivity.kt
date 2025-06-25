@@ -49,7 +49,10 @@ import com.example.sdrimsac_app.ui.cash.CajaScreen
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,10 +79,64 @@ import com.example.sdrimsac_app.ui.purchases.PurchasesScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.sdrimsac_app.ui.configurations.company.CompanyScreen
+import com.example.sdrimsac_app.ui.configurations.customization.CustomizationScreen
+import com.example.sdrimsac_app.ui.configurations.downloadcpe.DownloadCpeScreen
+import com.example.sdrimsac_app.ui.configurations.numeration.NumerationScreen
+import com.example.sdrimsac_app.ui.configurations.scheduled.ScheduledScreen
+import com.example.sdrimsac_app.ui.configurations.template.TemplateScreen
+import com.example.sdrimsac_app.ui.configurations.testing_tool.TestingToolScreen
+import com.example.sdrimsac_app.ui.configurations.user.UserScreen
+import com.example.sdrimsac_app.ui.configurations.user_type.UserTypeScreen
+import com.example.sdrimsac_app.ui.configurations.work_area.WorkAreaScreen
+import com.example.sdrimsac_app.ui.documents.credit_debit_note.CreditDebitNoteScreen
+import com.example.sdrimsac_app.ui.documents.detractions.DetractionsScreen
+import com.example.sdrimsac_app.ui.documents.no_sent.NoSentScreen
+import com.example.sdrimsac_app.ui.documents.receipts_invoices.ReceiptsInvoicesScreen
+import com.example.sdrimsac_app.ui.documents.sales_note.SalesNoteScreen
+import com.example.sdrimsac_app.ui.documents.summary.SummaryScreen
+import com.example.sdrimsac_app.ui.documents.voided.VoidedScreen
+import com.example.sdrimsac_app.ui.items.catalog.CatalogScreen
+import com.example.sdrimsac_app.ui.items.color_size.ColorSizeScreen
+import com.example.sdrimsac_app.ui.items.composite.CompositeScreen
+import com.example.sdrimsac_app.ui.items.income_exit.ExitScreen
+import com.example.sdrimsac_app.ui.items.income_exit.IncomeExitScreen
+import com.example.sdrimsac_app.ui.items.income_exit.IncomeScreen
+import com.example.sdrimsac_app.ui.items.lots.LotsScreen
+import com.example.sdrimsac_app.ui.items.promotionpoints.PromotionPointsScreen
+import com.example.sdrimsac_app.ui.items.series.SeriesScreen
+import com.example.sdrimsac_app.ui.items.tag.TagScreen
+import com.example.sdrimsac_app.ui.items.transfers.TransfersScreen
+import com.example.sdrimsac_app.ui.items.transformation.TransformationScreen
+import com.example.sdrimsac_app.ui.items.warranty.WarrantyScreen
+import com.example.sdrimsac_app.ui.maintenance.attributes.AttributesScreen
+import com.example.sdrimsac_app.ui.maintenance.bank_account.BankAccountScreen
+import com.example.sdrimsac_app.ui.maintenance.banks.BanksScreen
 import com.example.sdrimsac_app.ui.maintenance.brands.brandsScreen
 import com.example.sdrimsac_app.ui.maintenance.categories.CategoryScreen
+import com.example.sdrimsac_app.ui.maintenance.drivers.DriversScreen
 import com.example.sdrimsac_app.ui.maintenance.unit_types.unitsScreen
 import com.example.sdrimsac_app.ui.maintenance.supliers.SuplierScreen
+import com.example.sdrimsac_app.ui.maintenance.transport_vehicle.TransportVehicleScreen
+import com.example.sdrimsac_app.ui.maintenance.type_transactions.TypeTransactionsScreen
+import com.example.sdrimsac_app.ui.reports.consolidated_credits.ConsolidatedCreditsScreen
+import com.example.sdrimsac_app.ui.reports.credits_report.CreditsReportScreen
+import com.example.sdrimsac_app.ui.reports.daily_credit.DailyCreditsScreen
+import com.example.sdrimsac_app.ui.reports.earnings.EarningsScreen
+import com.example.sdrimsac_app.ui.reports.earnings_home_cash.EarningsHomeCashScreen
+import com.example.sdrimsac_app.ui.reports.exportable_profits.ExportableProfitsScreen
+import com.example.sdrimsac_app.ui.reports.kardex.KardexScreen
+import com.example.sdrimsac_app.ui.reports.method_report.MethodReportScreen
+import com.example.sdrimsac_app.ui.reports.minimum_stock.MinimumStockScreen
+import com.example.sdrimsac_app.ui.reports.products_customers.ProductsCustomersScreen
+import com.example.sdrimsac_app.ui.reports.products_sold_receipt_invoice.ProductsSoldReceiptInvoiceScreen
+import com.example.sdrimsac_app.ui.reports.products_sold_sales_note.ProductsSoldSalesNoteScreen
+import com.example.sdrimsac_app.ui.reports.series_sale.SeriesSaleScreen
+import com.example.sdrimsac_app.ui.reports.stock_products.StockProductsScreen
+import com.example.sdrimsac_app.ui.reports.valued_stock_products.ValuedStockProductsScreen
 import kotlinx.coroutines.delay
 
 
@@ -172,9 +229,6 @@ class MainActivity : ComponentActivity() {
                             //composable("sellers"){
                             //    SellerScreen(navController = navController)
                             //}
-                            composable("supliers"){
-                                SellerScreen (navController = navController)
-                            }
                             composable("brands"){
                                 brandsScreen(navController = navController)
                             }
@@ -187,7 +241,159 @@ class MainActivity : ComponentActivity() {
                             composable("supliers") {
                                 SuplierScreen(navController = navController)
                             }
-
+                            composable("workArea") {
+                                WorkAreaScreen(navController = navController)
+                            }
+                            composable("company") {
+                                CompanyScreen(navController = navController)
+                            }
+                            composable("customization") {
+                                CustomizationScreen(navController = navController)
+                            }
+                            composable("donwloadCpe") {
+                                DownloadCpeScreen(navController = navController)
+                            }
+                            composable("numeration") {
+                                NumerationScreen(navController = navController)
+                            }
+                            composable("schedule"){
+                                ScheduledScreen(navController = navController)
+                            }
+                            composable("template"){
+                                TemplateScreen(navController = navController)
+                            }
+                            composable("testingTool") {
+                                TestingToolScreen(navController = navController)
+                            }
+                            composable("user"){
+                                UserScreen(navController = navController)
+                            }
+                            composable("userType"){
+                                UserTypeScreen(navController = navController)
+                            }
+                            composable("consolidateCredits") {
+                                ConsolidatedCreditsScreen(navController = navController)
+                            }
+                            composable("creditsReport") {
+                                CreditsReportScreen(navController = navController)
+                            }
+                            composable("dailyCredits") {
+                                DailyCreditsScreen(navController = navController)
+                            }
+                            composable("earnings") {
+                                EarningsScreen(navController = navController)
+                            }
+                            composable("earningsHomeCash") {
+                                EarningsHomeCashScreen(navController = navController)
+                            }
+                            composable("exportableProfits") {
+                                ExportableProfitsScreen(navController = navController)
+                            }
+                            composable("kardex") {
+                                KardexScreen(navController = navController)
+                            }
+                            composable("methodReport") {
+                                MethodReportScreen(navController = navController)
+                            }
+                            composable("minimumStock") {
+                                MinimumStockScreen(navController = navController)
+                            }
+                            composable("productsCustomers") {
+                                ProductsCustomersScreen(navController = navController)
+                            }
+                            composable("productsSoldReceiptInvoice") {
+                                ProductsSoldReceiptInvoiceScreen(navController = navController)
+                            }
+                            composable("productsSoldSalesNote") {
+                                ProductsSoldSalesNoteScreen(navController = navController)
+                            }
+                            composable("seriesSale") {
+                                SeriesSaleScreen(navController = navController)
+                            }
+                            composable("stockProducts") {
+                                StockProductsScreen(navController = navController)
+                            }
+                            composable("valuedStockProducts") {
+                                ValuedStockProductsScreen(navController = navController)
+                            }
+                            composable("creditDebitNote") {
+                                CreditDebitNoteScreen(navController = navController)
+                            }
+                            composable("detractions") {
+                                DetractionsScreen(navController = navController)
+                            }
+                            composable("noSent") {
+                                NoSentScreen(navController = navController)
+                            }
+                            composable("receiptsInvocies") {
+                                ReceiptsInvoicesScreen(navController = navController)
+                            }
+                            composable("salesNote") {
+                                SalesNoteScreen(navController = navController)
+                            }
+                            composable("summary") {
+                                SummaryScreen(navController = navController)
+                            }
+                            composable("voided") {
+                                VoidedScreen(navController = navController)
+                            }
+                            composable("warranty") {
+                                WarrantyScreen(navController = navController)
+                            }
+                            composable("transformation") {
+                                TransformationScreen(navController = navController)
+                            }
+                            composable("transfers") {
+                                TransfersScreen(navController = navController)
+                            }
+                            composable("tag") {
+                                TagScreen(navController = navController)
+                            }
+                            composable("series"){
+                                SeriesScreen(navController = navController)
+                            }
+                            composable("promotionpoints") {
+                                PromotionPointsScreen(navController = navController)
+                            }
+                            composable("lots") {
+                                LotsScreen(navController = navController)
+                            }
+                            composable("incomeExit") {
+                                IncomeExitScreen(navController = navController)
+                            }
+                            composable("composite") {
+                                CompositeScreen(navController = navController)
+                            }
+                            composable("colorSize") {
+                                ColorSizeScreen(navController = navController)
+                            }
+                            composable("catalog") {
+                                CatalogScreen(navController = navController)
+                            }
+                            composable("income") {
+                                IncomeScreen(navController = navController)
+                            }
+                            composable("exit") {
+                                ExitScreen(navController = navController)
+                            }
+                            composable("banks") {
+                                BanksScreen(navController = navController)
+                            }
+                            composable("bankAccount") {
+                                BankAccountScreen(navController = navController)
+                            }
+                            composable("attributes") {
+                                AttributesScreen(navController = navController)
+                            }
+                            composable("drivers") {
+                                DriversScreen(navController = navController)
+                            }
+                            composable("transportVehicle") {
+                                TransportVehicleScreen(navController = navController)
+                            }
+                            composable("typeTransactions") {
+                                TypeTransactionsScreen(navController = navController)
+                            }
                         }
                     }
                 }
