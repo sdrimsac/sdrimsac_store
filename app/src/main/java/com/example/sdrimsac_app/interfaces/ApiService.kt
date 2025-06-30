@@ -5,6 +5,7 @@ import com.example.sdrimsac_app.models.BrandsResponse
 import com.example.sdrimsac_app.models.CategoriesResponse
 import com.example.sdrimsac_app.models.CategoryForm
 import com.example.sdrimsac_app.models.CustomersResponse
+import com.example.sdrimsac_app.models.DocumentResponse
 import com.example.sdrimsac_app.models.EditCustomersResponse
 import com.example.sdrimsac_app.models.Hostnames
 import com.example.sdrimsac_app.models.ItemsForm
@@ -22,6 +23,7 @@ import retrofit2.http.Path
 import com.example.sdrimsac_app.models.PersonForm
 import com.example.sdrimsac_app.models.UnitForm
 import com.example.sdrimsac_app.models.UnitResponse
+import okhttp3.ResponseBody
 
 interface ApiService {
 
@@ -67,7 +69,6 @@ interface ApiService {
     @POST("unit_types")
     suspend fun SaveUnitType(@Header("Authorization") token: String, @Body unitType: UnitForm): Response<Void>
 
-
     // para obtener los items
     @GET("items/recordsMobile")
     suspend fun getItems(@Header("Authorization") token: String): Response<ItemsResponse>
@@ -75,7 +76,34 @@ interface ApiService {
     @GET("items/tables")
     suspend fun getItemTables(@Header("Authorization") token: String): Response<ItemsTables>
 
-    @POST("items")
-    suspend fun SaveItems(@Header("Authorization") token: String, @Body item: ItemsForm): Response<Void>
+    //@POST("items")
+    //suspend fun SaveItems(@Header("Authorization") token: String, @Body item: ItemsForm): Response<Void>
 
+    @POST("items")
+    suspend fun SaveItems(
+        @Header("Authorization") token: String,
+        @Body item: ItemsForm
+    ): Response<ResponseBody>
+
+
+    @GET("documents/records")
+    suspend fun getDocuments(@Header("Authorization") token: String): Response<DocumentResponse>
+
+    /*@GET("downloads/{model}/{type}/{external_id}/{format?}")
+    suspend fun downloadFile(
+        @Header("Authorization") token: String,
+        @Path("model") model: String,
+        @Path("type") type: String,
+        @Path("external_id") externalId: String,
+        @Path("format") format: String? = null
+    ): Response<ResponseBody>*/
+
+    @GET("downloads/{model}/{type}/{external_id}/{format}")
+    suspend fun downloadFile(
+        @Header("Authorization") token: String,
+        @Path("model") model: String,
+        @Path("type") type: String,
+        @Path("external_id") externalId: String,
+        @Path("format") format: String
+    ): Response<ResponseBody>
 }

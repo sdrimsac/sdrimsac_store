@@ -61,9 +61,7 @@ import com.example.sdrimsac_app.ui.items.product.tabs.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.livedata.observeAsState
 import com.example.sdrimsac_app.ViewModel.ItemsSaveViewModel
-import com.example.sdrimsac_app.models.ItemPriceRanges
-import com.example.sdrimsac_app.models.WarehouseForm
-import com.google.gson.JsonObject
+import com.example.sdrimsac_app.models.Configuration
 
 
 // Estados para todas las pestañas
@@ -129,6 +127,12 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
 
     val itemsSaveViewModel: ItemsSaveViewModel = viewModel()
     val tables by ItemTablesViewModel.itemTables.observeAsState()
+    //var token by remember { mutableStateOf<String>(null) }
+    //val token by remember { mutableStateOf("") }
+    //val token = prefs.getString("token", null)
+
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    val token = prefs.getString("token", null)
 
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
@@ -155,11 +159,12 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
     val brands = tables?.brands ?: emptyList()
     val categoria_madera = tables?.categoria_madera ?: emptyList()
     val categories = tables?.categories ?: emptyList()
-    //val configuration = tables?.configuration ?: emptyList()
+    //val configuration = tables?.configuration ?: JsonObject()
     val currency_types = tables?.currency_types ?: emptyList()
     val unit_types = tables?.unit_types ?: emptyList()
     val warehouses = tables?.warehouses ?: emptyList()
     val areas = tables?.areas ?: emptyList()
+    val configuration = tables?.configuration as? Configuration
 
     Column(
         modifier = Modifier
@@ -192,6 +197,8 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
                     unit_types = unit_types,
                     warehouses = warehouses,
                     areas = areas,
+                    //configuration = configuration
+                    configuration = configuration ?: Configuration()
                 )
 
                 "Almacenes" -> WarehouseTab(state = formState.value,
@@ -258,7 +265,7 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
                     item_unit_types = datos.item_unit_types,
                 //item_warehouses = datos.item_warehouses,
                 //warehouse_prices = datos.warehouse_prices,
-                //warehouseForm = datos.warehouseForm,
+
                 location = datos.location,
                     lot_code = datos.lot_code,
                 lots = datos.lots,
@@ -312,7 +319,6 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
             Text("Guardar Producto", color = Color.White)
         }
     }
-
 }
 
 @Composable

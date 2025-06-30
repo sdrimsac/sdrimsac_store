@@ -82,6 +82,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.DocumentViewModel
 import com.example.sdrimsac_app.ui.configurations.company.CompanyScreen
 import com.example.sdrimsac_app.ui.configurations.customization.CustomizationScreen
 import com.example.sdrimsac_app.ui.configurations.downloadcpe.DownloadCpeScreen
@@ -200,7 +202,8 @@ class MainActivity : ComponentActivity() {
                                 DocumentsScreen(navController = navController)
                             }
                             composable("invoices") {
-                                InvoiceScreen(navController = navController)
+                                val documentViewModel: DocumentViewModel = viewModel()
+                                InvoiceScreen(navController = navController, DocumentViewModel = documentViewModel)
                             }
                             composable("items") {
                                 ItemsScreen(navController = navController)

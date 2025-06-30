@@ -10,9 +10,6 @@ import com.example.sdrimsac_app.models.ItemUnitTypes
 import com.example.sdrimsac_app.models.ItemsForm
 import com.google.gson.JsonObject
 import kotlinx.coroutines.launch
-import retrofit2.Response
-import com.google.gson.Gson
-
 
 class ItemsSaveViewModel : ViewModel() {
 
@@ -42,7 +39,7 @@ class ItemsSaveViewModel : ViewModel() {
         currency_type_id: String = "PEN",
         date_of_due: String = "",
         description: String = "",
-        has_igv: String? = null,
+        has_igv: Boolean? = null,
         has_isc: String? = null,
         has_perception: String? = null,
         image: String? = null,
@@ -92,7 +89,7 @@ class ItemsSaveViewModel : ViewModel() {
 
         onResult: (Boolean) -> Unit
     ) {
-        Log.d("ItemsFormViewModel", "Items person llamado con: number=$internal_id, name=$description")
+        Log.d("ItemsFormViewModel", "Items creado llamado con: number=$internal_id, name=$description")
         viewModelScope.launch {
             val itemForm = ItemsForm(
                 description = description,
@@ -157,15 +154,49 @@ class ItemsSaveViewModel : ViewModel() {
             //val gson = Gson()
             //val json = gson.toJson(itemForm)
             //Log.d("ItemFormViewModel", "JSON enviado al backend: $json")
+            if (token.isNullOrBlank()) {
+                Log.e("ItemsFormViewModel", "Error: el token es null o está vacío")
+                onResult(false)
+                return@launch
+            }
+            Log.d("ItemFormViewModel", "Token recibido para crear producto: $token")
 
             Log.d("ItemFormViewModel", "Objeto ItemForm creado: $itemForm")
-            val response: Response<Void>? = apiService?.SaveItems("Bearer $token", itemForm)
+
+            //val response = apiService?.SaveItems("Bearer $token", itemForm)
+            //if (response == null) {
+            //    Log.e("ItemFormViewModel", "Error: respuesta nula")
+            //    onResult(false)
+            //    return@launch
+            //}
+
+            val response = apiService?.SaveItems("Bearer $token", itemForm)
             if (response == null) {
-                Log.e("ItemFormViewModel", "Error: error al llamar a la API, respuesta nula")
+                Log.e("ItemFormViewModel", "Error: respuesta nula")
+                onResult(false)
+                return@launch
+            }
+
+            if (response.isSuccessful) {
+                val bodyString = response.body()?.string()
+                Log.d("ItemFormViewModel", "Body: $bodyString")
+                onResult(true)
+            } else {
+                Log.e("ItemFormViewModel", "Error body: ${response.errorBody()?.string()}")
                 onResult(false)
             }
-            Log.d("ItemFormViewModel", "Respuesta de la API: ${response?.isSuccessful}")
-            onResult(response?.isSuccessful == true)
+
+
+
+            //val response: Response<Void>? = apiService?.SaveItems("Bearer $token", itemForm)
+            //val response = apiService?.SaveItems("Bearer $token", itemForm)?.execute()
+            //val response = apiService?.SaveItems("Bearer $token", itemForm)
+            //if (response == null) {
+            //    Log.e("ItemFormViewModel", "Error: error al llamar a la API, respuesta nula")
+            //    onResult(false)
+            //}
+            //Log.d("ItemFormViewModel", "Respuesta de la API: ${response?.isSuccessful}")
+            //onResult(response?.isSuccessful == true)
         }
     }
 }

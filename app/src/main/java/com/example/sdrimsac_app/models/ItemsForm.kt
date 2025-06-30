@@ -17,7 +17,7 @@ data class ItemsForm(
     val currency_type_id: String = "PEN",
     val date_of_due: String = "",
     val description: String = "",
-    val has_igv: String? = null,
+    val has_igv: Boolean? = null,
     val has_isc: String? = null,
     val has_perception: String? = null,
     val id: Int? = null,
@@ -63,5 +63,6 @@ data class ItemsForm(
     val unit_type_id: String? = "",
     val warehouse_id: String = "",
     val delivery_cost : String = "",
+    val max_quantity : String = "",
     val categoria_madera: List<JsonObject> = emptyList(),
 )

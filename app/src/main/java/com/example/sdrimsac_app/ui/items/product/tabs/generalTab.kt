@@ -62,6 +62,7 @@ import com.example.sdrimsac_app.models.Currency_types
 import com.example.sdrimsac_app.models.Unit_types
 import com.example.sdrimsac_app.models.Warehouse
 import com.example.sdrimsac_app.models.Attribute_type
+import com.example.sdrimsac_app.models.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
 import java.io.File
@@ -90,6 +91,7 @@ fun GeneralTab(state: ItemsForm,
                unit_types: List<Unit_types>,
                warehouses: List<Warehouse>,
                all_commercial_treatments: List<All_commercial_treatment>,
+               configuration: Configuration,
                areas : List<Area>,
                ) {
 
@@ -109,6 +111,7 @@ fun GeneralTab(state: ItemsForm,
     var sale_unit_price by remember { mutableStateOf(state.sale_unit_price) }
     var stock by remember { mutableStateOf(state.stock) }
     var stock_min by remember { mutableStateOf(state.stock_min) }
+    var max_quantity by remember { mutableStateOf(state.max_quantity) }
     var location by remember { mutableStateOf(state.location) }
     //var warehouse_id by remember { mutableStateOf(state.warehouse_id) }
     //var warehouse_id by remember { mutableStateOf(if (state.warehouse_id.isNullOrEmpty()) "1" else state.warehouse_id) }
@@ -117,15 +120,17 @@ fun GeneralTab(state: ItemsForm,
     //var unitMeasure by remember { mutableStateOf(state.unitMeasure) }
     var unit_type_id by remember { mutableStateOf(if (state.unit_type_id.isNullOrEmpty()) "NIU" else state.unit_type_id) }
     //var area_id by remember { mutableStateOf(if (state.area_id.isNullOrEmpty()) "2" else state.area_id) }
-    val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id.toString() == "") "2" else state.area_id.toString()) }
+    //val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id.toString() == "2") "2" else state.area_id.toString()) }
+    //val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id.toString().isEmpty()) "2" else state.area_id.toString()) }
+    //val selectedArea = areas.find { it.id == area_id.value.toIntOrNull() }
+    val defaultAreaId = areas.find { it.id == 2 }?.id?.toString() ?: "2"
+    val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id.toString().isEmpty()) defaultAreaId else state.area_id.toString()) }
     var image by remember { mutableStateOf(state.image) }
     var delivery_cost by remember { mutableStateOf(state.delivery_cost) }
     var image_url by remember { mutableStateOf(state.image_url) }
     var temp_path by remember { mutableStateOf(state.temp_path) }
     var scanningForInternal by remember { mutableStateOf(false) }
     //var item_type_id by remember { mutableStateOf(state.item_type_id) }
-
-
 
     //var expanded by remember { mutableStateOf(false) }
     var expandedWarehouse by remember { mutableStateOf(false) }
@@ -135,8 +140,6 @@ fun GeneralTab(state: ItemsForm,
     var expandedCurrency by remember { mutableStateOf(false) }
     var expandedArea by remember { mutableStateOf(false) }
     var expandedUnitType by remember { mutableStateOf(false) }
-
-
 
     //val selectedWarehouse = warehouses.find { it.id == warehouse_id.toIntOrNull() }
     val selectedWarehouse = warehouses.find { it.id == warehouse_id.value.toIntOrNull() }
@@ -148,13 +151,13 @@ fun GeneralTab(state: ItemsForm,
     val selectedArea = areas.find { it.id == area_id.value.toIntOrNull() }
     val selectedUnitType = unit_types.find { it.id == unit_type_id }
 
-
     var showImageOptionsMenu by remember { mutableStateOf(false) }
     var showBackgroundRemoved by remember { mutableStateOf(false) }
     var isProcessingImage by remember { mutableStateOf(false) }
     var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
-    var isChecked by remember { mutableStateOf(false) }
+    //var has_igv by remember { mutableStateOf(state.has_igv) }
+    var has_igv by remember { mutableStateOf(state.has_igv ?: false) }
 
     //var image_url by remember { mutableStateOf(null) }
     //var originalImageUri by remember { mutableStateOf<Uri?>(null) }
@@ -163,7 +166,6 @@ fun GeneralTab(state: ItemsForm,
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var originalImageUri by remember { mutableStateOf<Uri?>(null) }
-
 
     // Cliente HTTP
     val okHttpClient = remember {
@@ -371,7 +373,7 @@ fun GeneralTab(state: ItemsForm,
     LaunchedEffect(
         internal_id, barcode, description, second_name, category_id,
         brand_id, sale_affectation_igv_type_id, model, quality, purchase_affectation_igv_type_id, currency_type_id, sale_unit_price,
-        stock, stock_min, image, location, image_url, area_id, warehouse_id, temp_path, delivery_cost, unit_type_id
+        stock, stock_min, image, location, image_url, area_id, warehouse_id, temp_path, delivery_cost, unit_type_id, has_igv, max_quantity
     ) {
         onStateChange(state.copy(
             internal_id = internal_id,
@@ -398,6 +400,8 @@ fun GeneralTab(state: ItemsForm,
             image_url = image_url,
             unit_type_id = unit_type_id,
             delivery_cost = delivery_cost,
+            has_igv = has_igv,
+            max_quantity = max_quantity
         ))
     }
 
@@ -845,12 +849,14 @@ fun GeneralTab(state: ItemsForm,
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextFieldWithLabel(
-            value = second_name,
-            onValueChange = { second_name = it },
-            label = "Nombre Secundario",
-            placeholder = "Introduce nombre secundario"
-        )
+        if (configuration != null && configuration.show_second_name_external_code == true) {
+            TextFieldWithLabel(
+                value = second_name,
+                onValueChange = { second_name = it },
+                label = "Nombre Secundario",
+                placeholder = "Introduce nombre secundario"
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -960,12 +966,16 @@ fun GeneralTab(state: ItemsForm,
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextFieldWithLabel(
-            value = quality,
-            onValueChange = { quality = it },
-            label = "Calidad",
-            placeholder = "Selecciona calidad"
-        )
+        if (unit_type_id != "ZZ") {
+
+            TextFieldWithLabel(
+                value = quality,
+                onValueChange = { quality = it },
+                label = "Calidad",
+                placeholder = "Selecciona calidad"
+            )
+
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -1006,8 +1016,8 @@ fun GeneralTab(state: ItemsForm,
             modifier = Modifier.padding(16.dp)
         ) {
             Checkbox(
-                checked = isChecked,
-                onCheckedChange = { isChecked = it }
+                checked = has_igv,
+                onCheckedChange = { has_igv = it }
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = "Incluye IGV")
@@ -1070,12 +1080,15 @@ fun GeneralTab(state: ItemsForm,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabel(
-                    value = delivery_cost,
-                    onValueChange = { delivery_cost = it },
-                    label = "Add Delivery",
-                    placeholder = "0.00"
-                )
+
+                if (unit_type_id != "ZZ") {
+                    TextFieldWithLabel(
+                        value = delivery_cost,
+                        onValueChange = { delivery_cost = it },
+                        label = "Add Delivery",
+                        placeholder = "0.00"
+                    )
+                }
             }
             //Column(modifier = Modifier.weight(1f)) {
             //    TextFieldWithLabel(
@@ -1119,7 +1132,7 @@ fun GeneralTab(state: ItemsForm,
                                 onClick = {
                                     //area_id = areas.id.toString()
                                     area_id.value = areas.id.toString()
-                                    expandedCurrency = false
+                                    expandedArea = false
                                 }
                             )
                         }
@@ -1192,18 +1205,21 @@ fun GeneralTab(state: ItemsForm,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabel(
-                    value = stock,
-                    onValueChange = { stock = it },
-                    label = "Stock Mínimo",
-                    placeholder = "0"
-                )
+
+                if (unit_type_id != "ZZ"){
+                    TextFieldWithLabel(
+                        value = stock_min,
+                        onValueChange = { stock_min = it },
+                        label = "Stock Mínimo",
+                        placeholder = "0"
+                    )
+                }
             }
             Column(modifier = Modifier.weight(1f)) {
                 TextFieldWithLabel(
-                    value = stock_min,
-                    onValueChange = { stock_min = it },
-                    label = "Stock Máximo",
+                    value = max_quantity,
+                    onValueChange = { max_quantity = it },
+                    label = "Cantidad Maxima",
                     placeholder = "0"
                 )
             }
