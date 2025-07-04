@@ -16,7 +16,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,9 +29,12 @@ import androidx.compose.ui.unit.sp
 import com.example.sdrimsac_app.ui.cash.card_panel.CartPanel
 import com.example.sdrimsac_app.R
 import com.example.sdrimsac_app.models.LocalOrden
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.delay
 
 @Composable
 fun CajaScreen(navController: NavHostController) {
@@ -173,17 +175,17 @@ fun CajaScreen(navController: NavHostController) {
                             icon = ImageVector.vectorResource(id = R.drawable.bill_money),
                             label = "Pagar",
                             onClick = {
-                                // Acción para seleccionar cliente
+                                navController.navigate("payment")
                                 println("Pagar clicked")
                             }
                         )
 
-                        // Botón 2 - Descuento
+                        // Botón 2 - Limpiar
                         ActionButton(
                             icon = Icons.Default.Delete,
                             label = "Limpiar",
                             onClick = {
-                                // Acción para aplicar descuento
+                                localOrden.clear() // ESTA ES LA LÍNEA CLAVE
                                 println("Limpiar clicked")
                             }
                         )
@@ -223,16 +225,66 @@ fun CajaScreen(navController: NavHostController) {
 
                         if (localOrden.isEmpty()) {
                             item {
+                                val infiniteTransition = rememberInfiniteTransition(label = "empty_animation")
+                                val alpha by infiniteTransition.animateFloat(
+                                    initialValue = 0.3f,
+                                    targetValue = 0.7f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(2000, easing = EaseInOut),
+                                        repeatMode = RepeatMode.Reverse
+                                    ),
+                                    label = "alpha_animation"
+                                )
+
                                 Box(
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(180.dp)
+                                        .padding(20.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = "Área de productos seleccionados",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = Color.Gray,
-                                        textAlign = TextAlign.Center
-                                    )
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center,
+                                        modifier = Modifier.alpha(alpha)
+                                    ) {
+                                        // Icono con fondo circular
+                                        Box(
+                                            modifier = Modifier
+                                                .size(64.dp)
+                                                .background(
+                                                    Color(0xFF003366).copy(alpha = 0.1f),
+                                                    CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.ShoppingBag,
+                                                contentDescription = "Lista vacía",
+                                                tint = Color(0xFF003366).copy(alpha = 0.6f),
+                                                modifier = Modifier.size(28.dp)
+                                            )
+                                        }
+
+                                        Spacer(modifier = Modifier.height(12.dp))
+
+                                        Text(
+                                            text = "Lista vacía",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFF1A1A1A)
+                                        )
+
+                                        Spacer(modifier = Modifier.height(4.dp))
+
+                                        Text(
+                                            text = "Toca el carrito para agregar productos",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.Gray,
+                                            textAlign = TextAlign.Center,
+                                            fontSize = 11.sp
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -275,11 +327,13 @@ fun CajaScreen(navController: NavHostController) {
                 onProductSelected = { product ->
                     val existingIndex = localOrden.indexOfFirst { it.product.id == product.id }
                     if (existingIndex != -1) {
-                        // Actualizar cantidad si ya existe
+                        // Crea una NUEVA instancia para forzar la recomposición
                         val existing = localOrden[existingIndex]
-                        localOrden[existingIndex] = existing.copy(quantity = existing.quantity + 1)
+                        localOrden[existingIndex] = existing.copy(
+                            quantity = existing.quantity + 1,
+                            product = existing.product.copy() // Copia explícita
+                        )
                     } else {
-                        // Añadir nuevo producto
                         localOrden.add(LocalOrden(product, 1))
                     }
                 }
@@ -354,8 +408,8 @@ fun CategoryToggleRow(
 
         // Botón 1
         QuickActionButton(
-            icon = Icons.Default.Search,
-            label = "Buscar",
+            icon = ImageVector.vectorResource(id = R.drawable.dolly),
+            label = "Mercaderia",
             onClick = {
                 println("Buscar clicked")
             }
@@ -363,7 +417,7 @@ fun CategoryToggleRow(
 
         // Botón 2
         QuickActionButton(
-            icon = Icons.Default.Refresh,
+            icon = Icons.Default.PointOfSale,
             label = "Actualizar",
             onClick = {
                 println("Actualizar clicked")
@@ -372,7 +426,7 @@ fun CategoryToggleRow(
 
         // Botón 3
         QuickActionButton(
-            icon = Icons.Default.Settings,
+            icon = ImageVector.vectorResource(id = R.drawable.bill_money),
             label = "Configurar",
             onClick = {
                 println("Configurar clicked")
@@ -440,11 +494,9 @@ fun CategoryButtonsRow() {
     // Lista de botones con sus iconos y etiquetas
     val buttons = listOf(
         ButtonData(Icons.Default.Description, "Comprobantes"),
-        ButtonData(Icons.Default.Group, "Bebidas"),
-        ButtonData(Icons.Default.Timelapse, "Postres"),
-        ButtonData(Icons.Default.LocalShipping, "Café"),
-        ButtonData(Icons.Default.PointOfSale, "Helados"),
-        ButtonData(Icons.Default.Money, "Pizza"),
+        ButtonData(Icons.Default.Group, "Clientes"),
+        ButtonData(Icons.Default.Timelapse, "Venta del día"),
+        ButtonData(Icons.Default.LocalShipping, "Historial"),
     )
 
     Card(
@@ -508,16 +560,53 @@ fun CategoryButton(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Text(
+            // Texto con scroll automático
+            AutoScrollingTextSimple(
                 text = label,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = Color(0xFF003366),
-                textAlign = TextAlign.Center,
-                fontSize = 11.sp,
-                maxLines = 1
+                modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+fun AutoScrollingTextSimple(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(text) {
+        while (true) {
+            // Scroll hacia la derecha
+            scrollState.animateScrollTo(
+                scrollState.maxValue,
+                animationSpec = tween(durationMillis = 4000, easing = LinearEasing)
+            )
+            delay(500) // Pausa al final
+
+            // Volver al inicio
+            scrollState.animateScrollTo(
+                0,
+                animationSpec = tween(durationMillis = 500, easing = LinearEasing)
+            )
+            delay(500) // Pausa al inicio
+        }
+    }
+
+    Box(
+        modifier = modifier.clipToBounds()
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = Color(0xFF003366),
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Visible,
+            modifier = Modifier.horizontalScroll(scrollState, enabled = false)
+        )
     }
 }
 
@@ -633,8 +722,8 @@ fun SelectedProductItem(
     onPriceChange: ((Double) -> Unit)? = null // Nuevo callback para cambio de precio
 ) {
     val product = selectedProduct.product
-    var quantity by remember { mutableStateOf(selectedProduct.quantity) }
-    var unitPrice by remember { mutableStateOf(product.sale_unit_price ?: 0.0) }
+    var quantity by remember(selectedProduct) { mutableStateOf(selectedProduct.quantity) }
+    var unitPrice by remember(selectedProduct) { mutableStateOf(product.sale_unit_price ?: 0.0)}
     var isEditingPrice by remember { mutableStateOf(false) }
     var priceText by remember { mutableStateOf(String.format("%.2f", unitPrice)) }
     val subtotal = quantity * unitPrice

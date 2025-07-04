@@ -43,6 +43,7 @@ import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Items
 import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.CaptureActivity
+import kotlinx.coroutines.launch
 
 @Composable
 fun CartPanel(
@@ -57,6 +58,8 @@ fun CartPanel(
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
 
     val items by ItemViewModel.items.observeAsState(emptyList())
+    var snackbarHostState = remember { SnackbarHostState() } // Estado para el Snackbar
+    val scope = rememberCoroutineScope() // CoroutineScope para el Snackbar
 
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
@@ -84,81 +87,162 @@ fun CartPanel(
                     Color.White,
                     shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
                 )
-                .padding(0.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize()
-            ) {
 
-                // Encabezado del panel con gradiente
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Color(0xFF003366),
-                            shape = RoundedCornerShape(topStart = 16.dp)
+            Scaffold(
+                snackbarHost = {
+                    // Snackbar personalizado con diseño moderno
+                    SnackbarHost(hostState = snackbarHostState) { data ->
+                        Snackbar(
+                            modifier = Modifier.padding(16.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            containerColor = Color(0xFF003366),
+                            contentColor = Color.White,
+                            content = {
+                                // Contenido principal alineado con el botón de acción
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    // Contenido del mensaje
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = "Éxito",
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            text = data.visuals.message,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+
+                                    // Botón de cierre perfectamente alineado
+                                    IconButton(
+                                        onClick = { data.dismiss() },
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .align(Alignment.CenterVertically) // Aseguramos alineación vertical
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Cerrar",
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
+                            }
                         )
-                        .padding(20.dp)
+                    }
+                },
+                containerColor = Color.Transparent
+            ) { padding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    // Encabezado del panel con gradiente
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Color(0xFF003366),
+                                shape = RoundedCornerShape(topStart = 16.dp)
+                            )
+                            .padding(20.dp)
                     ) {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.ShoppingCart,
-                                contentDescription = "Carrito",
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Productos",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
-                        IconButton(
-                            onClick = onClose,
-                            modifier = Modifier
-                                .background(
-                                    Color.White.copy(alpha = 0.2f),
-                                    CircleShape
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ShoppingCart,
+                                    contentDescription = "Carrito",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
                                 )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Cerrar",
-                                tint = Color.White
-                            )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Productos",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                            IconButton(
+                                onClick = onClose,
+                                modifier = Modifier
+                                    .background(
+                                        Color.White.copy(alpha = 0.2f),
+                                        CircleShape
+                                    )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Cerrar",
+                                    tint = Color.White
+                                )
+                            }
                         }
                     }
-                }
 
-                // Campo de búsqueda
-                SearchProduct(
-                    searchText = searchText,
-                    onSearchTextChange = { searchText = it },
-                    onScanBarcode = { barcode ->
-                        searchText = barcode
-                    }
-                )
-
-                // Lista de productos con scroll (MODIFICACIÓN PRINCIPAL)
-                Box(
-                    modifier = Modifier
-                        .weight(1f)  // Ocupa todo el espacio restante
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    ProductList(
-                        items = filteredItems,
-                        onProductSelected = onProductSelected // Pasamos el callback
+                    // Campo de búsqueda
+                    SearchProduct(
+                        searchText = searchText,
+                        onSearchTextChange = { searchText = it },
+                        onScanBarcode = { barcode ->
+                            searchText = barcode
+                        },
+                        items = items, // Pasar la lista completa de productos
+                        onProductSelected = { item -> // Nuevo callback para selección automática
+                            onProductSelected(item)
+                            scope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(
+                                    message = "${item.description?.take(30)?.let {
+                                        if (it.length == 30) "$it..." else it
+                                    } ?: "Producto"} agregado ✓",
+                                    duration = SnackbarDuration.Short,
+                                    withDismissAction = false
+                                )
+                            }
+                        }
                     )
+
+                    // Lista de productos con scroll (MODIFICACIÓN PRINCIPAL)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)  // Ocupa todo el espacio restante
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        ProductList(
+                            items = filteredItems,
+                            onProductSelected = { item ->
+                                onProductSelected(item)
+                                // Cancelar cualquier Snackbar actual antes de mostrar uno nuevo
+                                scope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(
+                                        message = "${item.description?.take(30)?.let {
+                                            if (it.length == 30) "$it..." else it
+                                        } ?: "Producto"} agregado ✓",
+                                        duration = SnackbarDuration.Short,
+                                        withDismissAction = false
+                                    )
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -169,7 +253,9 @@ fun CartPanel(
 fun SearchProduct(
     searchText: String,
     onSearchTextChange: (String) -> Unit,
-    onScanBarcode: (String) -> Unit
+    onScanBarcode: (String) -> Unit,
+    items: List<Items>, // Nueva lista de productos
+    onProductSelected: (Items) -> Unit // Nuevo callback para selección automática
 ) {
     val context = LocalContext.current
 
@@ -180,7 +266,20 @@ fun SearchProduct(
         if (result.resultCode == Activity.RESULT_OK) {
             val barcode = result.data?.getStringExtra(Intents.Scan.RESULT)
             barcode?.let {
-                onScanBarcode(it)
+                // Actualizar texto de búsqueda
+                onSearchTextChange(it)
+
+                // Buscar producto por código de barras
+                val product = items.find { item ->
+                    item.internal_id.equals(it, ignoreCase = true)
+                }
+
+                // Si se encuentra, seleccionar automáticamente
+                product?.let { foundProduct ->
+                    onProductSelected(foundProduct)
+                } ?: run {
+                    Toast.makeText(context, "Producto no encontrado", Toast.LENGTH_SHORT).show()
+                }
             }
         } else if (result.resultCode == Activity.RESULT_CANCELED) {
             Toast.makeText(context, "Escaneo cancelado", Toast.LENGTH_SHORT).show()

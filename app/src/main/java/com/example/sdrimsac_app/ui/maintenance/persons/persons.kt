@@ -232,7 +232,6 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(130.dp)
                         .clickable {
                             // CORRECCIÓN: Solo cambiar los estados aquí
                             selectedClientId = cliente.id.toString()

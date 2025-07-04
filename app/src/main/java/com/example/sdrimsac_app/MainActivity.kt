@@ -49,10 +49,8 @@ import com.example.sdrimsac_app.ui.cash.CajaScreen
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -79,15 +77,14 @@ import com.example.sdrimsac_app.ui.purchases.PurchasesScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.ViewModel.DocumentViewModel
+import com.example.sdrimsac_app.ui.cash.payment.PaymentScreen
 import com.example.sdrimsac_app.ui.configurations.company.CompanyScreen
 import com.example.sdrimsac_app.ui.configurations.customization.CustomizationScreen
 import com.example.sdrimsac_app.ui.configurations.downloadcpe.DownloadCpeScreen
 import com.example.sdrimsac_app.ui.configurations.numeration.NumerationScreen
+import com.example.sdrimsac_app.ui.configurations.print.PrintScreen
 import com.example.sdrimsac_app.ui.configurations.scheduled.ScheduledScreen
 import com.example.sdrimsac_app.ui.configurations.template.TemplateScreen
 import com.example.sdrimsac_app.ui.configurations.testing_tool.TestingToolScreen
@@ -166,11 +163,14 @@ class MainActivity : ComponentActivity() {
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                         NavHost(
                             navController = navController,
-                            startDestination = "mainScreen",
+                            startDestination = "splashScreen",
                             modifier = Modifier
                                 .padding(innerPadding)
                                 .background(MaterialTheme.colorScheme.background)
                         ) {
+                            composable("splashScreen") {
+                                SplashScreen(navController)
+                            }
                             composable("mainScreen") {
                                 MainScreen(navController = navController)
                             }
@@ -396,6 +396,12 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("typeTransactions") {
                                 TypeTransactionsScreen(navController = navController)
+                            }
+                            composable("payment") {
+                                PaymentScreen(navController = navController)
+                            }
+                            composable("print") {
+                                PrintScreen(navController = navController)
                             }
                         }
                     }
@@ -643,6 +649,37 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                 )
             }
         }
+    }
+}
+
+@Composable
+fun SplashScreen(navController: NavController) {
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        // Verificar si ya existe un dominio guardado
+        val savedDomain = getSavedFqdn(context)
+
+        delay(1000) // Pequeño delay para mostrar el splash
+
+        if (savedDomain != null) {
+            navController.navigate("loginScreen") {
+                popUpTo("splashScreen") { inclusive = true }
+            }
+        } else {
+            navController.navigate("mainScreen") {
+                popUpTo("splashScreen") { inclusive = true }
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator(color = Color.White)
     }
 }
 

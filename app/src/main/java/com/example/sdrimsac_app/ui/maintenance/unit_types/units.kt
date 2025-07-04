@@ -258,7 +258,7 @@ fun unitsScreen(navController: NavHostController, UnitViewModel: UnitViewModel =
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Lista de proveedores
+        // Lista de unidades de medida
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
@@ -273,7 +273,6 @@ fun unitsScreen(navController: NavHostController, UnitViewModel: UnitViewModel =
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(100.dp)
                         .scale(if (isPressed) 0.95f else 1f)
                         .alpha(if (isPressed) 0.8f else 1f)
                         .clickable(

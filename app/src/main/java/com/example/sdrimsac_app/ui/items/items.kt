@@ -95,21 +95,29 @@ fun ItemsScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ItemsOption(
-                    icon = Icons.Default.AllInbox,
-                    text = "Lista de Productos",
-                    onClick = { navController.navigate("listProduct")}
-                )
-                ItemsOption(
-                    icon = Icons.Default.AddBox,
-                    text = "Crear Producto",
-                    onClick = { navController.navigate("createProduct") }
-                )
-                ItemsOption(
-                    icon = Icons.Default.BusinessCenter,
-                    text = "Productos Compuestos",
-                    onClick = { navController.navigate("composite") }
-                )
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.AllInbox,
+                        text = "Lista de Productos",
+                        onClick = { navController.navigate("listProduct")}
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.AddBox,
+                        text = "Crear Producto",
+                        onClick = { navController.navigate("createProduct") }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.BusinessCenter,
+                        text = "Productos Compuestos",
+                        onClick = { navController.navigate("composite") }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -119,21 +127,29 @@ fun ItemsScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ItemsOption(
-                    icon = Icons.Default.CloseFullscreen,
-                    text = "Ingreso y Salida",
-                    onClick = { navController.navigate("incomeExit") }
-                )
-                ItemsOption(
-                    icon = Icons.Default.CompareArrows,
-                    text = "Transformación",
-                    onClick = { navController.navigate("transformation") }
-                )
-                ItemsOption(
-                    icon = Icons.Default.LocalShipping,
-                    text = "Guía de Remisión",
-                    onClick = { navController.navigate("dispatches") }
-                )
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.CloseFullscreen,
+                        text = "Ingreso y Salida",
+                        onClick = { navController.navigate("incomeExit") }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.CompareArrows,
+                        text = "Transformación",
+                        onClick = { navController.navigate("transformation") }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.LocalShipping,
+                        text = "Guía de Remisión",
+                        onClick = { navController.navigate("dispatches") }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -143,21 +159,29 @@ fun ItemsScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ItemsOption(
-                    icon = Icons.Default.DirectionsBus,
-                    text = "Traslados",
-                    onClick = { navController.navigate("transfers") }
-                )
-                ItemsOption(
-                    icon = Icons.Default.Beenhere,
-                    text = "Garantías",
-                    onClick = { navController.navigate("warranty") }
-                )
-                ItemsOption(
-                    icon = Icons.Default.BarChart,
-                    text = "Series",
-                    onClick = { navController.navigate("series") }
-                )
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.DirectionsBus,
+                        text = "Traslados",
+                        onClick = { navController.navigate("transfers") }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.Beenhere,
+                        text = "Garantías",
+                        onClick = { navController.navigate("warranty") }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.BarChart,
+                        text = "Series",
+                        onClick = { navController.navigate("series") }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -167,21 +191,29 @@ fun ItemsScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ItemsOption(
-                    icon = Icons.Default.Receipt,
-                    text = "Lotes",
-                    onClick = { navController.navigate("lots") }
-                )
-                ItemsOption(
-                    icon = Icons.Default.Palette,
-                    text = "Color & Talla",
-                    onClick = { navController.navigate("colorSize") }
-                )
-                ItemsOption(
-                    icon = Icons.Default.BrightnessAuto,
-                    text = "Promoción por Puntos",
-                    onClick = { navController.navigate("promotionPoints") }
-                )
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.Receipt,
+                        text = "Lotes",
+                        onClick = { navController.navigate("lots") }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.Palette,
+                        text = "Color & Talla",
+                        onClick = { navController.navigate("colorSize") }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.BrightnessAuto,
+                        text = "Promoción por Puntos",
+                        onClick = { navController.navigate("promotionPoints") }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -191,16 +223,22 @@ fun ItemsScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ItemsOption(
-                    icon = Icons.Default.MenuBook,
-                    text = "Crear Catálogo",
-                    onClick = { navController.navigate("catalog") }
-                )
-                ItemsOption(
-                    icon = Icons.Default.LocalOffer,
-                    text = "Etiquetas",
-                    onClick = { navController.navigate("tag") }
-                )
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.MenuBook,
+                        text = "Crear Catálogo",
+                        onClick = { navController.navigate("catalog") }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ItemsOption(
+                        icon = Icons.Default.LocalOffer,
+                        text = "Etiquetas",
+                        onClick = { navController.navigate("tag") }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
             }
         }
     }

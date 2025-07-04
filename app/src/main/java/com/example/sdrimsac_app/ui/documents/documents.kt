@@ -187,6 +187,7 @@ fun DocumentsScreen(navController: NavHostController) {
                         onClick = { navController.navigate("voided") }
                     )
                 }
+                Spacer(modifier = Modifier.weight(0.05f))
             }
         }
     }

@@ -271,7 +271,6 @@ fun SuplierScreen(navController: NavHostController, supliersViewModel: SupliersV
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(130.dp)
                             .clickable {
                                 selectedSuplierId = cliente.id.toString()
                                 showEditModal = true

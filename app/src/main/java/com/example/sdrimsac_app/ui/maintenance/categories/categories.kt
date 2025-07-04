@@ -306,7 +306,6 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(90.dp)
                             .clickable { /* Acción */ },
                         shape = RoundedCornerShape(16.dp),
                         color = Color.White,

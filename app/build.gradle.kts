@@ -58,6 +58,18 @@ dependencies {
     // Para manejar JSON
     implementation ("com.google.code.gson:gson:2.10.1")
 
+    // Para renderizar PDF
+    implementation ("com.tom-roush:pdfbox-android:2.0.27.0")
+
+    // Para procesamiento de imágenes
+    implementation ("com.github.bumptech.glide:glide:4.16.0")
+
+    // DataStore
+    implementation ("androidx.datastore:datastore-preferences:1.0.0")
+    implementation ("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
+
+    implementation("com.github.DantSu:ESCPOS-ThermalPrinter-Android:3.3.0")
+
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

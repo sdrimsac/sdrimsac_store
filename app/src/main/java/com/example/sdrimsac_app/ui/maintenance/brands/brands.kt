@@ -226,7 +226,7 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Lista de proveedores
+        // Lista de marcas
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
@@ -240,7 +240,6 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(90.dp)
                         .scale(if (isPressed) 0.95f else 1f)
                         .alpha(if (isPressed) 0.8f else 1f)
                         .clickable(

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Person2
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.StackedBarChart
@@ -235,6 +236,14 @@ fun ConfigurationScreen(navController: NavHostController) {
                         icon = Icons.Default.StackedBarChart,
                         text = "Herramientas de Prueba",
                         onClick = { /* Acción aquí */ }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(0.05f))
+                Box(modifier = Modifier.weight(0.3f)) {
+                    ConfigurationOption(
+                        icon = Icons.Default.Print,
+                        text = "Impresora",
+                        onClick = { navController.navigate("print") }
                     )
                 }
             }

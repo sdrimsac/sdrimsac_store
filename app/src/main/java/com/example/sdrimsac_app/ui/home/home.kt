@@ -1,6 +1,8 @@
 package com.example.sdrimsac_app.ui.home
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,9 +34,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -42,11 +47,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import kotlinx.coroutines.delay
 import com.example.sdrimsac_app.ui.components.AppFooter // Importa el nuevo componente
-
-
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import java.net.URLEncoder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,6 +174,7 @@ fun HeaderSection(username: String) {
 fun MenuGrid(menuItems: List<MenuItem>, navController: NavController, modifier: Modifier = Modifier) {
     val selectedItemTitleState = remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope() // Añade este scope
+    val context = LocalContext.current
 
     // Reacciona a cambios en la selección
     LaunchedEffect(selectedItemTitleState.value) {
@@ -179,6 +194,24 @@ fun MenuGrid(menuItems: List<MenuItem>, navController: NavController, modifier: 
                 "Inventario" -> navController.navigate("items")
                 "Mantenimiento" -> navController.navigate("maintences")
                 "Configuración" -> navController.navigate("configurations")
+                "Soporte" -> {
+                    // Mensaje codificado para URL
+                    val message = URLEncoder.encode("Necesito soporte y ayuda", "UTF-8")
+                    val url = "https://wa.me/51995764963?text=$message"
+
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        data = Uri.parse(url)
+                        `package` = "com.whatsapp" // Intenta abrir directamente la app
+                    }
+
+                    // Verificar si WhatsApp está instalado
+                    if (intent.resolveActivity(context.packageManager) != null) {
+                        context.startActivity(intent)
+                    } else {
+                        // Abrir en navegador si WhatsApp no está instalado
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }
+                }
                 "Cerrar Sesión" -> navController.navigate("loginScreen") { popUpTo(0) }
             }
             // Resetear después de navegar
@@ -206,7 +239,6 @@ fun MenuGrid(menuItems: List<MenuItem>, navController: NavController, modifier: 
 
 @Composable
 fun MenuItemCard(item: MenuItem, isSelected: Boolean = false, onClick: () -> Unit) {
-    //val tintColor = if (item.isLogout) Color.Red else MaterialTheme.colorScheme.primary
     val backgroundColor by animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.White
     )
@@ -226,7 +258,6 @@ fun MenuItemCard(item: MenuItem, isSelected: Boolean = false, onClick: () -> Uni
             .fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Contenedor blanco redondeado para el icono
         Box(
             modifier = Modifier
                 .size(72.dp)
@@ -235,7 +266,6 @@ fun MenuItemCard(item: MenuItem, isSelected: Boolean = false, onClick: () -> Uni
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            // Renderizar el icono según su tipo
             when {
                 item.iconType != null && item.iconType is IconType.DrawableResource -> {
                     Icon(
@@ -250,20 +280,75 @@ fun MenuItemCard(item: MenuItem, isSelected: Boolean = false, onClick: () -> Uni
                         imageVector = item.iconVector,
                         contentDescription = item.title,
                         tint = iconColor,
-                        modifier = Modifier.size(32.dp)
-                    )
+                        modifier = Modifier.size(32.dp))
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
+        // Texto con desplazamiento automático y centrado
+        AutoScrollingTextSimple(
             text = item.title,
-            fontSize = 14.sp,
             color = if (item.isLogout) Color.Red else MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Medium
+            fontSize = 14.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(25.dp) // Altura fija para evitar saltos
+        )
+    }
+}
+
+@Composable
+fun AutoScrollingTextSimple(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 11.sp
+) {
+    val scrollState = rememberScrollState()
+    var textWidth by remember { mutableStateOf(0) }
+    var containerWidth by remember { mutableStateOf(0) }
+    val needScroll = remember { derivedStateOf { textWidth > containerWidth } }
+
+    LaunchedEffect(text, needScroll.value) {
+        if (needScroll.value) {
+            while (true) {
+                // Scroll hacia la derecha
+                scrollState.animateScrollTo(
+                    scrollState.maxValue,
+                    animationSpec = tween(durationMillis = 4000, easing = LinearEasing)
+                )
+                delay(500) // Pausa al final
+
+                // Volver al inicio
+                scrollState.animateScrollTo(
+                    0,
+                    animationSpec = tween(durationMillis = 500, easing = LinearEasing)
+                )
+                delay(500) // Pausa al inicio
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .clipToBounds()
+            .onSizeChanged { containerWidth = it.width }
+    ) {
+        Text(
+            text = text,
+            color = color,
+            fontSize = fontSize,
+            maxLines = 1,
+            overflow = TextOverflow.Visible,
+            onTextLayout = { textLayoutResult ->
+                textWidth = textLayoutResult.size.width
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .horizontalScroll(scrollState, enabled = needScroll.value)
         )
     }
 }
