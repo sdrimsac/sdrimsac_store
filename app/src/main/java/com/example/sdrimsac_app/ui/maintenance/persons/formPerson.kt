@@ -53,7 +53,9 @@ fun FormPerson(
     onCancelar: () -> Unit,
     token: String,
     formKey: Int,
-    onRecargar: () -> Unit
+    onRecargar: () -> Unit,
+    onClientCreated: (Persons) -> Unit = {}, // Nuevo parámetro
+    tipoComprobante: String? = null, // Nuevo parámetro
 ) {
     key(formKey) {
         // Estados iniciales vacíos
@@ -70,11 +72,20 @@ fun FormPerson(
         var number by remember { mutableStateOf(initialNumber) }
         var name by remember { mutableStateOf(initialName) }
         var address by remember { mutableStateOf(initialAddress) }
-        var identityDocumentTypeId by remember { mutableStateOf(initialIdentityDocumentTypeId) }
+
+        // Determinar si estamos en modo factura (solo RUC)
+        val esFactura = tipoComprobante == "01"
+        // Estado para el tipo de documento - inicializar como RUC si es factura
+        var identityDocumentTypeId by remember {
+            mutableStateOf(if (esFactura) "6" else initialIdentityDocumentTypeId)
+        }
         var countryId by remember { mutableStateOf(initialCountryId) }
         var departamentId by remember { mutableStateOf(initialDepartamentId) }
         var provinceId by remember { mutableStateOf(initialProvinceId) }
         var districtId by remember { mutableStateOf(initialDistrictId) }
+
+        // Deshabilitar el dropdown si es factura
+        val dropdownHabilitado = !esFactura
 
         // Estado para el AlertDialog
         var showAlertDialog by remember { mutableStateOf(false) }
@@ -95,6 +106,11 @@ fun FormPerson(
             districtId = initialDistrictId
             personViewModel.clearFormData()
             onCancelar()
+        }
+
+        // Función para buscar el cliente recién creado
+        fun findNewClient(clientes: List<Persons>, number: String): Persons? {
+            return clientes.find { it.number == number }
         }
 
         Dialog(
@@ -246,7 +262,8 @@ fun FormPerson(
                                 getItemLabel = { it.description },
                                 getItemId = { it.id },
                                 onItemSelected = { identityDocumentTypeId = it },
-                                icon = Icons.Default.Description
+                                icon = Icons.Default.Description,
+                                enabled = dropdownHabilitado // Deshabilitar si es factura
                             )
 
                             // Reemplaza el StyledTextField del número de documento con:
@@ -372,8 +389,18 @@ fun FormPerson(
                                         if (success == true) {
                                             successDialog = true // Mostrar alerta de éxito
                                             onRecargar()
+                                            // Buscar el cliente recién creado
+                                            val newClient = Persons(
+                                                id = 0, // Esto debería ser actualizado por el servidor
+                                                number = number,
+                                                name = name,
+                                                telephone = "", // Ajustar según tus datos
+                                                address = address
+                                            )
+                                            onClientCreated(newClient)
                                             Log.d("FormPerson", "Persona guardada exitosamente")
                                             // NO llamar onCancelarWithReset() aquí
+
                                         } else {
                                             Log.e("FormPerson", "Error al guardar la persona")
                                             onCancelarWithReset() // Solo cerrar si hay error

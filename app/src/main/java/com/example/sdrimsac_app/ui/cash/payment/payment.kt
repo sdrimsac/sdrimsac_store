@@ -1,5 +1,6 @@
 package com.example.sdrimsac_app.ui.cash.payment
 
+import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -54,28 +55,131 @@ import com.example.sdrimsac_app.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material3.*
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Brush.Companion.verticalGradient
-
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.PersonViewModel
+import com.example.sdrimsac_app.getSavedFqdn
+import com.example.sdrimsac_app.models.Persons
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Divider
+import androidx.compose.ui.zIndex
+import com.example.sdrimsac_app.ViewModel.CashViewModel
+import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.models.PaymentMethodTypes
+import com.example.sdrimsac_app.ui.maintenance.persons.FormPerson
 
 @Composable
 fun PaymentScreen(navController: NavController) {
-    var cliente by remember { mutableStateOf("") } // <-- Nuevo estado
+    val cajaViewModel: CashViewModel = viewModel()
+    val total = cajaViewModel.total
+
+    val personViewModel: PersonViewModel = viewModel()
+    val context = LocalContext.current
+    val clientes by personViewModel.clientes.observeAsState(emptyList())
+    // Estados para el selector de clientes
+    var clienteSeleccionado by remember { mutableStateOf<Persons?>(null) }
+    var expanded by remember { mutableStateOf(false) }
+    var searchText by remember { mutableStateOf("") }
+
     var whatsapp by remember { mutableStateOf("")}
     var observaciones by remember { mutableStateOf("") }
     var vendedor by remember { mutableStateOf("") }
+
     // Fecha actual automática
     val currentDate = remember {
         val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         formatter.format(Date())
     }
 
+    var showAddClientModal by remember { mutableStateOf(false) }
+    var formKey by remember { mutableStateOf(0) }
+
+    // ViewModel para tablas de datos (países, departamentos, etc.)
+    val personTablesViewModel: PersonTablesViewModel = viewModel()
+    val tables by personTablesViewModel.personTables.observeAsState()
+
+    // Cargar tablas al entrar
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            personViewModel.RecordsClients(token, fqdn)
+            personTablesViewModel.RecordsTables(token, fqdn) // Cargar tablas
+        }
+    }
+
+    // Función para recargar clientes
+    fun recargarClientes() {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            personViewModel.RecordsClients(token, fqdn)
+        }
+    }
+
     // Estado para controlar qué botón está seleccionado
-    var selectedOption by remember { mutableStateOf("Nota") }
+    var selectedOption by remember { mutableStateOf("80") }
+
+    // Cargar clientes al entrar
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            personViewModel.RecordsClients(token, fqdn)
+        }
+    }
+
+    // Filtrar clientes basado en la búsqueda
+    val filteredClientes = clientes.filter {
+        it.name?.contains(searchText, ignoreCase = true) == true ||
+                it.number?.contains(searchText, ignoreCase = true) == true
+    }
+
+    // Efecto para manejar la selección de cliente según el tipo de comprobante
+    LaunchedEffect(selectedOption, clientes) {
+        if (clientes.isNotEmpty()) {
+            when (selectedOption) {
+                "03", "80" -> { // Boleta o Venta
+                    // Buscar cliente "VARIOS" (asumiendo que tiene id=1)
+                    val clienteVarios = clientes.find { it.id == 1 }
+                    if (clienteVarios != null) {
+                        clienteSeleccionado = clienteVarios
+                        whatsapp = clienteVarios.telephone ?: ""
+                    }
+                }
+                "01" -> { // Factura
+                    clienteSeleccionado = null
+                    whatsapp = ""
+                }
+            }
+        }
+    }
+
+    // En PaymentScreen.kt
+    LaunchedEffect(Unit) {
+        println("Total en PaymentScreen: $total")
+        println("Productos en PaymentScreen: ${cajaViewModel.localOrden.size}")
+    }
 
     Column(
         modifier = Modifier
@@ -142,8 +246,8 @@ fun PaymentScreen(navController: NavController) {
                 SelectableButton(
                     text = "Factura",
                     icon = Icons.Default.Receipt,
-                    isSelected = selectedOption == "Factura",
-                    onClick = { selectedOption = "Factura" },
+                    isSelected = selectedOption == "01",
+                    onClick = { selectedOption = "01" },
                     selectedColor = Color(0xFF4CAF50), // Verde
                     modifier = Modifier.weight(1f)
                 )
@@ -152,18 +256,18 @@ fun PaymentScreen(navController: NavController) {
                 SelectableButton(
                     text = "Boleta",
                     icon = Icons.Default.Description,
-                    isSelected = selectedOption == "Boleta",
-                    onClick = { selectedOption = "Boleta" },
+                    isSelected = selectedOption == "03",
+                    onClick = { selectedOption = "03" },
                     selectedColor = Color(0xFFFFC107), // Amarillo
                     modifier = Modifier.weight(1f)
                 )
 
                 // Botón Venta (Azul)
                 SelectableButton(
-                    text = "Venta",
+                    text = "Nota V",
                     icon = Icons.Default.ShoppingCart,
-                    isSelected = selectedOption == "Nota",
-                    onClick = { selectedOption = "Nota" },
+                    isSelected = selectedOption == "80",
+                    onClick = { selectedOption = "80" },
                     selectedColor = Color(0xFF2196F3), // Azul
                     modifier = Modifier.weight(1f)
                 )
@@ -181,8 +285,9 @@ fun PaymentScreen(navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    SerieSelector()
+                    SerieField()
                 }
+
 
                 Spacer(modifier = Modifier.width(14.dp))
 
@@ -256,49 +361,23 @@ fun PaymentScreen(navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Campo Cliente
-                TextField(
-                    value = cliente,
-                    onValueChange = { cliente = it },
-                    label = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = "Cliente",
-                                tint = if (cliente.isNotEmpty()) Color(0xFF003366) else Color(
-                                    0xFF999999
-                                ),
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                "Cliente",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                // Selector de cliente mejorado
+                Box(modifier = Modifier.weight(1f)) {
+                    ClienteSelector(
+                        clientes = filteredClientes,
+                        clienteSeleccionado = clienteSeleccionado,
+                        expanded = expanded,
+                        searchText = searchText,
+                        onSearchChange = { searchText = it },
+                        onExpandedChange = { expanded = it },
+                        onClienteSelected = { cliente ->
+                            clienteSeleccionado = cliente
+                            expanded = false
+                            // Actualizar campo de WhatsApp si está disponible
+                            whatsapp = cliente.telephone ?: ""
                         }
-                    },
-                    placeholder = {
-                        Text(
-                            "Ingrese el cliente",
-                            color = Color(0xFF999999),
-                            fontSize = 14.sp
-                        )
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        cursorColor = Color(0xFF003366)
-                    ),
-                    shape = RoundedCornerShape(16.dp),
-                    singleLine = true
-                )
+                    )
+                }
 
                 // Botón de añadir cliente
                 Box(
@@ -308,7 +387,8 @@ fun PaymentScreen(navController: NavController) {
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF003366))
                         .clickable {
-                            // Acción para añadir nuevo cliente
+                            formKey++ // Incrementar key para forzar recarga
+                            showAddClientModal = true
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -483,7 +563,7 @@ fun PaymentScreen(navController: NavController) {
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Total Venta",
+                                text = "Total venta",
                                 color = Color.White,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
@@ -494,7 +574,7 @@ fun PaymentScreen(navController: NavController) {
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "S/ 1,250.00",
+                            text = "S/ ${"%.2f".format(total)}", // Usa el total del ViewModel
                             color = Color.White,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
@@ -575,27 +655,42 @@ fun PaymentScreen(navController: NavController) {
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
 
-                // Dropdown para medios de pago
+                // Lista de métodos de pago usando PaymentMethodTypes
                 val metodosPago = listOf(
-                    MetodoPago(
-                        "Efectivo",
-                        ImageVector.vectorResource(id = R.drawable.efectivo),
-                        Color(0xFF4CAF50)
+                    PaymentMethodTypes(
+                        active = true,
+                        charge = "0",
+                        description = "Efectivo",
+                        has_card = false,
+                        id = "01",
+                        number_days = 0
                     ),
-                    MetodoPago(
-                        "Yape",
-                        ImageVector.vectorResource(id = R.drawable.yape),
-                        Color(0xFF7B1FA2)
+                    PaymentMethodTypes(
+                        active = true,
+                        charge = "0",
+                        description = "Yape",
+                        has_card = false,
+                        id = "11",
+                        number_days = 0
                     ),
-                    MetodoPago(
-                        "Plin",
-                        ImageVector.vectorResource(id = R.drawable.plin),
-                        Color(0xFF00D3D3)
+                    PaymentMethodTypes(
+                        active = true,
+                        charge = "0",
+                        description = "Plin",
+                        has_card = false,
+                        id = "12",
+                        number_days = 0
                     ),
                 )
 
-                var metodoPagoSeleccionado by remember { mutableStateOf<MetodoPago?>(null) }
-                var expanded by remember { mutableStateOf(false) }
+                // Cargar los iconos directamente como valores composables
+                val iconoEfectivo = ImageVector.vectorResource(id = R.drawable.efectivo)
+                val iconoYape = ImageVector.vectorResource(id = R.drawable.yape)
+                val iconoPlin = ImageVector.vectorResource(id = R.drawable.plin)
+
+                // Estado para el método de pago seleccionado
+                var metodoPagoSeleccionado by remember { mutableStateOf<PaymentMethodTypes?>(null) }
+                var expandedMediosPago by remember { mutableStateOf(false) }
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -608,7 +703,7 @@ fun PaymentScreen(navController: NavController) {
                     ),
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (expanded) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.2f)
+                        color = if (expandedMediosPago) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.2f)
                     )
                 ) {
                     Column {
@@ -616,7 +711,7 @@ fun PaymentScreen(navController: NavController) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { expanded = !expanded }
+                                .clickable { expandedMediosPago = !expandedMediosPago }
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -625,24 +720,25 @@ fun PaymentScreen(navController: NavController) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                // Icono del método seleccionado o icono por defecto
+                                // Obtener icono y color según el método seleccionado
+                                val (icono, color) = when (metodoPagoSeleccionado?.description) {
+                                    "Efectivo" -> Pair(iconoEfectivo, Color(0xFF4CAF50))
+                                    "Yape" -> Pair(iconoYape, Color(0xFF7B1FA2))
+                                    "Plin" -> Pair(iconoPlin, Color(0xFF00D3D3))
+                                    else -> Pair(Icons.Default.Payment, Color(0xFF003366).copy(alpha = 0.6f))
+                                }
+
                                 Icon(
-                                    imageVector = metodoPagoSeleccionado?.icono
-                                        ?: Icons.Default.Payment,
+                                    imageVector = icono,
                                     contentDescription = null,
-                                    tint = metodoPagoSeleccionado?.color ?: Color(0xFF003366).copy(
-                                        alpha = 0.6f
-                                    ),
+                                    tint = color,
                                     modifier = Modifier.size(24.dp)
                                 )
 
                                 Column {
                                     Text(
-                                        text = metodoPagoSeleccionado?.nombre
-                                            ?: "Seleccionar método de pago",
-                                        color = if (metodoPagoSeleccionado != null) Color(0xFF003366) else Color(
-                                            0xFF003366
-                                        ).copy(alpha = 0.6f),
+                                        text = metodoPagoSeleccionado?.description ?: "Seleccionar método de pago",
+                                        color = if (metodoPagoSeleccionado != null) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.6f),
                                         fontSize = 16.sp,
                                         fontWeight = if (metodoPagoSeleccionado != null) FontWeight.Medium else FontWeight.Normal
                                     )
@@ -659,7 +755,7 @@ fun PaymentScreen(navController: NavController) {
 
                             // Icono de flecha
                             Icon(
-                                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                imageVector = if (expandedMediosPago) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                                 contentDescription = null,
                                 tint = Color(0xFF003366).copy(alpha = 0.6f),
                                 modifier = Modifier.size(24.dp)
@@ -668,13 +764,11 @@ fun PaymentScreen(navController: NavController) {
 
                         // Lista desplegable
                         AnimatedVisibility(
-                            visible = expanded,
-                            enter = expandVertically(
-                                animationSpec = tween(300, easing = EaseOutCubic)
-                            ) + fadeIn(animationSpec = tween(300)),
-                            exit = shrinkVertically(
-                                animationSpec = tween(300, easing = EaseInCubic)
-                            ) + fadeOut(animationSpec = tween(300))
+                            visible = expandedMediosPago,
+                            enter = expandVertically(animationSpec = tween(300, easing = EaseOutCubic)) +
+                                    fadeIn(animationSpec = tween(300)),
+                            exit = shrinkVertically(animationSpec = tween(300, easing = EaseInCubic)) +
+                                    fadeOut(animationSpec = tween(300))
                         ) {
                             Column {
                                 Divider(
@@ -683,44 +777,51 @@ fun PaymentScreen(navController: NavController) {
                                 )
 
                                 metodosPago.forEach { metodo ->
+                                    // Obtener icono y color según el método
+                                    val (icono, color) = when (metodo.description) {
+                                        "Efectivo" -> Pair(iconoEfectivo, Color(0xFF4CAF50))
+                                        "Yape" -> Pair(iconoYape, Color(0xFF7B1FA2))
+                                        "Plin" -> Pair(iconoPlin, Color(0xFF00D3D3))
+                                        else -> Pair(Icons.Default.Payment, Color(0xFF003366))
+                                    }
+
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable {
                                                 metodoPagoSeleccionado = metodo
-                                                expanded = false
+                                                expandedMediosPago = false
                                             }
                                             .padding(16.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         Icon(
-                                            imageVector = metodo.icono,
+                                            imageVector = icono,
                                             contentDescription = null,
-                                            tint = metodo.color,
+                                            tint = color,
                                             modifier = Modifier.size(20.dp)
                                         )
 
                                         Text(
-                                            text = metodo.nombre,
+                                            text = metodo.description,
                                             color = Color(0xFF003366),
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.Normal,
                                             modifier = Modifier.weight(1f)
                                         )
 
-                                        // Indicador de selección
-                                        if (metodoPagoSeleccionado == metodo) {
+                                        // Comparar por ID
+                                        if (metodoPagoSeleccionado?.id == metodo.id) {
                                             Icon(
                                                 imageVector = Icons.Default.Check,
                                                 contentDescription = null,
-                                                tint = metodo.color,
+                                                tint = color,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
                                     }
 
-                                    // Divider entre opciones (excepto la última)
                                     if (metodo != metodosPago.last()) {
                                         Divider(
                                             color = Color(0xFF003366).copy(alpha = 0.05f),
@@ -950,6 +1051,8 @@ fun PaymentScreen(navController: NavController) {
                     ConfirmationDialog(onDismiss = { showDialog = false }) {
                         // Lógica para procesar el pago e imprimir
                         // Aquí puedes agregar la lógica para imprimir
+                        cajaViewModel.clearAll() // Limpiar después de pagar
+                        navController.popBackStack()
                         showDialog = false
                     }
                 }
@@ -958,121 +1061,97 @@ fun PaymentScreen(navController: NavController) {
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
+
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    val token = remember { prefs.getString("token", "") ?: "" } // Declarar token aquí
+    // Modal para crear nuevo cliente - NUEVO
+    if (showAddClientModal && tables != null) {
+        FormPerson(
+            countries = tables!!.countries,
+            departments = tables!!.departments,
+            provinces = tables!!.provinces,
+            districts = tables!!.districts,
+            identityDocumentTypes = tables!!.identity_document_types,
+            token = token ?: "",
+            SavePerson = { newPerson ->
+                // Esta función se llama cuando se guarda exitosamente
+                showAddClientModal = false
+
+                // Buscar el cliente recién creado en la lista
+                val newClient = clientes.find { it.number == newPerson.number }
+                if (newClient != null) {
+                    clienteSeleccionado = newClient
+                    whatsapp = newClient.telephone ?: ""
+                }
+            },
+            onCancelar = { showAddClientModal = false },
+            formKey = formKey,
+            onRecargar = {
+                recargarClientes() // Recargar la lista de clientes
+            },
+            onClientCreated = { newClient ->
+                // Buscar el cliente real en la lista recargada
+                val realClient = clientes.find { it.number == newClient.number }
+                if (realClient != null) {
+                    clienteSeleccionado = realClient
+                    whatsapp = realClient.telephone ?: ""
+                } else {
+                    // Usar el temporal si no se encuentra (poco probable)
+                    clienteSeleccionado = newClient
+                }
+            },
+            tipoComprobante = selectedOption // Pasar el tipo de comprobante
+        )
+    }
 }
 
 @Composable
-fun SerieSelector() {
-    var expanded by remember { mutableStateOf(false) }
+fun SerieField() {
     var serie by remember { mutableStateOf("") }
-    val serieOptions = listOf("F001", "B001", "F002", "T001")
 
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true },
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(
-                width = 1.dp,
-                color = if (expanded) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.2f)
-            )
-        ) {
+    TextField(
+        value = serie,
+        onValueChange = { serie = it },
+        label = {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Numbers,
-                        contentDescription = "Serie",
-                        tint = if (serie.isNotEmpty()) Color(0xFF003366) else Color(0xFF999999),
-                        modifier = Modifier.size(24.dp)
-                    )
-
-                    Column {
-                        Text(
-                            text = if (serie.isNotEmpty()) serie else "Serie",
-                            color = if (serie.isNotEmpty()) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.6f),
-                            fontSize = 16.sp,
-                            fontWeight = if (serie.isNotEmpty()) FontWeight.Medium else FontWeight.Normal
-                        )
-
-//                        if (serie.isEmpty()) {
-//                            Text(
-//                                text = "Toca para elegir",
-//                                color = Color(0xFF003366).copy(alpha = 0.4f),
-//                                fontSize = 12.sp
-//                            )
-//                        }
-                    }
-                }
-
                 Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = "Expandir",
-                    tint = Color(0xFF003366).copy(alpha = 0.6f),
-                    modifier = Modifier.size(24.dp)
+                    imageVector = Icons.Default.Numbers,
+                    contentDescription = "Serie",
+                    tint = if (serie.isNotEmpty()) Color(0xFF003366) else Color(0xFF999999),
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    "Serie",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
                 )
             }
-        }
-
-        // DropdownMenu flotante
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier
-                .background(Color.White, RoundedCornerShape(8.dp))
-                .border(1.dp, Color(0xFFE0E0E0), RoundedCornerShape(8.dp))
-        ) {
-            serieOptions.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Tag,
-                                contentDescription = null,
-                                tint = Color(0xFF003366),
-                                modifier = Modifier.size(20.dp)
-                            )
-
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Text(
-                                text = option,
-                                color = Color(0xFF003366),
-                                fontSize = 15.sp
-                            )
-
-                            if (serie == option) {
-                                Spacer(modifier = Modifier.weight(1f))
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Seleccionado",
-                                    tint = Color(0xFF003366),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    },
-                    onClick = {
-                        serie = option
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
+        },
+        placeholder = {
+            Text(
+                "Ej: F001, B001",
+                color = Color(0xFF999999),
+                fontSize = 14.sp
+            )
+        },
+        modifier = Modifier.fillMaxWidth(),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            cursorColor = Color(0xFF003366)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        singleLine = true
+    )
 }
+
 
 
 @Composable
@@ -1330,9 +1409,6 @@ fun ConfirmationDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     )
 }
 
-// Data class para métodos de pago
-data class MetodoPago(val nombre: String, val icono: ImageVector, val color: Color)
-
 @Composable
 fun SelectableButton(
     text: String,
@@ -1378,6 +1454,224 @@ fun SelectableButton(
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun ClienteSelector(
+    clientes: List<Persons>,
+    clienteSeleccionado: Persons?,
+    expanded: Boolean,
+    searchText: String,
+    onSearchChange: (String) -> Unit,
+    onExpandedChange: (Boolean) -> Unit,
+    onClienteSelected: (Persons) -> Unit
+) {
+    var dropdownWidth by remember { mutableStateOf(0) }
+    val density = LocalDensity.current
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+                dropdownWidth = coordinates.size.width
+            }
+    ) {
+        // Campo principal (solo muestra selección)
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onExpandedChange(true) },
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (expanded) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.2f)
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = "Cliente",
+                        tint = if (clienteSeleccionado != null) Color(0xFF003366) else Color(0xFF999999),
+                        modifier = Modifier.size(24.dp)
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (clienteSeleccionado != null) {
+                            Text(
+                                text = clienteSeleccionado.name,
+                                color = Color(0xFF003366),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = clienteSeleccionado.number,
+                                color = Color(0xFF666666),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Text(
+                                text = "Seleccionar cliente",
+                                color = Color(0xFF003366).copy(alpha = 0.6f),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = "Expandir",
+                    tint = Color(0xFF003366).copy(alpha = 0.6f),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+
+        // Dropdown flotante con búsqueda interna
+        if (expanded) {
+            Popup(
+                alignment = Alignment.TopCenter,
+                offset = IntOffset(0, 60),
+                onDismissRequest = { onExpandedChange(false) },
+                properties = PopupProperties(
+                    focusable = true,
+                    dismissOnBackPress = true,
+                    dismissOnClickOutside = true
+                )
+            ) {
+                Card(
+                    modifier = Modifier
+                        .width(with(density) { dropdownWidth.toDp() })
+                        .heightIn(max = 300.dp)
+                        .padding(8.dp)
+                        .zIndex(1f),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(8.dp)
+                    ) {
+                        // Campo de búsqueda dentro del dropdown
+                        TextField(
+                            value = searchText,
+                            onValueChange = onSearchChange,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = "Buscar",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            },
+                            placeholder = { Text("Buscar cliente...") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(8.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color(0xFFF5F5F5),
+                                unfocusedContainerColor = Color(0xFFF5F5F5),
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            singleLine = true
+                        )
+
+                        // Lista de clientes limitada a 5
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 250.dp)
+                        ) {
+                            // Limitar a máximo 5 clientes
+                            itemsIndexed(clientes.take(5)) { _, cliente ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onClienteSelected(cliente)
+                                            onExpandedChange(false)
+                                        }
+                                        .padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Avatar/Iniciales
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .background(Color(0xFF073f68), CircleShape)
+                                            .clip(CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = cliente.name.firstOrNull()?.toString()?.uppercase() ?: "?",
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 16.sp
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = cliente.name,
+                                            color = Color(0xFF333333),
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = cliente.number,
+                                            color = Color(0xFF666666),
+                                            fontSize = 14.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+
+                                    // Indicador de selección actual
+                                    if (cliente.id == clienteSeleccionado?.id) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = "Seleccionado",
+                                            tint = Color(0xFF003366),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

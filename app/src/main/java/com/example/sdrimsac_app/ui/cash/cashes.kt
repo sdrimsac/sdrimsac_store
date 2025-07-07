@@ -35,16 +35,33 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.RemoveShoppingCart
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
+import com.example.sdrimsac_app.ViewModel.CashViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun CajaScreen(navController: NavHostController) {
     var isPanelVisible by remember { mutableStateOf(false) }
     var isCategoryVisible by remember { mutableStateOf(false) } // Mover el estado aquí
-    val localOrden = remember { mutableStateListOf<LocalOrden>() }
-    val total by remember {
-        derivedStateOf {
-            localOrden.sumOf { it.subtotal }
-        }
+    val cajaViewModel: CashViewModel = viewModel()
+    val localOrden = cajaViewModel.localOrden
+    val total = cajaViewModel.total
+
+    var showEmptyListDialog by remember { mutableStateOf(false) } // Nuevo estado para el diálogo
+    var showClearConfirmationDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    // Añade este efecto para actualizar el total cuando cambie la orden
+    LaunchedEffect(localOrden.size) {
+        cajaViewModel.updateTotal()
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFFC4C3B9))) {
@@ -175,8 +192,11 @@ fun CajaScreen(navController: NavHostController) {
                             icon = ImageVector.vectorResource(id = R.drawable.bill_money),
                             label = "Pagar",
                             onClick = {
-                                navController.navigate("payment")
-                                println("Pagar clicked")
+                                if (localOrden.isEmpty()) {
+                                    showEmptyListDialog = true // Mostrar diálogo en lugar de Toast
+                                } else {
+                                    navController.navigate("payment")
+                                }
                             }
                         )
 
@@ -185,8 +205,9 @@ fun CajaScreen(navController: NavHostController) {
                             icon = Icons.Default.Delete,
                             label = "Limpiar",
                             onClick = {
-                                localOrden.clear() // ESTA ES LA LÍNEA CLAVE
-                                println("Limpiar clicked")
+                                if (localOrden.isNotEmpty()) {
+                                    showClearConfirmationDialog = true
+                                }
                             }
                         )
                     }
@@ -210,15 +231,20 @@ fun CajaScreen(navController: NavHostController) {
                                 selectedProduct = selectedProduct,
                                 onQuantityChange = { newQuantity ->
                                     if (newQuantity > 0) {
-                                        localOrden[index] = selectedProduct.copy(quantity = newQuantity)
+                                        cajaViewModel.updateProduct(
+                                            index,
+                                            selectedProduct.copy(quantity = newQuantity)
+                                        )
                                     } else {
-                                        localOrden.removeAt(index)
+                                        cajaViewModel.removeProduct(index)
                                     }
                                 },
                                 onPriceChange = { newPrice ->
-                                    // Actualizar el precio en el producto
                                     val updatedProduct = selectedProduct.product.copy(sale_unit_price = newPrice)
-                                    localOrden[index] = selectedProduct.copy(product = updatedProduct)
+                                    cajaViewModel.updateProduct(
+                                        index,
+                                        selectedProduct.copy(product = updatedProduct)
+                                    )
                                 }
                             )
                         }
@@ -325,17 +351,7 @@ fun CajaScreen(navController: NavHostController) {
                 isVisible = isPanelVisible,
                 onClose = { isPanelVisible = false },
                 onProductSelected = { product ->
-                    val existingIndex = localOrden.indexOfFirst { it.product.id == product.id }
-                    if (existingIndex != -1) {
-                        // Crea una NUEVA instancia para forzar la recomposición
-                        val existing = localOrden[existingIndex]
-                        localOrden[existingIndex] = existing.copy(
-                            quantity = existing.quantity + 1,
-                            product = existing.product.copy() // Copia explícita
-                        )
-                    } else {
-                        localOrden.add(LocalOrden(product, 1))
-                    }
+                    cajaViewModel.addProduct(product) // Usa el método del ViewModel
                 }
             )
         }
@@ -386,6 +402,226 @@ fun CajaScreen(navController: NavHostController) {
                 )
             }
         }
+
+        // Diálogo para lista vacía
+        if (showEmptyListDialog) {
+            AlertDialog(
+                onDismissRequest = { showEmptyListDialog = false },
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ShoppingCart,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Text(
+                            text = "Lista vacía",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                },
+                text = {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.RemoveShoppingCart,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(
+                            text = "No hay productos en la lista para procesar el pago.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 20.sp
+                        )
+                        Text(
+                            text = "Agrega algunos productos antes de continuar.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.outline,
+                            fontStyle = FontStyle.Italic
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { showEmptyListDialog = false },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Text(
+                            text = "Entendido",
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 6.dp,
+                modifier = Modifier
+                    .padding(24.dp)
+                    .fillMaxWidth()
+            )
+
+            // Cerrar automáticamente después de 3 segundos si no se interactúa
+            LaunchedEffect(showEmptyListDialog) {
+                if (showEmptyListDialog) {
+                    delay(3000)
+                    showEmptyListDialog = false
+                }
+            }
+        }
+
+        // Diálogo de confirmación para limpiar
+        if (showClearConfirmationDialog) {
+            AlertDialog(
+                onDismissRequest = { showClearConfirmationDialog = false },
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Text(
+                            text = "Cancelar pedido",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            text = "¿Estás seguro de que deseas cancelar este pedido?",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Medium
+                        )
+
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = "Se perderán todos los productos agregados y no se podrá deshacer esta acción.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+
+                        // Botones en fila
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            // Botón Cancelar
+                            OutlinedButton(
+                                onClick = {
+                                    showClearConfirmationDialog = false
+                                },
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.primary
+                                ),
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outline
+                                ),
+                                contentPadding = PaddingValues(
+                                    horizontal = 4.dp,
+                                    vertical = 8.dp
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Cancelar",
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+
+                            // Botón Confirmar
+                            Button(
+                                onClick = {
+                                    showClearConfirmationDialog = false
+                                    localOrden.clear()
+                                    cajaViewModel.clearAll()
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                ),
+                                contentPadding = PaddingValues(
+                                    horizontal = 4.dp,
+                                    vertical = 8.dp
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteForever,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Confirmar",
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = { }, // Vacío porque los botones están en el text
+                dismissButton = { }, // Vacío porque los botones están en el text
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 8.dp,
+                modifier = Modifier
+                    .padding(0.dp)
+                    .fillMaxWidth()
+            )
+        }
+
     }
 }
 
@@ -488,15 +724,14 @@ fun CategoryToggleButton(
     }
 }
 
-
 @Composable
 fun CategoryButtonsRow() {
-    // Lista de botones con sus iconos y etiquetas
+    // Lista de botones con sus iconos y etiquetas como pares
     val buttons = listOf(
-        ButtonData(Icons.Default.Description, "Comprobantes"),
-        ButtonData(Icons.Default.Group, "Clientes"),
-        ButtonData(Icons.Default.Timelapse, "Venta del día"),
-        ButtonData(Icons.Default.LocalShipping, "Historial"),
+        Pair(Icons.Default.Description, "Comprobantes"),
+        Pair(Icons.Default.Group, "Clientes"),
+        Pair(Icons.Default., "Venta del día"),
+        Pair(Icons.Default.AccessTime, "Historial"),
     )
 
     Card(
@@ -513,13 +748,12 @@ fun CategoryButtonsRow() {
                 .padding(horizontal = 12.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            buttons.forEach { buttonData ->
+            buttons.forEach { (icon, label) ->
                 CategoryButton(
-                    icon = buttonData.icon,
-                    label = buttonData.label,
+                    icon = icon,
+                    label = label,
                     onClick = {
-                        // Aquí puedes manejar el clic de cada botón
-                        println("Clicked: ${buttonData.label}")
+                        println("Clicked: $label")
                     }
                 )
             }
@@ -610,11 +844,6 @@ fun AutoScrollingTextSimple(
     }
 }
 
-// Clase de datos para los botones
-data class ButtonData(
-    val icon: ImageVector,
-    val label: String
-)
 
 @Composable
 fun ActionButton(
@@ -661,59 +890,6 @@ fun ActionButton(
         }
     }
 }
-
-//fun FacturaItem() {
-//    Column(
-//        modifier = Modifier
-//            .fillMaxWidth()
-//            .padding(16.dp)
-//            .border(1.dp, Color.Gray)
-//            .padding(16.dp)
-//    ) {
-//        // Descripción del producto
-//        Row(
-//            modifier = Modifier.fillMaxWidth(),
-//            verticalAlignment = Alignment.CenterVertically
-//        ) {
-//            Column(modifier = Modifier.weight(3f)) {
-//                Text(
-//                    text = "CABLE UTP CAT 5E DE METRO",
-//                    fontSize = 16.sp,
-//                    fontWeight = FontWeight.Bold
-//                )
-//                Text(
-//                    text = "Código: cable-utp",
-//                    fontSize = 14.sp,
-//                    color = Color.Gray
-//                )
-//            }
-//        }
-//
-//        Spacer(modifier = Modifier.height(16.dp))
-//
-//        // Precios y cantidades
-//        Row(
-//            modifier = Modifier.fillMaxWidth(),
-//            horizontalArrangement = Arrangement.SpaceBetween
-//        ) {
-//            Column {
-//                Text("Precio Unitario", fontSize = 14.sp)
-//                Text("S/", fontSize = 14.sp)
-//                Text("1,00", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-//            }
-//
-//            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-//                Text("Cantidad", fontSize = 14.sp)
-//                Text("1", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-//            }
-//
-//            Column(horizontalAlignment = Alignment.End) {
-//                Text("Subtotal", fontSize = 14.sp)
-//                Text("S/ 1,00", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-//            }
-//        }
-//    }
-//}
 
 @Composable
 fun SelectedProductItem(
