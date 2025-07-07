@@ -730,7 +730,7 @@ fun CategoryButtonsRow() {
     val buttons = listOf(
         Pair(Icons.Default.Description, "Comprobantes"),
         Pair(Icons.Default.Group, "Clientes"),
-        Pair(Icons.Default., "Venta del día"),
+        Pair(Icons.Default.Timelapse, "Venta del día"),
         Pair(Icons.Default.AccessTime, "Historial"),
     )
 
