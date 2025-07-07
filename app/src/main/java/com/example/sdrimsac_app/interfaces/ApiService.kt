@@ -5,6 +5,7 @@ import com.example.sdrimsac_app.models.BrandsResponse
 import com.example.sdrimsac_app.models.CategoriesResponse
 import com.example.sdrimsac_app.models.CategoryForm
 import com.example.sdrimsac_app.models.CustomersResponse
+import com.example.sdrimsac_app.models.DispatchesResponse
 import com.example.sdrimsac_app.models.DocumentResponse
 import com.example.sdrimsac_app.models.EditCustomersResponse
 import com.example.sdrimsac_app.models.Hostnames
@@ -21,6 +22,8 @@ import retrofit2.http.Header
 import retrofit2.http.Query
 import retrofit2.http.Path
 import com.example.sdrimsac_app.models.PersonForm
+import com.example.sdrimsac_app.models.QotationsResponse
+import com.example.sdrimsac_app.models.SaleNoteResponse
 import com.example.sdrimsac_app.models.UnitForm
 import com.example.sdrimsac_app.models.UnitResponse
 import okhttp3.ResponseBody
@@ -89,14 +92,17 @@ interface ApiService {
     @GET("documents/records")
     suspend fun getDocuments(@Header("Authorization") token: String): Response<DocumentResponse>
 
-    /*@GET("downloads/{model}/{type}/{external_id}/{format?}")
-    suspend fun downloadFile(
-        @Header("Authorization") token: String,
-        @Path("model") model: String,
-        @Path("type") type: String,
-        @Path("external_id") externalId: String,
-        @Path("format") format: String? = null
-    ): Response<ResponseBody>*/
+
+    @GET("quotations/recordsMobile")
+    suspend fun getQotations(@Header("Authorization") token: String): Response<QotationsResponse>
+
+
+    @GET("sale-notes/records")
+    suspend fun getSaleNotes(@Header("Authorization") token: String): Response<SaleNoteResponse>
+
+    @GET("dispatches/records")
+    suspend fun getDispatches(@Header("Authorization") token: String): Response<DispatchesResponse>
+
 
     @GET("downloads/{model}/{type}/{external_id}/{format}")
     suspend fun downloadFile(

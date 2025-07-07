@@ -78,7 +78,9 @@ import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.DispatchesViewModel
 import com.example.sdrimsac_app.ViewModel.DocumentViewModel
+import com.example.sdrimsac_app.ViewModel.QotationsViewModel
 import com.example.sdrimsac_app.ui.cash.payment.PaymentScreen
 import com.example.sdrimsac_app.ui.configurations.company.CompanyScreen
 import com.example.sdrimsac_app.ui.configurations.customization.CustomizationScreen
@@ -196,7 +198,8 @@ class MainActivity : ComponentActivity() {
                                 CreditsScreen(navController = navController)
                             }
                             composable("dispatches"){
-                                DispatchesScreen(navController = navController)
+                                val DispatchesViewModel: DispatchesViewModel = viewModel()
+                                DispatchesScreen(navController = navController, DispatchesViewModel = DispatchesViewModel)
                             }
                             composable("documents") {
                                 DocumentsScreen(navController = navController)
@@ -212,7 +215,8 @@ class MainActivity : ComponentActivity() {
                                 PurchasesScreen(navController = navController)
                             }
                             composable("qotations"){
-                                QotationsScreen(navController = navController)
+                                val QotationsViewModel: QotationsViewModel = viewModel()
+                                QotationsScreen(navController = navController, QotationsViewModel = QotationsViewModel)
                             }
                             composable("reports"){
                                 ReportsScreen(navController = navController)
