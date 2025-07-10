@@ -6,5 +6,6 @@ data class Persons (
     val number: String,
     val telephone: String,
     val address: String,
+    val identity_document_type_id : String,
 )
 

@@ -74,7 +74,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.ViewModel.PersonViewModel
-import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Persons
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -82,21 +81,38 @@ import androidx.compose.material3.Divider
 import androidx.compose.ui.zIndex
 import com.example.sdrimsac_app.ViewModel.CashViewModel
 import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.ViewModel.SendPaymentViewModel
+import com.example.sdrimsac_app.ViewModel.SeriesViewModel
 import com.example.sdrimsac_app.models.PaymentMethodTypes
 import com.example.sdrimsac_app.ui.maintenance.persons.FormPerson
+import com.example.sdrimsac_app.models.Actions
+import com.example.sdrimsac_app.models.PaymentBox
 
 @Composable
-fun PaymentScreen(navController: NavController) {
-    val cajaViewModel: CashViewModel = viewModel()
-    val total = cajaViewModel.total
+fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
 
     val personViewModel: PersonViewModel = viewModel()
+    val seriesViewModel: SeriesViewModel = viewModel()
+
+    val cajaViewModel: CashViewModel = viewModel()
+    val localOrden = cajaViewModel.localOrden
+
     val context = LocalContext.current
+    fun getSavedFqdn(context: Context): String? {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        return prefs.getString("fqdn", null)
+    }
+    LaunchedEffect(Unit) {
+        println("Productos en localOrden: ${cajaViewModel.localOrden}")
+    }
     val clientes by personViewModel.clientes.observeAsState(emptyList())
     // Estados para el selector de clientes
     var clienteSeleccionado by remember { mutableStateOf<Persons?>(null) }
     var expanded by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
+    var observation by remember { mutableStateOf("") }
+
+    //val cajaViewModel: CashViewModel = viewModel()
 
     var whatsapp by remember { mutableStateOf("")}
     var observaciones by remember { mutableStateOf("") }
@@ -114,6 +130,19 @@ fun PaymentScreen(navController: NavController) {
     // ViewModel para tablas de datos (países, departamentos, etc.)
     val personTablesViewModel: PersonTablesViewModel = viewModel()
     val tables by personTablesViewModel.personTables.observeAsState()
+
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    val token = prefs.getString("token", null)
+    val fqdn = getSavedFqdn(context)
+
+    LaunchedEffect(Unit) {
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            seriesViewModel.RecordSeries(token, fqdn)
+        }
+    }
+
+    val series by seriesViewModel.series.observeAsState(emptyList())
+    var ordenId: String? by remember { mutableStateOf(null) }
 
     // Cargar tablas al entrar
     LaunchedEffect(Unit) {
@@ -150,10 +179,15 @@ fun PaymentScreen(navController: NavController) {
     }
 
     // Filtrar clientes basado en la búsqueda
-    val filteredClientes = clientes.filter {
+    val filteredClientes = when (selectedOption) {
+        "01" -> clientes.filter { it.identity_document_type_id == "6" }
+        else -> clientes
+    }.filter {
         it.name?.contains(searchText, ignoreCase = true) == true ||
                 it.number?.contains(searchText, ignoreCase = true) == true
     }
+
+    val sendPaymentViewModel: SendPaymentViewModel = viewModel()
 
     // Efecto para manejar la selección de cliente según el tipo de comprobante
     LaunchedEffect(selectedOption, clientes) {
@@ -177,9 +211,42 @@ fun PaymentScreen(navController: NavController) {
 
     // En PaymentScreen.kt
     LaunchedEffect(Unit) {
-        println("Total en PaymentScreen: $total")
-        println("Productos en PaymentScreen: ${cajaViewModel.localOrden.size}")
+        println("Total en PaymentScreen: ${cashViewModel.total}")
+        println("Productos en PaymentScreen: ${cashViewModel.localOrden.size}")
     }
+
+    val seriesNumeration by seriesViewModel.seriesNumeration.observeAsState(emptyMap())
+
+    // Determina la serie según el tipo de comprobante
+    val serieSeleccionada = when (selectedOption) {
+        "01" -> "F001"
+        "03" -> "B001"
+        "80" -> "NV01"
+        else -> ""
+    }
+    val numeroSeleccionado = seriesNumeration[serieSeleccionada]?.toString() ?: ""
+
+    val serieNumero = if (serieSeleccionada.isNotEmpty() && numeroSeleccionado.isNotEmpty())
+        "$serieSeleccionada-$numeroSeleccionado"
+    else
+        ""
+    val date_of_issue = remember {
+        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        formatter.format(Date())
+    }
+
+    val actions = Actions(format_pdf = "A4")
+    val charges = emptyList<Any>()
+    val establishment_id = 1
+    val guides = emptyList<Any>()
+
+    LaunchedEffect(Unit) {
+        val fqdn = com.example.sdrimsac_app.getSavedFqdn(context) ?: ""
+        sendPaymentViewModel.initializeApiService(fqdn)
+    }
+
+
+    // Filtrar clientes según el tipo de comprobante
 
     Column(
         modifier = Modifier
@@ -285,7 +352,8 @@ fun PaymentScreen(navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    SerieField()
+                    //SerieField()
+                    SerieField(serieNumero = serieNumero)
                 }
 
 
@@ -293,7 +361,7 @@ fun PaymentScreen(navController: NavController) {
 
                 // Campo Emisión mejorado con TextField
                 TextField(
-                    value = currentDate,
+                    value = date_of_issue,
                     onValueChange = { },
                     label = {
                         Row(
@@ -328,27 +396,6 @@ fun PaymentScreen(navController: NavController) {
                     shape = RoundedCornerShape(16.dp),
                     singleLine = true
                 )
-
-//            // Botón con icono de ojo
-//            Box(
-//                modifier = Modifier
-//                    .height(60.dp)
-//                    .width(40.dp)
-//                    .clip(RoundedCornerShape(8.dp))
-//                    .background(Color(0xFF003366))
-//                    .clickable {
-//                        // Acción del botón de visualizar
-//                        // Aquí puedes agregar la lógica que necesites
-//                    },
-//                contentAlignment = Alignment.Center
-//            ) {
-//                Icon(
-//                    imageVector = Icons.Default.Visibility,
-//                    contentDescription = "Ver detalles",
-//                    tint = Color.White,
-//                    modifier = Modifier.size(24.dp)
-//                )
-//            }
             }
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -469,8 +516,8 @@ fun PaymentScreen(navController: NavController) {
             ) {
                 // Campo Observaciones
                 TextField(
-                    value = observaciones,
-                    onValueChange = { observaciones = it },
+                    value = observation,
+                    onValueChange = { observation = it },
                     label = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -479,7 +526,7 @@ fun PaymentScreen(navController: NavController) {
                             Icon(
                                 imageVector = Icons.Default.Notes,
                                 contentDescription = "Observaciones",
-                                tint = if (observaciones.isNotEmpty()) Color(0xFF003366) else Color(0xFF999999),
+                                tint = if (observation.isNotEmpty()) Color(0xFF003366) else Color(0xFF999999),
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -574,7 +621,7 @@ fun PaymentScreen(navController: NavController) {
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "S/ ${"%.2f".format(total)}", // Usa el total del ViewModel
+                            text = "S/ ${"%.2f".format(cashViewModel.total)}", // Usa el total del ViewModel
                             color = Color.White,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
@@ -627,7 +674,7 @@ fun PaymentScreen(navController: NavController) {
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "S/ 50.00",
+                            text = "S/ 0.00",
                             color = Color(0xFF003366),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
@@ -1049,9 +1096,74 @@ fun PaymentScreen(navController: NavController) {
                 }
                 if (showDialog) {
                     ConfirmationDialog(onDismiss = { showDialog = false }) {
-                        // Lógica para procesar el pago e imprimir
-                        // Aquí puedes agregar la lógica para imprimir
-                        cajaViewModel.clearAll() // Limpiar después de pagar
+
+                        sendPaymentViewModel.savePayment(
+                            token = token ?: "",
+                            actions = actions,
+                            attributes = emptyList(),
+                            boxes = emptyList(),
+                        charges = charges,
+                            currency_type_id = "PEN",
+                        customer_id = clienteSeleccionado?.id ?: 0,
+                        date_of_issue = date_of_issue,
+                            discounts = emptyList(),
+                        establishment_id = establishment_id,
+                            exchange_rate_sale = 0.0,
+                        guides = guides,
+                            items = emptyList(),
+                            method_pay = "",
+                            operation_type_id = "",
+                            payments = emptyList(),
+                            restaurant = false,
+                            series_id = 0,
+                            time_of_issue = "",
+                            total = 0.0,
+                            total_advances = 0.0,
+                            total_base_isc = 0.0,
+                            total_base_other_taxes = 0.0,
+                            total_charge = 0.0,
+                            total_discount = 0.0,
+                            total_exonerated = 0.0,
+                            total_exportation = 0.0,
+                            total_free = 0.0,
+                            total_igv = 0.0,
+                            total_isc = 0.0,
+                            total_other_taxes = 0.0,
+                            total_payment = 0.0,
+                            //total_plastic_bag_taxes = 0,
+                            total_prepayment = 0.0,
+                            total_rounded = 0.0,
+                            total_taxed = 0.0,
+                            total_taxes = 0.0,
+                            total_unaffected = 0.0,
+                            total_value = 0.0,
+                            //total_value_without_rounding = 0.0,
+                            generate = false,
+                            //variation = 0.0,
+                            //advances = emptyList(),
+                            afectar_caja = true,
+                            prefix = "",
+                            //date_of_due = "",
+                            difference = 0.0,
+                            total_balance = 0.0,
+                            tasadefault = 0.0,
+                            month = 0,
+                            user_id = 2,
+                            //vacate = false,
+                            type_payment = "",
+
+                        ) {
+                            // Aquí puedes manejar la respuesta del guardado
+                            if (it) {
+                                // Si el guardado fue exitoso, puedes limpiar el ViewModel y navegar hacia atrás
+                                cashViewModel.clearAll()
+                                navController.popBackStack()
+                            } else {
+                                // Manejar error de guardado
+                            }
+                        }
+
+                        cashViewModel.clearAll()
                         navController.popBackStack()
                         showDialog = false
                     }
@@ -1062,8 +1174,6 @@ fun PaymentScreen(navController: NavController) {
         }
     }
 
-    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-    val token = remember { prefs.getString("token", "") ?: "" } // Declarar token aquí
     // Modal para crear nuevo cliente - NUEVO
     if (showAddClientModal && tables != null) {
         FormPerson(
@@ -1106,38 +1216,30 @@ fun PaymentScreen(navController: NavController) {
 }
 
 @Composable
-fun SerieField() {
+fun SerieField(serieNumero: String) {
     var serie by remember { mutableStateOf("") }
 
     TextField(
-        value = serie,
-        onValueChange = { serie = it },
+        value = serieNumero,
+        onValueChange = {},
         label = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Numbers,
-                    contentDescription = "Serie",
-                    tint = if (serie.isNotEmpty()) Color(0xFF003366) else Color(0xFF999999),
+                    contentDescription = "Serie y número",
+                    tint = if (serieNumero.isNotEmpty()) Color(0xFF003366) else Color(0xFF999999),
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    "Serie",
+                    "Serie y Número",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
         },
-        placeholder = {
-            Text(
-                "Ej: F001, B001",
-                color = Color(0xFF999999),
-                fontSize = 14.sp
-            )
-        },
+        readOnly = true,
+        enabled = false,
         modifier = Modifier.fillMaxWidth(),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = Color.White,

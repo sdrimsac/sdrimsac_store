@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 fun CartPanel(
     isVisible: Boolean,
     onClose: () -> Unit,
-    onProductSelected: (Items) -> Unit, // Nuevo parámetro
+    onProductSelected: (Items) -> Unit,
     ItemViewModel: ItemViewModel = viewModel(),
 
 ) {

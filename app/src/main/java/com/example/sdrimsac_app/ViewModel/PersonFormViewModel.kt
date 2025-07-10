@@ -15,12 +15,6 @@ class PersonFormViewModel : ViewModel() {
     private var apiService: ApiService? = null
     internal var isApiInitialized = false
 
-    //fun initializeApiService(fqdn: String) {
-    //    if (!isApiInitialized) {
-    //        apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
-    //        isApiInitialized = true
-    //    }
-    //}
     fun initializeApiService(fqdn: String) {
         if (!isApiInitialized) {
             try {
@@ -80,27 +74,6 @@ class PersonFormViewModel : ViewModel() {
                 onResult(false)
             }
         }
-        /*viewModelScope.launch {
-            val personForm = PersonForm(
-                id = id,
-                number = number,
-                name = name,
-                identity_document_type_id = identityDocumentTypeId.toString(),
-                country_id = countryId.toString(),
-                department_id = departmentId.toString(),
-                province_id = provinceId.toString(),
-                district_id = districtId.toString(),
-                address = address,
-                type = "CUSTOMERS"
-            )
-            Log.d("PersonFormViewModel", "Objeto personForm creado: $personForm")
-            val response: Response<Void>? = apiService?.SavePerson("Bearer $token", personForm)
-            if (response == null) {
-                Log.e("PersonFormViewModel", "Error: error al llamar a la API, respuesta nula")
-                onResult(false)
-            }
-            Log.d("PersonFormViewModel", "Respuesta de la API: ${response?.isSuccessful}")
-            onResult(response?.isSuccessful == true)
-        }*/
+
     }
 }

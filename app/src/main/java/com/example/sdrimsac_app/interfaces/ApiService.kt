@@ -12,6 +12,7 @@ import com.example.sdrimsac_app.models.Hostnames
 import com.example.sdrimsac_app.models.ItemsForm
 import com.example.sdrimsac_app.models.ItemsResponse
 import com.example.sdrimsac_app.models.ItemsTables
+import com.example.sdrimsac_app.models.LastNumberDocumentsRequest
 import com.example.sdrimsac_app.models.PersonTables
 import com.google.gson.JsonObject
 import retrofit2.http.Body
@@ -22,8 +23,12 @@ import retrofit2.http.Header
 import retrofit2.http.Query
 import retrofit2.http.Path
 import com.example.sdrimsac_app.models.PersonForm
+import com.example.sdrimsac_app.models.PurchaseResponse
 import com.example.sdrimsac_app.models.QotationsResponse
+import com.example.sdrimsac_app.models.SaleNoteRequest
 import com.example.sdrimsac_app.models.SaleNoteResponse
+import com.example.sdrimsac_app.models.SaleRequest
+import com.example.sdrimsac_app.models.SeriesResponse
 import com.example.sdrimsac_app.models.UnitForm
 import com.example.sdrimsac_app.models.UnitResponse
 import okhttp3.ResponseBody
@@ -104,12 +109,35 @@ interface ApiService {
     suspend fun getDispatches(@Header("Authorization") token: String): Response<DispatchesResponse>
 
 
+    @GET("purchases/recordsMobile")
+    suspend fun getPurchases(@Header("Authorization") token: String): Response<PurchaseResponse>
+
+
     @GET("downloads/{model}/{type}/{external_id}/{format}")
-    suspend fun downloadFile(
-        @Header("Authorization") token: String,
-        @Path("model") model: String,
-        @Path("type") type: String,
-        @Path("external_id") externalId: String,
-        @Path("format") format: String
+    suspend fun downloadFile(@Header("Authorization") token: String, @Path("model") model: String, @Path("type") type: String, @Path("external_id") externalId: String, @Path("format") format: String
     ): Response<ResponseBody>
+
+
+    //para el payment modulo de cobro
+    @GET("caja/pos/series")
+    suspend fun getSeries(@Header("Authorization") token: String): Response<SeriesResponse>
+
+    //@POST("caja/worker/pos/last_number_documents")
+    //suspend fun getLastNumberDocuments(@Header("Authorization") token: String, @Body body: Map<String, String>): Response<JsonObject>
+
+    /*@POST("caja/worker/pos/last_number_documents")
+    suspend fun getLastNumberDocuments(
+        @Header("Authorization") token: String,
+        @Body body: Map<String, Any?>
+    ): Response<JsonObject>*/
+
+    @POST("caja/worker/pos/last_number_documents")
+    suspend fun getLastNumberDocuments(
+        @Header("Authorization") token: String,
+        @Body body: LastNumberDocumentsRequest
+    ): Response<JsonObject>
+
+    @POST("sale-note") suspend fun SavePayment(@Header("Authorization") token: String, @Body SaleNote: SaleNoteRequest): Response<ResponseBody>
+
+    //@POST("documents") suspend fun SavePayment(@Header("Authorization") token: String, @Body Sale: SaleRequest): Response<ResponseBody>
 }

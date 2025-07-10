@@ -46,6 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import com.example.sdrimsac_app.ViewModel.CashViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.SeriesViewModel
+import android.content.Context
+import android.util.Log
 
 @Composable
 fun CajaScreen(navController: NavHostController) {
@@ -57,6 +60,7 @@ fun CajaScreen(navController: NavHostController) {
 
     var showEmptyListDialog by remember { mutableStateOf(false) } // Nuevo estado para el diálogo
     var showClearConfirmationDialog by remember { mutableStateOf(false) }
+
     val context = LocalContext.current
 
     // Añade este efecto para actualizar el total cuando cambie la orden
@@ -621,7 +625,6 @@ fun CajaScreen(navController: NavHostController) {
                     .fillMaxWidth()
             )
         }
-
     }
 }
 

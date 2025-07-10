@@ -61,7 +61,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Error
 import com.example.sdrimsac_app.ui.accounting.AcountingScreen
-import com.example.sdrimsac_app.ui.cash.box.BoxesScreen
 import com.example.sdrimsac_app.ui.configurations.ConfigurationScreen
 import com.example.sdrimsac_app.ui.credits.CreditsScreen
 import com.example.sdrimsac_app.ui.dispatches.DispatchesScreen
@@ -78,6 +77,7 @@ import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.CashViewModel
 import com.example.sdrimsac_app.ViewModel.DispatchesViewModel
 import com.example.sdrimsac_app.ViewModel.DocumentViewModel
 import com.example.sdrimsac_app.ViewModel.QotationsViewModel
@@ -161,6 +161,7 @@ class MainActivity : ComponentActivity() {
                     )
                 ) {
                     val navController = rememberNavController()
+                    val cashViewModel: CashViewModel = viewModel()
 
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                         NavHost(
@@ -183,7 +184,14 @@ class MainActivity : ComponentActivity() {
                                 HomeScreen(navController = navController)
                             }
                             composable("cashes") {
+                                //CajaScreen(navController = navController, cashViewModel = cashViewModel)
                                 CajaScreen(navController = navController)
+                            }
+                            composable("payment") {
+                                //val cajaViewModel: CashViewModel = viewModel()
+                                PaymentScreen(navController = navController, cashViewModel = cashViewModel)
+
+
                             }
                             composable("maintences") {
                                 MaintencesScreen(navController = navController)
@@ -224,9 +232,9 @@ class MainActivity : ComponentActivity() {
                             composable( "persons") {
                                 PersonsScreen(navController = navController)
                             }
-                            composable("boxes") {
-                                BoxesScreen(navController = navController)
-                            }
+                            //composable("boxes") {
+                            //    BoxesScreen(navController = navController)
+                            //}
                             composable("listProduct") {
                                 ListProductScreen(navController = navController)
                             }
@@ -400,9 +408,6 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("typeTransactions") {
                                 TypeTransactionsScreen(navController = navController)
-                            }
-                            composable("payment") {
-                                PaymentScreen(navController = navController)
                             }
                             composable("print") {
                                 PrintScreen(navController = navController)

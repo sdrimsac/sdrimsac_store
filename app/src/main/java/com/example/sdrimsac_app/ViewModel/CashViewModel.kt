@@ -14,9 +14,15 @@ class CashViewModel : ViewModel() {
     var total by mutableStateOf(0.0)
         private set
 
+
+
     // Añade esta función para actualizar el total
-    fun updateTotal() {
+    /*fun updateTotal() {
         total = localOrden.sumOf { it.subtotal }
+    }*/
+
+    fun updateTotal() {
+        total = localOrden.sumOf { (it.product.sale_unit_price ?: 0.0) * it.quantity }
     }
 
     // Función para agregar productos

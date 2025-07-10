@@ -395,7 +395,10 @@ fun FormPerson(
                                                 number = number,
                                                 name = name,
                                                 telephone = "", // Ajustar según tus datos
-                                                address = address
+                                                address = address,
+                                                identity_document_type_id = (identityDocumentTypeId.toIntOrNull() ?: 0).toString(),
+
+
                                             )
                                             onClientCreated(newClient)
                                             Log.d("FormPerson", "Persona guardada exitosamente")
