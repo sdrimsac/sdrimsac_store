@@ -46,9 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import com.example.sdrimsac_app.ViewModel.CashViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.SeriesViewModel
-import android.content.Context
-import android.util.Log
+import com.example.sdrimsac_app.ViewModel.ShopViewModel
+import androidx.activity.ComponentActivity
+
 
 @Composable
 fun CajaScreen(navController: NavHostController) {
@@ -62,6 +62,10 @@ fun CajaScreen(navController: NavHostController) {
     var showClearConfirmationDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+
+    val shopViewModel: ShopViewModel = viewModel(LocalContext.current as ComponentActivity)
+    shopViewModel.setProducts(cajaViewModel.localOrden)
+
 
     // Añade este efecto para actualizar el total cuando cambie la orden
     LaunchedEffect(localOrden.size) {
@@ -904,8 +908,18 @@ fun SelectedProductItem(
     var quantity by remember(selectedProduct) { mutableStateOf(selectedProduct.quantity) }
     var unitPrice by remember(selectedProduct) { mutableStateOf(product.sale_unit_price ?: 0.0)}
     var isEditingPrice by remember { mutableStateOf(false) }
-    var priceText by remember { mutableStateOf(String.format("%.2f", unitPrice)) }
-    val subtotal = quantity * unitPrice
+    //var priceText by remember { mutableStateOf(String.format("%.2f", unitPrice)) }
+    var priceText by remember {
+        mutableStateOf(
+            (unitPrice as? Number)?.toDouble()?.let {
+                "%.2f".format(it)
+            } ?: "-"
+        )
+    }
+
+    val unitPriceString = unitPrice as? String
+    val subtotal = quantity.toDouble() * (unitPriceString?.toDoubleOrNull() ?: 0.0)
+
 
     Card(
         modifier = Modifier
@@ -1028,7 +1042,11 @@ fun SelectedProductItem(
                             // Botón Cancelar
                             TextButton(
                                 onClick = {
-                                    priceText = String.format("%.2f", unitPrice)
+                                    //priceText = String.format("%.2f", unitPrice)
+                                    priceText = (unitPrice as? Number)?.toDouble()?.let {
+                                        "%.2f".format(it)
+                                    } ?: "-"
+
                                     isEditingPrice = false
                                 },
                                 modifier = Modifier.weight(1f).height(32.dp),
@@ -1050,7 +1068,11 @@ fun SelectedProductItem(
                                         unitPrice = newPrice
                                         onPriceChange?.invoke(newPrice)
                                     } else {
-                                        priceText = String.format("%.2f", unitPrice)
+                                        //priceText = String.format("%.2f", unitPrice)
+                                        priceText = (unitPrice as? Number)?.toDouble()?.let {
+                                            "%.2f".format(it)
+                                        } ?: "-"
+
                                     }
                                     isEditingPrice = false
                                 },
@@ -1076,7 +1098,11 @@ fun SelectedProductItem(
                             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                             modifier = Modifier.clickable {
                                 isEditingPrice = true
-                                priceText = String.format("%.2f", unitPrice)
+                                //priceText = String.format("%.2f", unitPrice)
+                                priceText = (unitPrice as? Number)?.toDouble()?.let {
+                                    "%.2f".format(it)
+                                } ?: "-"
+
                             }
                         ) {
                             Row(
@@ -1084,7 +1110,10 @@ fun SelectedProductItem(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "S/ ${"%.2f".format(unitPrice)}",
+                                    //text = "S/ ${"%.2f".format(unitPrice)}",
+                                    text = (unitPrice as? Number)?.toDouble()?.let {
+                                        "%.2f".format(it)
+                                    } ?: "-",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF003366),

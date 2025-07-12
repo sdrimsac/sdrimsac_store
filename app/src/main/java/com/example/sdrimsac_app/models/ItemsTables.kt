@@ -23,6 +23,7 @@ data class Account(
 )
 data class Affectation_igv_types(
     val id: String,
+    val active: Int,
     val description: String
 )
 

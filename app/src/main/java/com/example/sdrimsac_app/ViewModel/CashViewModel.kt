@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import com.example.sdrimsac_app.models.Items
 import com.example.sdrimsac_app.models.LocalOrden
 import androidx.compose.runtime.setValue
+import com.example.sdrimsac_app.models.ItemCash
 
 class CashViewModel : ViewModel() {
     val localOrden = mutableStateListOf<LocalOrden>()
@@ -14,19 +15,14 @@ class CashViewModel : ViewModel() {
     var total by mutableStateOf(0.0)
         private set
 
-
-
-    // Añade esta función para actualizar el total
-    /*fun updateTotal() {
-        total = localOrden.sumOf { it.subtotal }
-    }*/
-
     fun updateTotal() {
-        total = localOrden.sumOf { (it.product.sale_unit_price ?: 0.0) * it.quantity }
+        total = localOrden.sumOf {
+            it.quantity * it.product.sale_unit_price
+        }
     }
 
     // Función para agregar productos
-    fun addProduct(product: Items) {
+    fun addProduct(product: ItemCash) {
         val existingIndex = localOrden.indexOfFirst { it.product.id == product.id }
         if (existingIndex != -1) {
             val existing = localOrden[existingIndex]

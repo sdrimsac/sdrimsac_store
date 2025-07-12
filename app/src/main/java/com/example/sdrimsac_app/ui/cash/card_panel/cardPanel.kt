@@ -38,8 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.sdrimsac_app.ViewModel.ItemCashViewModel
 import com.example.sdrimsac_app.ViewModel.ItemViewModel
 import com.example.sdrimsac_app.getSavedFqdn
+import com.example.sdrimsac_app.models.ItemCash
 import com.example.sdrimsac_app.models.Items
 import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.CaptureActivity
@@ -49,15 +51,15 @@ import kotlinx.coroutines.launch
 fun CartPanel(
     isVisible: Boolean,
     onClose: () -> Unit,
-    onProductSelected: (Items) -> Unit,
-    ItemViewModel: ItemViewModel = viewModel(),
+    onProductSelected: (ItemCash) -> Unit,
+    ItemCashViewModel: ItemCashViewModel = viewModel(),
 
 ) {
     var searchText by remember { mutableStateOf("") }
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
 
-    val items by ItemViewModel.items.observeAsState(emptyList())
+    val items by ItemCashViewModel.items.observeAsState(emptyList())
     var snackbarHostState = remember { SnackbarHostState() } // Estado para el Snackbar
     val scope = rememberCoroutineScope() // CoroutineScope para el Snackbar
 
@@ -67,7 +69,7 @@ fun CartPanel(
         val fqdn = getSavedFqdn(context)
         Log.d("category", "Token obtenido en LaunchedEffect: $token")
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            ItemViewModel.RecordItems(token, fqdn)
+            ItemCashViewModel.RecordCashTables(token, fqdn)
         } else {
             Log.e("CardPanel", "Token o FQDN no encontrado o vacío en LaunchedEffect")
         }
@@ -202,8 +204,8 @@ fun CartPanel(
                         onScanBarcode = { barcode ->
                             searchText = barcode
                         },
-                        items = items, // Pasar la lista completa de productos
-                        onProductSelected = { item -> // Nuevo callback para selección automática
+                        items = items,
+                        onProductSelected = { item->
                             onProductSelected(item)
                             scope.launch {
                                 snackbarHostState.currentSnackbarData?.dismiss()
@@ -254,8 +256,8 @@ fun SearchProduct(
     searchText: String,
     onSearchTextChange: (String) -> Unit,
     onScanBarcode: (String) -> Unit,
-    items: List<Items>, // Nueva lista de productos
-    onProductSelected: (Items) -> Unit // Nuevo callback para selección automática
+    items: List<ItemCash>, // Nueva lista de productos
+    onProductSelected: (ItemCash) -> Unit // Nuevo callback para selección automática
 ) {
     val context = LocalContext.current
 
@@ -392,8 +394,8 @@ private fun launchBarcodeScanner(
 
 @Composable
 fun ProductList (
-    items: List<Items>,
-    onProductSelected: (Items) -> Unit // Nuevo parámetro
+    items: List<ItemCash>,
+    onProductSelected: (ItemCash) -> Unit // Nuevo parámetro
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -452,8 +454,8 @@ fun ProductList (
 
 @Composable
 fun ProductListItem(
-    item : Items,
-    onProductSelected: (Items) -> Unit // Nuevo parámetro
+    item: ItemCash,
+    onProductSelected: (ItemCash) -> Unit // Nuevo parámetro
 ) {
     Card(
         modifier = Modifier
@@ -537,7 +539,8 @@ fun ProductListItem(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // Precio destacado
+                val formattedPrice = "S/ %.2f".format(item.sale_unit_price)
+
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = Color(0xFF003366).copy(alpha = 0.1f)
@@ -545,7 +548,7 @@ fun ProductListItem(
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = "S/ ${"%.2f".format(item.sale_unit_price)}",
+                        text = formattedPrice,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF003366),

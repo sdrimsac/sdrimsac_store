@@ -1,92 +1,102 @@
 package com.example.sdrimsac_app.ui.cash.payment
 
 import android.content.Context
+import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.navigation.NavController
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.PersonViewModel
+import com.example.sdrimsac_app.models.Persons
+import com.example.sdrimsac_app.ViewModel.CashViewModel
+import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.ViewModel.SendPaymentViewModel
+import com.example.sdrimsac_app.ViewModel.SeriesViewModel
+import com.example.sdrimsac_app.ViewModel.ShopViewModel
+import com.example.sdrimsac_app.models.Actions
+import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.EaseInCubic
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.Payment
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonOutline
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
-import com.example.sdrimsac_app.R
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import androidx.compose.material3.*
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.graphics.Brush.Companion.verticalGradient
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.PersonViewModel
-import com.example.sdrimsac_app.models.Persons
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
 import androidx.compose.ui.zIndex
-import com.example.sdrimsac_app.ViewModel.CashViewModel
-import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
-import com.example.sdrimsac_app.ViewModel.SendPaymentViewModel
-import com.example.sdrimsac_app.ViewModel.SeriesViewModel
+import com.example.sdrimsac_app.R
+import com.example.sdrimsac_app.models.PaymentBox
 import com.example.sdrimsac_app.models.PaymentMethodTypes
 import com.example.sdrimsac_app.ui.maintenance.persons.FormPerson
-import com.example.sdrimsac_app.models.Actions
-import com.example.sdrimsac_app.models.PaymentBox
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.ExperimentalComposeUiApi
+import com.example.sdrimsac_app.models.ItemCash
+import com.example.sdrimsac_app.models.LocalOrden
+import com.example.sdrimsac_app.models.SaleItem
+import com.example.sdrimsac_app.models.AffectationIgvType
+import com.example.sdrimsac_app.models.ItemModel
+import com.example.sdrimsac_app.models.ItemWarehouse
+
 
 @Composable
 fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
@@ -102,9 +112,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
         return prefs.getString("fqdn", null)
     }
-    LaunchedEffect(Unit) {
-        println("Productos en localOrden: ${cajaViewModel.localOrden}")
-    }
+
     val clientes by personViewModel.clientes.observeAsState(emptyList())
     // Estados para el selector de clientes
     var clienteSeleccionado by remember { mutableStateOf<Persons?>(null) }
@@ -114,8 +122,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
 
     //val cajaViewModel: CashViewModel = viewModel()
 
-    var whatsapp by remember { mutableStateOf("")}
-    var observaciones by remember { mutableStateOf("") }
+    var whatsapp by remember { mutableStateOf("") }
     var vendedor by remember { mutableStateOf("") }
 
     // Fecha actual automática
@@ -201,18 +208,13 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                         whatsapp = clienteVarios.telephone ?: ""
                     }
                 }
+
                 "01" -> { // Factura
                     clienteSeleccionado = null
                     whatsapp = ""
                 }
             }
         }
-    }
-
-    // En PaymentScreen.kt
-    LaunchedEffect(Unit) {
-        println("Total en PaymentScreen: ${cashViewModel.total}")
-        println("Productos en PaymentScreen: ${cashViewModel.localOrden.size}")
     }
 
     val seriesNumeration by seriesViewModel.seriesNumeration.observeAsState(emptyMap())
@@ -245,8 +247,241 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
         sendPaymentViewModel.initializeApiService(fqdn)
     }
 
+    val ShopViewModel: ShopViewModel = viewModel(LocalContext.current as ComponentActivity)
+    val productos = ShopViewModel.getProducts()
+    val itemsCash: List<ItemCash> = productos.map { localOrden: LocalOrden ->
+        ItemCash(
+            item_id = localOrden.product.id,
+            id = localOrden.product.id,
+            name = localOrden.product.name,
+            full_description = localOrden.product.full_description,
+            description = localOrden.product.description,
+            currency_type_id = localOrden.product.currency_type_id,
+            internal_id = localOrden.product.internal_id,
+            item_code = localOrden.product.item_code,
+            currency_type_symbol = localOrden.product.currency_type_symbol,
+            purchase_unit_price = localOrden.product.purchase_unit_price,
+            unit_type_id = localOrden.product.unit_type_id,
+            sale_unit_price = localOrden.product.sale_unit_price,
+            sale_affectation_igv_type_id = localOrden.product.sale_affectation_igv_type_id,
+            purchase_affectation_igv_type_id = localOrden.product.purchase_affectation_igv_type_id,
+            calculate_quantity = localOrden.product.calculate_quantity,
+            has_igv = localOrden.product.has_igv,
+            is_set = localOrden.product.is_set,
+            image_url = localOrden.product.image_url,
+            aux_quantity = localOrden.quantity,
+            amount_plastic_bag_taxes = localOrden.product.amount_plastic_bag_taxes,
+            brand = localOrden.product.brand,
+            category = localOrden.product.category,
+            max_quantity = localOrden.product.max_quantity,
+            origin = localOrden.product.origin,
+            series_enabled = localOrden.product.series_enabled,
+            max_quantity_description = localOrden.product.max_quantity_description,
+            stock = localOrden.product.stock,
+            lots_enabled = localOrden.product.lots_enabled,
+            lots_group = localOrden.product.lots_group,
+            lots = localOrden.product.lots,
+            item_unit_types = localOrden.product.item_unit_types,
+            warehouse = localOrden.product.warehouse.map { warehouse ->
+                ItemWarehouse(
+                    warehouse_id = warehouse.warehouse_id,
+                    warehouse_description = warehouse.warehouse_description,
+                    stock = warehouse.stock,
+                    checked = warehouse.checked
+                )
+            }
+        )
+    }
 
-    // Filtrar clientes según el tipo de comprobante
+    LaunchedEffect(Unit) {
+        println("Productos seleccionados en Payment: ${productos.size}")
+        productos.forEach {
+            println("Producto: ${it.product.description}, cantidad: ${it.quantity}, total: ${it.product.sale_unit_price * it.quantity}")
+        }
+    }
+
+    val total = productos.sumOf { it.product.sale_unit_price * it.quantity }
+    println("Total acumulado: $total")
+
+    var paymentBoxes by remember { mutableStateOf<List<PaymentBox>>(emptyList()) }
+
+    //var metodoPagoSeleccionado by remember { mutableStateOf<PaymentMethodTypes>(null) }
+    var metodoPagoSeleccionado by remember { mutableStateOf<PaymentMethodTypes?>(null) }
+
+    var remainingBalance by remember { mutableStateOf(cashViewModel.total) }
+    var change by remember { mutableStateOf(0.0) }
+
+    var enter_amount by remember { mutableStateOf("") }
+
+    val totalPagado = paymentBoxes.sumOf { it.amount }
+    val saldoPendiente = (total - totalPagado).coerceAtLeast(0.0)
+
+
+    val itemsFormat = itemsCash.map { item ->
+        val tipoAfectacionIgv = item.sale_affectation_igv_type_id ?: "10"
+        val affectationIgvType = AffectationIgvType(
+            id = tipoAfectacionIgv,
+            active = 1,
+            exportation = 0,
+            free = 0,
+            description = when (tipoAfectacionIgv) {
+                "10" -> "Gravado - Operación Onerosa"
+                "20" -> "Exonerado - Operación Onerosa"
+                else -> "Gravado - Operación Onerosa"
+            }
+        )
+    }
+
+    fun formatearItems(
+        items: List<ItemCash>,
+        porcentajeIgv: Double = 18.0,
+        almacenId: Int = 1
+    ): List<SaleItem> {
+        return items.map { item ->
+
+            val tipoAfectacionIgv = item.sale_affectation_igv_type_id ?: "10"
+
+            val cantidad = (item.aux_quantity ?: 1.0).toString().toDouble()
+            val precioUnitario = (item.sale_unit_price ?: 0.0).toString().toDouble()
+            val valorTotal = cantidad * precioUnitario
+
+            val totalExonerado = items.filter { it.sale_affectation_igv_type_id == "20" }
+                .sumOf {
+                    (it.sale_unit_price?.toString()?.toDouble() ?: 0.0) *
+                            (it.aux_quantity?.toString()?.toDouble() ?: 1.0)
+                }
+
+            val totalGravado = items.filter { it.sale_affectation_igv_type_id == "10" }
+                .sumOf {
+                    (it.sale_unit_price?.toString()?.toDouble() ?: 0.0) *
+                            (it.aux_quantity?.toString()?.toDouble() ?: 1.0)
+                }
+
+            // Kotlin
+            val totalIgv = items.sumOf { item ->
+                val cantidad = (item.aux_quantity ?: 1.0).toString().toDouble()
+                val precioUnitario = (item.sale_unit_price ?: 0.0).toString().toDouble()
+                val valorTotal = cantidad * precioUnitario
+                if (item.sale_affectation_igv_type_id == "10") {
+                    valorTotal * (porcentajeIgv / 100)
+                } else {
+                    0.0
+                }
+            }
+            val total = items.sumOf { item ->
+                val cantidad = (item.aux_quantity ?: 1.0).toString().toDouble()
+                val precioUnitario = (item.sale_unit_price ?: 0.0).toString().toDouble()
+                val valorTotal = cantidad * precioUnitario
+                if (item.sale_affectation_igv_type_id == "10") {
+                    valorTotal + (valorTotal * (porcentajeIgv / 100))
+                } else {
+                    valorTotal
+                }
+            }
+
+            // Kotlin
+            val valorUnitario = if (item.sale_affectation_igv_type_id == "10") {
+                precioUnitario / (1 + porcentajeIgv / 100)
+            } else {
+                precioUnitario
+            }
+
+            // Kotlin
+            //val tipoAfectacionIgv = item.sale_affectation_igv_type_id ?: "10"
+            val affectationIgvType = AffectationIgvType(
+                id = tipoAfectacionIgv,
+                active = 1,
+                exportation = 0,
+                free = 0,
+                description = when (tipoAfectacionIgv) {
+                    "10" -> "Gravado - Operación Onerosa"
+                    "20" -> "Exonerado - Operación Onerosa"
+                    else -> "Gravado - Operación Onerosa"
+                }
+            )
+
+            val warehouses = listOf(
+                ItemWarehouse(
+                    warehouse_id = almacenId,
+                    warehouse_description = "Almacén Principal",
+                    stock = "0.0000",
+                    checked = true
+                )
+            )
+
+            val itemModel = ItemModel(
+                id = item.id,
+                description = item.description,
+                name = item.name,
+                max_quantity = item.max_quantity,
+                max_quantity_description = item.max_quantity_description,
+                internal_id = item.internal_id,
+                item_code = item.item_code,
+                currency_type_id = item.currency_type_id,
+                sale_unit_price = item.sale_unit_price,
+                brand = item.brand,
+                category = item.category,
+                purchase_unit_price = item.purchase_unit_price?.toDoubleOrNull() ?: 0.0,
+                unit_type_id = item.unit_type_id,
+                sale_affectation_igv_type_id = item.sale_affectation_igv_type_id,
+                purchase_affectation_igv_type_id = item.purchase_affectation_igv_type_id,
+                has_igv = item.has_igv,
+                is_set = item.is_set,
+                //is_stock = item.is_stock == "si",
+                //is_stock = if (item.is_stock == true) "Si" else "No",
+                is_stock = if (item.is_stock.equals("Si", ignoreCase = true)) "Si" else "No",
+                amount_plastic_bag_taxes = item.amount_plastic_bag_taxes,
+                item_unit_types = emptyList(),
+                attributes = emptyList<Any>(),
+                lots_group = emptyList<Any>(),
+                lots = emptyList<Any>(),
+                stock = item.stock,
+                lots_enabled = false,
+                series_enabled = false,
+                origin = item.origin,
+                unit_price = precioUnitario,
+                presentation = emptyMap<String, Any>(),
+                calculate_quantity = item.calculate_quantity,
+                full_description = item.full_description ?: "",
+                currency_type_symbol = item.currency_type_symbol ?: "S/.",
+                warehouses = warehouses
+            )
+
+            SaleItem(
+                item_id = item.id,
+                affectation_igv_type_id = tipoAfectacionIgv,
+                affectation_igv_type = affectationIgvType,
+                attributes = emptyList<Any>(),
+                charges = emptyList<Any>(),
+                currency_type_id = (item.currency_type_id ?: "PEN"),
+                discounts = emptyList<Any>(),
+                input_unit_price_value = precioUnitario,
+                item = itemModel,
+                percentage_igv = porcentajeIgv.toInt(),
+                percentage_isc = 0,
+                percentage_other_taxes = 0,
+                price_type_id = "01",
+                purchase_unit_price = item.purchase_unit_price?.toString()?.toDoubleOrNull() ?: 0.0,
+                quantity = cantidad,
+                total = valorTotal,
+                total_base_igv = totalGravado,
+                total_base_isc = 0.0,
+                total_base_other_taxes = 0.0,
+                total_charge = 0.0,
+                total_discount = 0.0,
+                total_igv = totalIgv,
+                total_isc = 0.0,
+                total_other_taxes = 0.0,
+                total_taxes = totalIgv,
+                total_value = valorTotal,
+                unit_price = precioUnitario,
+                unit_value = valorUnitario,
+                warehouse_id = almacenId
+            )
+        }
+    }
+
+    val itemsFormateados = formatearItems(itemsCash)
 
     Column(
         modifier = Modifier
@@ -315,7 +550,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                     icon = Icons.Default.Receipt,
                     isSelected = selectedOption == "01",
                     onClick = { selectedOption = "01" },
-                    selectedColor = Color(0xFF4CAF50), // Verde
+                    selectedColor = Color(0xFF4CAF50),
                     modifier = Modifier.weight(1f)
                 )
 
@@ -526,7 +761,9 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                             Icon(
                                 imageVector = Icons.Default.Notes,
                                 contentDescription = "Observaciones",
-                                tint = if (observation.isNotEmpty()) Color(0xFF003366) else Color(0xFF999999),
+                                tint = if (observation.isNotEmpty()) Color(0xFF003366) else Color(
+                                    0xFF999999
+                                ),
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -621,7 +858,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "S/ ${"%.2f".format(cashViewModel.total)}", // Usa el total del ViewModel
+                            text = "S/ ${"%.2f".format(total)}", // Usa el total del ViewModel
                             color = Color.White,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
@@ -674,7 +911,8 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "S/ 0.00",
+                            //text = "S/ 0.00",
+                            text = "Restante: S/ ${"%.2f".format(saldoPendiente)}",
                             color = Color(0xFF003366),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
@@ -736,8 +974,9 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                 val iconoPlin = ImageVector.vectorResource(id = R.drawable.plin)
 
                 // Estado para el método de pago seleccionado
-                var metodoPagoSeleccionado by remember { mutableStateOf<PaymentMethodTypes?>(null) }
+                //var metodoPagoSeleccionado by remember { mutableStateOf<PaymentMethodTypes?>(null) }
                 var expandedMediosPago by remember { mutableStateOf(false) }
+                //var enter_amount by remember { mutableStateOf("") }
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -750,7 +989,9 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                     ),
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (expandedMediosPago) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.2f)
+                        color = if (expandedMediosPago) Color(0xFF003366) else Color(0xFF003366).copy(
+                            alpha = 0.2f
+                        )
                     )
                 ) {
                     Column {
@@ -772,7 +1013,10 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                                     "Efectivo" -> Pair(iconoEfectivo, Color(0xFF4CAF50))
                                     "Yape" -> Pair(iconoYape, Color(0xFF7B1FA2))
                                     "Plin" -> Pair(iconoPlin, Color(0xFF00D3D3))
-                                    else -> Pair(Icons.Default.Payment, Color(0xFF003366).copy(alpha = 0.6f))
+                                    else -> Pair(
+                                        Icons.Default.Payment,
+                                        Color(0xFF003366).copy(alpha = 0.6f)
+                                    )
                                 }
 
                                 Icon(
@@ -784,8 +1028,11 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
 
                                 Column {
                                     Text(
-                                        text = metodoPagoSeleccionado?.description ?: "Seleccionar método de pago",
-                                        color = if (metodoPagoSeleccionado != null) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.6f),
+                                        text = metodoPagoSeleccionado?.description
+                                            ?: "Seleccionar método de pago",
+                                        color = if (metodoPagoSeleccionado != null) Color(0xFF003366) else Color(
+                                            0xFF003366
+                                        ).copy(alpha = 0.6f),
                                         fontSize = 16.sp,
                                         fontWeight = if (metodoPagoSeleccionado != null) FontWeight.Medium else FontWeight.Normal
                                     )
@@ -812,9 +1059,19 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                         // Lista desplegable
                         AnimatedVisibility(
                             visible = expandedMediosPago,
-                            enter = expandVertically(animationSpec = tween(300, easing = EaseOutCubic)) +
+                            enter = expandVertically(
+                                animationSpec = tween(
+                                    300,
+                                    easing = EaseOutCubic
+                                )
+                            ) +
                                     fadeIn(animationSpec = tween(300)),
-                            exit = shrinkVertically(animationSpec = tween(300, easing = EaseInCubic)) +
+                            exit = shrinkVertically(
+                                animationSpec = tween(
+                                    300,
+                                    easing = EaseInCubic
+                                )
+                            ) +
                                     fadeOut(animationSpec = tween(300))
                         ) {
                             Column {
@@ -896,11 +1153,15 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 TextField(
-                    value = monto,
+                    value = enter_amount,
                     onValueChange = { newValue ->
                         // Validar que solo sean números y punto decimal
                         if (newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
-                            monto = newValue
+                            val monto = newValue.toDoubleOrNull() ?: 0.0
+                            if (monto <= saldoPendiente) {
+                                enter_amount = newValue
+                            }
+                            //enter_amount = newValue
                         }
                     },
                     label = {
@@ -946,7 +1207,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                         imeAction = ImeAction.Done
                     ),
 
-                )
+                    )
 
                 // Botón para agregar pago
                 Box(
@@ -956,7 +1217,21 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF003366))
                         .clickable {
-                            // Lógica para agregar pago
+                            val montoDouble = enter_amount.toDoubleOrNull() ?: 0.0
+
+                            if (metodoPagoSeleccionado != null && montoDouble > 0 && montoDouble <= saldoPendiente) {
+                                val nuevoPago = PaymentBox(
+                                    id = null,
+                                    bank_account_id = null,
+                                    date = date_of_issue,
+                                    method = metodoPagoSeleccionado?.description ?: "",
+                                    method_payment_id = metodoPagoSeleccionado?.id ?: "",
+                                    operation_number = 2,
+                                    amount = montoDouble
+                                )
+                                paymentBoxes = paymentBoxes + nuevoPago
+                                enter_amount = ""
+                            }
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -986,7 +1261,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                         .fillMaxWidth()
                         .clickable { pagosExpanded = !pagosExpanded }
                         .background(
-                            brush = verticalGradient(
+                            brush = Brush.verticalGradient(
                                 listOf(
                                     Color(0xFF003366).copy(alpha = 0.15f),
                                     Color(0xFF003366).copy(alpha = 0.08f)
@@ -1033,35 +1308,31 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color.White, RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+                            .background(
+                                Color.White,
+                                RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+                            )
                             .border(
                                 width = 1.dp,
                                 color = Color(0xFFE0E0E0),
                                 shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
                             )
                     ) {
-                        // Pago 1 - Efectivo
-                        StaticPagoItem(
-                            metodo = "Efectivo",
-                            monto = 150.0,
-                            color = Color(0xFF4CAF50) // Verde
-                        )
-                        Divider(color = Color(0xFFEEEEEE), thickness = 1.dp)
-
-                        // Pago 2 - Tarjeta
-                        StaticPagoItem(
-                            metodo = "Tarjeta",
-                            monto = 100.0,
-                            color = Color(0xFF2196F3) // Azul
-                        )
-                        Divider(color = Color(0xFFEEEEEE), thickness = 1.dp)
-
-                        // Pago 3 - Yape
-                        StaticPagoItem(
-                            metodo = "Yape",
-                            monto = 50.0,
-                            color = Color(0xFF00D3D3) // Turquesa
-                        )
+                        paymentBoxes.forEachIndexed { index, pago ->
+                            StaticPagoItem(
+                                metodo = pago.method,
+                                monto = pago.amount,
+                                color = when (pago.method) {
+                                    "Efectivo" -> Color(0xFF4CAF50)
+                                    "Yape" -> Color(0xFF7B1FA2)
+                                    "Plin" -> Color(0xFF00D3D3)
+                                    else -> Color(0xFF003366)
+                                }
+                            )
+                            if (index < paymentBoxes.size - 1) {
+                                Divider(color = Color(0xFFEEEEEE), thickness = 1.dp)
+                            }
+                        }
                     }
                 }
             }
@@ -1096,75 +1367,154 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                 }
                 if (showDialog) {
                     ConfirmationDialog(onDismiss = { showDialog = false }) {
+                        if (paymentBoxes.isEmpty()) {
+                            paymentBoxes = paymentBoxes + PaymentBox(
+                                id = null,
+                                bank_account_id = null,
+                                date = date_of_issue,
+                                method = metodoPagoSeleccionado?.description ?: "Efectivo",
+                                method_payment_id = metodoPagoSeleccionado?.id ?: "01",
+                                operation_number = 2,
+                                amount = saldoPendiente // o total, según tu lógica
+                            )
+                        }
+
+                        // Primero formatear los ítems correctamente
+                        val itemsFormateados = formatearItems(itemsCash)
+
+                        //val totalExonerado = itemsFormateados.sumOf {
+                        //    if (it["affectation_igv_type_id"] == "20") it["total_value"] as Double else 0.0
+                        //}
+                        val totalExonerado = itemsFormateados.sumOf {
+                            if (it.affectation_igv_type_id == "20") it.total_value else 0.0
+                        }
+                        //val totalGravado = itemsFormateados.sumOf {
+                        //    if (it["affectation_igv_type_id"] == "10") it["total_value"] as Double else 0.0
+                        //}
+                        val totalGravado = itemsFormateados.sumOf {
+                            if (it.affectation_igv_type_id == "10") it.total_value else 0.0
+                        }
+                        //val totalIgv = itemsFormateados.sumOf { it["total_igv"] as Double }
+                        //val total = itemsFormateados.sumOf { it["total"] as Double }
+
+                        val totalIgv = itemsFormateados.sumOf { it.total_igv }
+                        val total = itemsFormateados.sumOf { it.total }
+
+                        // Kotlin
+                        val cajasFormateadas = if (paymentBoxes.isEmpty()) {
+                            listOf(
+                                mapOf(
+                                    "date_of_payment" to date_of_issue,
+                                    "method" to (metodoPagoSeleccionado?.description ?: "Efectivo"),
+                                    "amount" to total,
+                                    "id" to null,
+                                    "document_id" to null,
+                                    "reference" to null,
+                                    "cash_id" to null,
+                                    "payment" to 0
+                                )
+                            )
+                        } else {
+                            paymentBoxes.map { caja ->
+                                mapOf(
+                                    "date_of_payment" to caja.date,
+                                    "method" to caja.method,
+                                    "amount" to caja.amount,
+                                    "id" to caja.id,
+                                    "document_id" to null,
+                                    "reference" to null,
+                                    "cash_id" to null,
+                                    "payment" to 0
+                                )
+                            }
+                        }
+
+                        val timeFormatter = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+                        val currentTime = timeFormatter.format(Date())
+
+                        val (seriesId, prefix) = when (selectedOption) {
+                            "01" -> Pair(1, "F")
+                            "03" -> Pair(2, "B")
+                            "80" -> Pair(3, "NV")
+                            else -> Pair(0, "")
+                        }
 
                         sendPaymentViewModel.savePayment(
                             token = token ?: "",
                             actions = actions,
                             attributes = emptyList(),
-                            boxes = emptyList(),
-                        charges = charges,
+                            boxes = paymentBoxes,
+                            charges = charges,
                             currency_type_id = "PEN",
-                        customer_id = clienteSeleccionado?.id ?: 0,
-                        date_of_issue = date_of_issue,
+                            customer_id = clienteSeleccionado?.id ?: 1,
+                            date_of_issue = date_of_issue,
                             discounts = emptyList(),
-                        establishment_id = establishment_id,
+                            establishment_id = establishment_id,
                             exchange_rate_sale = 0.0,
-                        guides = guides,
-                            items = emptyList(),
-                            method_pay = "",
+                            guides = guides,
+                            afectar_caja = true,
+                            difference = 0.0,
+                            items = itemsFormateados,
+                            method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
                             operation_type_id = "",
                             payments = emptyList(),
                             restaurant = false,
-                            series_id = 0,
-                            time_of_issue = "",
-                            total = 0.0,
+                            observation = observation,
+                            series_id = when (serieSeleccionada) {
+                                "F001" -> 1
+                                "B001" -> 2
+                                "NV01" -> 10
+                                else -> 0
+                            },
+                            time_of_issue = currentTime,
+                            total = total,
                             total_advances = 0.0,
                             total_base_isc = 0.0,
                             total_base_other_taxes = 0.0,
                             total_charge = 0.0,
                             total_discount = 0.0,
-                            total_exonerated = 0.0,
+                            total_exonerated = totalExonerado,
                             total_exportation = 0.0,
                             total_free = 0.0,
-                            total_igv = 0.0,
+                            total_igv = totalIgv,
                             total_isc = 0.0,
                             total_other_taxes = 0.0,
                             total_payment = 0.0,
-                            //total_plastic_bag_taxes = 0,
-                            total_prepayment = 0.0,
+                            total_prepayment = total,
                             total_rounded = 0.0,
-                            total_taxed = 0.0,
-                            total_taxes = 0.0,
+                            total_taxed = totalGravado,
+                            total_taxes = totalIgv,
                             total_unaffected = 0.0,
-                            total_value = 0.0,
-                            //total_value_without_rounding = 0.0,
+                            total_value = total,
                             generate = false,
-                            //variation = 0.0,
-                            //advances = emptyList(),
-                            afectar_caja = true,
-                            prefix = "",
-                            //date_of_due = "",
-                            difference = 0.0,
+                            prefix = when (selectedOption) {
+                                "01" -> "F"  // Factura
+                                "03" -> "B"  // Boleta
+                                "80" -> "NV" // Nota de Venta
+                                else -> ""
+                            },
                             total_balance = 0.0,
                             tasadefault = 0.0,
                             month = 0,
                             user_id = 2,
-                            //vacate = false,
                             type_payment = "",
-
-                        ) {
-                            // Aquí puedes manejar la respuesta del guardado
-                            if (it) {
-                                // Si el guardado fue exitoso, puedes limpiar el ViewModel y navegar hacia atrás
+                            ) {success ->
+                            if (success) {
+                                // Limpiar los datos de pago
+                                paymentBoxes = emptyList()
                                 cashViewModel.clearAll()
-                                navController.popBackStack()
+                                // Navegar a la pantalla de cashes
+                                navController.navigate("cashes") {
+                                    popUpTo("payment") { inclusive = true }
+                                }
                             } else {
-                                // Manejar error de guardado
+                                // Manejar error si lo deseas
                             }
+                            showDialog = false
                         }
 
-                        cashViewModel.clearAll()
-                        navController.popBackStack()
+                        //cashViewModel.clearAll()
+                        //navController.popBackStack()
                         showDialog = false
                     }
                 }
@@ -1255,7 +1605,6 @@ fun SerieField(serieNumero: String) {
 }
 
 
-
 @Composable
 fun VendedorSelector() {
     var expanded by remember { mutableStateOf(false) }
@@ -1295,7 +1644,9 @@ fun VendedorSelector() {
 
                     Text(
                         text = if (vendedor.isNotEmpty()) vendedor else "Vendedor",
-                        color = if (vendedor.isNotEmpty()) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.6f),
+                        color = if (vendedor.isNotEmpty()) Color(0xFF003366) else Color(0xFF003366).copy(
+                            alpha = 0.6f
+                        ),
                         fontSize = 16.sp,
                         fontWeight = if (vendedor.isNotEmpty()) FontWeight.Medium else FontWeight.Normal
                     )
@@ -1608,7 +1959,9 @@ fun ClienteSelector(
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = "Cliente",
-                        tint = if (clienteSeleccionado != null) Color(0xFF003366) else Color(0xFF999999),
+                        tint = if (clienteSeleccionado != null) Color(0xFF003366) else Color(
+                            0xFF999999
+                        ),
                         modifier = Modifier.size(24.dp)
                     )
 
@@ -1732,7 +2085,8 @@ fun ClienteSelector(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = cliente.name.firstOrNull()?.toString()?.uppercase() ?: "?",
+                                            text = cliente.name.firstOrNull()?.toString()
+                                                ?.uppercase() ?: "?",
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 16.sp
