@@ -4,16 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,15 +19,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sdrimsac_app.models.Affectation_igv_types
 import com.example.sdrimsac_app.models.ItemsForm
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
+import com.example.sdrimsac_app.ui.components.SelectorTarjeta
+import com.example.sdrimsac_app.ui.components.TextFieldTarjeta
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +41,7 @@ fun PurchasesTab(state: ItemsForm,
     var percentage_of_profit by remember { mutableStateOf(state.percentage_of_profit) }
     var suggestedSalePrice by remember { mutableStateOf("0.00") }
 
-    var expandedAffectationPurchase by remember { mutableStateOf(false) }
+//    var expandedAffectationPurchase by remember { mutableStateOf(false) }
 
     val selectedAffectationPurchase = affectation_igv_types.find { it.id == purchase_affectation_igv_type_id }
 
@@ -82,27 +78,10 @@ fun PurchasesTab(state: ItemsForm,
                     .padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF003366)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ShoppingCart,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
                 Column {
                     Text(
                         text = "Información de Compras",
-                        color = Color.Black,
+                        color = Color(0xFF003366),
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     )
@@ -116,35 +95,23 @@ fun PurchasesTab(state: ItemsForm,
             }
         }
 
-        // Campo: Tipo de afectación (compra)
-        ExposedDropdownMenuBox(
-            expanded = expandedAffectationPurchase,
-            onExpandedChange = { expandedAffectationPurchase = !expandedAffectationPurchase }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedTextField(
-                value = selectedAffectationPurchase?.description ?: "",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Affectacion") },
-                placeholder = { Text("Seleccione Afectacion igv") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedAffectationPurchase) },
-                modifier = Modifier.menuAnchor()
+            SelectorTarjeta(
+                label = "Affectacion",
+                valorSeleccionado = selectedAffectationPurchase?.description ?: "Seleccione Afectacion igv",
+                opciones = affectation_igv_types.map { it.description },
+                onValorSeleccionado = { selectedDescription ->
+                    affectation_igv_types.firstOrNull { it.description == selectedDescription }?.let { affectation ->
+                        purchase_affectation_igv_type_id = affectation.id
+                    }
+                },
+                icono = Icons.Default.Receipt, // Icono de recibo/ticket
+                modifier = Modifier.fillMaxWidth()
             )
-            ExposedDropdownMenu(
-                expanded = expandedAffectationPurchase,
-                onDismissRequest = { expandedAffectationPurchase = false }
-            ) {
-                affectation_igv_types.forEach { affectation_igv_types ->
-                    DropdownMenuItem(
-                        text = { Text(affectation_igv_types.description) },
-                        onClick = {
-                            //warehouse_id = warehouse.id.toString()
-                            purchase_affectation_igv_type_id = affectation_igv_types.id
-                            expandedAffectationPurchase = false
-                        }
-                    )
-                }
-            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -152,10 +119,10 @@ fun PurchasesTab(state: ItemsForm,
         // Fila: Precio unitario (compra) y Porcentaje de ganancia
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Precio unitario (compra)
-            TextFieldWithLabel(
+
+            TextFieldTarjeta(
                 value = purchase_unit_price,
                 onValueChange = {
                     purchase_unit_price = it
@@ -163,13 +130,14 @@ fun PurchasesTab(state: ItemsForm,
                         suggestedSalePrice = suggested
                     }
                 },
-                label = "Precio unitario (compra)",
+                label = "Precio U.",
                 placeholder = "0.00",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f) .padding(end = 8.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
             )
 
-            // Porcentaje de ganancia
-            TextFieldWithLabel(
+            TextFieldTarjeta(
                 value = percentage_of_profit,
                 onValueChange = {
                     percentage_of_profit = it
@@ -177,9 +145,11 @@ fun PurchasesTab(state: ItemsForm,
                         suggestedSalePrice = suggested
                     }
                 },
-                label = "Porcentaje de ganancia",
+                label = "Porcentaje",
                 placeholder = "0",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
             )
         }
 
@@ -193,21 +163,22 @@ fun PurchasesTab(state: ItemsForm,
         ) {
             Text(
                 text = "Precio de venta sugerido",
-                color = Color.Black,
-                fontSize = 14.sp,
+                color = Color(0xFF003366),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .background(Color.LightGray)
+                    .background(Color(0xFF003366).copy(alpha = 0.1f), shape = RoundedCornerShape(12.dp))
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(
                     text = "S/. $suggestedSalePrice",
-                    color = Color.Black,
+                    color = Color(0xFF003366),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )

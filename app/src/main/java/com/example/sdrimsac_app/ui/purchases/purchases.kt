@@ -1,5 +1,7 @@
 package com.example.sdrimsac_app.ui.purchases
 
+import android.content.Context
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,36 +15,61 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.example.sdrimsac_app.R
+import com.example.sdrimsac_app.ViewModel.PurchaseViewModel
+import com.example.sdrimsac_app.getSavedFqdn
+import com.example.sdrimsac_app.models.Purchases
+import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
+import com.example.sdrimsac_app.ui.components.LoadingDataCard
 
 
 @Composable
-fun PurchasesScreen(navController: NavHostController) {
+fun PurchasesScreen(navController: NavController, PurchaseViewModel: PurchaseViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -87,54 +114,235 @@ fun PurchasesScreen(navController: NavHostController) {
                     modifier = Modifier.size(32.dp)
                 )
             }
+            // Icono a la derecha
+            Spacer(modifier = Modifier.width(4.dp))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(25.dp))
+                    .background(Color.White)
+                    .weight(0.2f)
+                    .padding(2.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                IconButton(
+                    onClick = {
+                        navController.navigate("createPurchases") // Navegar a la pantalla de creación de guías de remisión
+                    },
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "purchase",
+                        tint = Color(0xFF003366),
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
         }
 
         // Contenido principal
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(5.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Fila superior
+            Spacer(modifier = Modifier.height(10.dp))
+
+            PurcharseCardScreen(PurcharseViewModel = PurchaseViewModel)
+        }
+    }
+}
+
+@Composable
+fun PurcharseCardScreen (
+    PurcharseViewModel: PurchaseViewModel
+) {
+    val context = LocalContext.current
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    val token = prefs.getString("token", null)
+
+    val purchases by PurcharseViewModel.purchases.observeAsState(emptyList())
+
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        Log.d("PurchasesScreen", "Token obtenido en LaunchedEffect: $token")
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            PurcharseViewModel.RecordPurchases(token, fqdn)
+        } else {
+            Log.e("PurchasesScreen", "Token o fqdn no disponibles")
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFC4C3B9)),
+        verticalArrangement = Arrangement.Top,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        val fqdn = getSavedFqdn(context) ?: ""
+        if (purchases.isEmpty()) {
+            // Indicador de carga
+            LoadingDataCard()
+        } else {
+            LazyColumn {
+                items(purchases) { doc ->
+                    PurcharseCard(
+                        doc = doc,
+                        PurcharseViewModel = PurcharseViewModel,
+                        fqdn = fqdn,
+                        token = token,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PurcharseCard(
+    doc: Purchases,
+    PurcharseViewModel: PurchaseViewModel,
+    fqdn: String,
+    token: String? = null
+) {
+    var showOptionsDialog by remember { mutableStateOf(false) }
+    var isProcessing by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier
+            .padding(vertical = 8.dp, horizontal = 8.dp)
+            .fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // Row principal: Información a la izquierda, Iconos a la derecha
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                PurchasesOption(
-                    icon = Icons.Default.Inbox,
-                    text = "Clientes",
-                    onClick = { /* Acción aquí */ }
-                )
-                PurchasesOption(
-                    icon = Icons.Default.TrendingUp,
-                    text = "Proveedores",
-                    onClick = { /* Acción aquí */ }
-                )
-                PurchasesOption(
-                    icon = Icons.Default.TrendingDown,
-                    text = "Categorias",
-                    onClick = { /* Acción aquí */ }
+                StatusChip(status = doc.state_type_payment_description ?: "Desconocido")
+
+                Text(
+                    text = doc.number,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 )
             }
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Fila inferior
+            // Información de la compra a la izquierda, Iconos a la derecha
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                PurchasesOption(
-                    icon = Icons.Default.History,
-                    text = "Marca",
-                    onClick = { /* Acción aquí */ }
+                // Información de la compra
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    // Información del proveedor
+                    CustomerInfoSection(doc = doc)
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Información de la compra
+                    PurchaseInfoSection(doc = doc)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusChip(status: String) {
+    val (backgroundColor, textColor) = when (status) {
+        "Pagado" -> Pair(Color(0xFF4CAF50), Color.White)
+        "Rechazado" -> Pair(Color(0xFFE53E3E), Color.White)
+        "Enviado" -> Pair(Color(0xFFEAD638), Color.Black)
+        "Por anular" -> Pair(Color(0xFFEAD638), Color.Black)
+        "Anulado" -> Pair(Color(0xFFE53E3E), Color.White)
+        else -> Pair(Color(0xFF848484), Color.White)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = backgroundColor,
+        modifier = Modifier.padding(0.dp)
+    ) {
+        Text(
+            text = status,
+            color = textColor,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.SemiBold
+            ),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)
+        )
+    }
+}
+
+@Composable
+private fun CustomerInfoSection(doc: Purchases) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = Color(0xFF003366).copy(alpha = 0.16f),
+                shape = RoundedCornerShape(8.dp)
+            )
+            .padding(14.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = null,
+                tint = Color(0xFF003366),
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            AutoScrollingTextSimple(
+                text = doc.supplier_name ?: "Proveedor no disponible",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (!doc.supplier_number.isNullOrEmpty()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Badge,
+                    contentDescription = null,
+                    tint = Color(0xFF003366),
+                    modifier = Modifier.size(16.dp)
                 )
-                PurchasesOption(
-                    icon = Icons.Default.Receipt,
-                    text = "Unidad de Medida",
-                    onClick = { /* Acción aquí */ }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "${doc.supplier_number}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF003366),
                 )
             }
         }
@@ -142,39 +350,81 @@ fun PurchasesScreen(navController: NavHostController) {
 }
 
 @Composable
-fun PurchasesOption(icon: ImageVector, text: String, onClick: () -> Unit) {
+private fun PurchaseInfoSection(doc: Purchases) {
     Column(
         modifier = Modifier
-            .width(120.dp)
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .fillMaxWidth()
+            .background(
+                color = Color(0xFF003366).copy(alpha = 0.1f),
+                shape = RoundedCornerShape(8.dp)
+            )
+            .padding(12.dp)
     ) {
-        // Contenedor circular para el icono
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = text,
-                tint = Color(0xFF003366),
-                modifier = Modifier.size(32.dp)
+            InfoItem(
+                icon = ImageVector.vectorResource(id = R.drawable.sol),
+                label = "Total",
+                value = doc.total ?: "0.00",
+//                isHighlighted = true
+            )
+            InfoItem(
+                icon = Icons.Default.Schedule,
+                label = "Fecha de emisión",
+                value = "${doc.date_of_issue ?: ""} ${(doc.time_of_issue ?: "").take(5)}"
             )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF003366),
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 4.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            InfoItem(
+                icon = Icons.Default.Person,
+                label = "Usuario",
+                value = doc.user_name ?: "Desconocido",
+            )
+        }
+    }
+}
+
+@Composable
+private fun InfoItem(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    isHighlighted: Boolean = false
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (isHighlighted) MaterialTheme.colorScheme.primary
+            else Color(0xFF6a6a6a),
+            modifier = Modifier.size(16.dp)
         )
+        Spacer(modifier = Modifier.width(8.dp))
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF6a6a6a), // Color gris oscuro
+            )
+            AutoScrollingTextSimple(
+                text = value,
+                fontSize = if (isHighlighted) 16.sp else 14.sp,
+                fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (isHighlighted) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }

@@ -70,6 +70,9 @@ dependencies {
 
     implementation("com.github.DantSu:ESCPOS-ThermalPrinter-Android:3.3.0")
 
+    implementation ("com.google.accompanist:accompanist-pager:0.32.0")
+    implementation ("com.google.accompanist:accompanist-pager-indicators:0.32.0")
+
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

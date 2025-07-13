@@ -45,14 +45,13 @@ class QotationsViewModel : ViewModel() {
     fun obtenerPdf(token: String, fqdn: String, external_id: String) {
         Log.d("DocumentsViewModel", "Token recibido: $token")
         Log.d("DocumentsViewModel", "Subdominio usado: $fqdn")
+        Log.d("PDF_REQUEST", "URL: $fqdn/quotations/download/$external_id/ticket")
         val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
         viewModelScope.launch {
             try {
                 //val response = apiService.downloadFile("Bearer $token", external_id)
-                val response = apiService.downloadFile(
+                val response = apiService.downloadFileQo(
                     token = "Bearer $token",
-                    model = "document",
-                    type = "pdf",
                     externalId = external_id,
                     format = "ticket"
                 )
@@ -60,11 +59,16 @@ class QotationsViewModel : ViewModel() {
                     val pdfBody = response.body() // Aquí tienes el PDF como ResponseBody
                     _pdfResponse.value = pdfBody  // Notifica a la UI para mostrar o guardar el PDF
                 } else {
-                    Log.e("DocumentsViewModel", "Error HTTP: ${response.code()} - ${response.errorBody()?.string()}")
+                    Log.d("PDF_REQUEST", "URL: $fqdn")
+                    Log.e("QotationsViewModel", "Error HTTP: ${response.code()} - ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
                 Log.e("DocumentsViewModel", "Excepción al llamar API: ${e.message}", e)
             }
         }
+    }
+
+    fun resetPdfState() {
+        _pdfResponse.value = null
     }
 }

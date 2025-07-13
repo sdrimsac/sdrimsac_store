@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -27,7 +29,8 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.example.sdrimsac_app.models.Unit_types
 import com.example.sdrimsac_app.models.Warehouse
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
+import com.example.sdrimsac_app.ui.components.SelectorTarjeta
+import com.example.sdrimsac_app.ui.components.TextFieldTarjeta
 
 val gson = Gson()
 val newItem = ItemUnitTypes(
@@ -84,7 +87,7 @@ fun PriceListTab(
                 Column {
                     Text(
                         text = "Lista de Precios",
-                        color = Color.Black,
+                        color = Color(0xFF003366),
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     )
@@ -102,7 +105,7 @@ fun PriceListTab(
                         .clip(RoundedCornerShape(50))
                         .background(
                             if ((state.item_unit_types?.size ?: 0) >= 5) Color(0xFFFFEBEE)
-                            else Color(0xFFE8F5E9)
+                            else Color(0xFFe8eef5)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -110,7 +113,7 @@ fun PriceListTab(
                         text = "${state.item_unit_types?.size}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = if ((state.item_unit_types?.size ?: 0) >= 5) Color.Red else Color(0xFF2E7D32)
+                        color = if ((state.item_unit_types?.size ?: 0) >= 5) Color.Red else Color(0xFF003366)
                     )
                 }
             }
@@ -200,7 +203,7 @@ fun PriceListTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 32.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF003366).copy(alpha = 0.1f))
             ) {
                 Column(
                     modifier = Modifier
@@ -286,8 +289,8 @@ fun EditPriceDialog(
     var qty_free by remember(item.id) { mutableStateOf(item.qty_free) }
     var unique_code by remember(item.id) { mutableStateOf(item.unique_code) }
 
-    var expandedUnitType by remember { mutableStateOf(false) }
-    var expandedWarehouse by remember { mutableStateOf(false) }
+//    var expandedUnitType by remember { mutableStateOf(false) }
+//    var expandedWarehouse by remember { mutableStateOf(false) }
     val selectedUnitType = unit_types.find { it.id == unit_type_id }
     val selectedWarehouse = warehouses.find { it.id == warehouse_id.toIntOrNull() }
 
@@ -300,9 +303,9 @@ fun EditPriceDialog(
     ) {
         Card(
             modifier = Modifier
-                .fillMaxWidth(0.95f)
+                .fillMaxWidth(0.98f)
                 .fillMaxHeight(0.9f)
-                .padding(16.dp),
+                .padding(vertical = 16.dp, horizontal = 8.dp),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             shape = RoundedCornerShape(16.dp)
@@ -395,7 +398,7 @@ fun EditPriceDialog(
                         .fillMaxWidth()
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(24.dp)
+                        .padding(vertical = 16.dp, horizontal = 10.dp)
                 ) {
                     // Sección: Información básica
                     Text(
@@ -403,70 +406,60 @@ fun EditPriceDialog(
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = Color(0xFF003366),
-                        modifier = Modifier.padding(bottom = 16.dp)
+                        modifier = Modifier.padding(bottom = 14.dp)
                     )
 
                     // Fila 1: Código de política y Unidad de medida
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextFieldWithLabel(
+                        TextFieldTarjeta(
                             value = unique_code,
                             onValueChange = { newValue -> unique_code = newValue },
                             label = "Código de política",
                             placeholder = "Ej: POL-001",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ExposedDropdownMenuBox(
-                            expanded = expandedUnitType,
-                            onExpandedChange = { expandedUnitType = !expandedUnitType },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            OutlinedTextField(
-                                value = selectedUnitType?.description ?: "",
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Unid. medida") },
-                                placeholder = { Text("Seleccione unidad de medida") },
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedUnitType) },
-                                modifier = Modifier.menuAnchor()
-                            )
-                            ExposedDropdownMenu(
-                                expanded = expandedUnitType,
-                                onDismissRequest = { expandedUnitType = false }
-                            ) {
-                                unit_types.forEach { unit_types ->
-                                    DropdownMenuItem(
-                                        text = { Text(unit_types.description) },
-                                        onClick = {
-                                            unit_type_id = unit_types.id
-                                            expandedUnitType = false
-                                        }
-                                    )
+                        SelectorTarjeta(
+                            label = "Unid. medida",
+                            valorSeleccionado = selectedUnitType?.description ?: "Seleccione unidad de medida",
+                            opciones = unit_types.map { it.description },
+                            onValorSeleccionado = { selectedDescription ->
+                                unit_types.firstOrNull { it.description == selectedDescription }?.let { unitType ->
+                                    unit_type_id = unitType.id
                                 }
-                            }
-                        }
+                            },
+                            icono = Icons.Default.Straighten, // Icono de medida
+                            modifier = Modifier
+                                .weight(1f),
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Fila 2: Descripción
-                    TextFieldWithLabel(
-                        value = description,
-                        onValueChange = { newValue -> description = newValue },
-                        label = "Descripción",
-                        placeholder = "Descripción de la política de precios",
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextFieldTarjeta(
+                            value = description,
+                            onValueChange = { newValue -> description = newValue },
+                            label = "Descripción",
+                            placeholder = "Descripción",
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(24.dp))
                     Divider()
@@ -478,105 +471,100 @@ fun EditPriceDialog(
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = Color(0xFF003366),
-                        modifier = Modifier.padding(bottom = 16.dp)
+                        modifier = Modifier.padding(bottom = 14.dp)
                     )
 
                     // Fila 3: Cantidad y Precio unitario 1
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        TextFieldWithLabel(
+                        TextFieldTarjeta(
                             value = quantity_unit,
                             onValueChange = { newValue -> quantity_unit = newValue },
                             label = "Cantidad",
                             placeholder = "0",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
                         )
-                        TextFieldWithLabel(
+                        TextFieldTarjeta(
                             value = price1,
                             onValueChange = { newValue -> price1 = newValue },
-                            label = "Precio unitario 1",
+                            label = "Precio U. 1",
                             placeholder = "0.00",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     // Fila 4: Precio unitario 2 y Precio unitario 3
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        TextFieldWithLabel(
+                        TextFieldTarjeta(
                             value = price2,
                             onValueChange = { newValue -> price2 = newValue },
-                            label = "Precio unitario 2",
+                            label = "Precio U. 2",
                             placeholder = "0.00",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f) .padding(end = 8.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
                         )
-                        TextFieldWithLabel(
+                        TextFieldTarjeta(
                             value = price3,
                             onValueChange = { newValue -> price3 = newValue },
-                            label = "Precio unitario 3",
+                            label = "Precio U. 3",
                             placeholder = "0.00",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     // Fila 5: Precio por defecto y Almacén
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextFieldWithLabel(
+                        TextFieldTarjeta(
                             value = price_default,
                             onValueChange = { newValue -> price_default = newValue },
                             label = "Precio por defecto",
                             placeholder = "0.00",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f),
+                            singleLine = true,
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
 
-                        ExposedDropdownMenuBox(
-                            expanded = expandedWarehouse,
-                            onExpandedChange = { expandedWarehouse = !expandedWarehouse },
-                        ) {
-                            OutlinedTextField(
-                                value = selectedWarehouse?.description ?: "",
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Almacén") },
-                                placeholder = { Text("Selecciona almacén") },
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedWarehouse) },
-                                modifier = Modifier.menuAnchor()
-                            )
-                            ExposedDropdownMenu(
-                                expanded = expandedWarehouse,
-                                onDismissRequest = { expandedWarehouse = false }
-                            ) {
-                                warehouses.forEach { warehouse ->
-                                    DropdownMenuItem(
-                                        text = { Text(warehouse.description) },
-                                        onClick = {
-                                            //warehouse_id = warehouse.id.toString()
-                                            warehouse_id = warehouse.id.toString()
-                                            expandedWarehouse = false
-                                        }
-                                    )
+                        SelectorTarjeta(
+                            label = "Almacén",
+                            valorSeleccionado = selectedWarehouse?.description ?: "Selecciona almacén",
+                            opciones = warehouses.map { it.description },
+                            onValorSeleccionado = { selectedDescription ->
+                                warehouses.firstOrNull { it.description == selectedDescription }?.let { warehouse ->
+                                    warehouse_id = warehouse.id.toString()
                                 }
-                            }
-                        }
+                            },
+                            icono = Icons.Default.Store, // Icono de almacén
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
                     // Indicador de rangos configurados
@@ -662,21 +650,6 @@ fun EditPriceDialog(
     }
 }
 
-// Necesitamos agregar el icono QrCodeScanner a los imports de material icons
-// Si no está disponible en material icons filled, podemos usar una alternativa:
-@Composable
-fun QrCodeScannerIcon(
-    modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current
-) {
-    Icon(
-        imageVector = Icons.Default.QrCodeScanner, // Alternativa si QrCodeScanner no está disponible
-        contentDescription = "Escanear código",
-        tint = tint,
-        modifier = modifier
-    )
-}
-
 @Composable
 fun PriceListItemCard(
     item: ItemUnitTypes,
@@ -692,7 +665,7 @@ fun PriceListItemCard(
             defaultElevation = 2.dp,
             hoveredElevation = 8.dp
         ),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF003366).copy(alpha = 0.1f)),
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(
@@ -729,6 +702,7 @@ fun PriceListItemCard(
                         Text(
                             text = "Lista de Precios",
                             fontWeight = FontWeight.Bold,
+                            color = Color(0xFF003366),
                             fontSize = 18.sp
                         )
                         if (item.unique_code.isNotEmpty()) {
@@ -861,20 +835,6 @@ fun PriceListItemCard(
                                 )
                             }
 
-                            if (item.warehouse_id.isNotEmpty()) {
-                                InfoCard(
-                                    label = "Almacén",
-                                    value = item.warehouse_id,
-                                    icon = Icons.Default.Home
-                                )
-                            }
-                        }
-
-                        // Columna derecha - Precios
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
                             if (item.price_default.isNotEmpty()) {
                                 PriceCard(
                                     label = "Precio por defecto",
@@ -882,6 +842,15 @@ fun PriceListItemCard(
                                     isDefault = true
                                 )
                             }
+
+
+                        }
+
+                        // Columna derecha - Precios
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
 
                             if (item.price1.isNotEmpty()) {
                                 PriceCard(
@@ -903,6 +872,19 @@ fun PriceListItemCard(
                                     value = item.price3
                                 )
                             }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (item.warehouse_id.isNotEmpty()) {
+                            InfoCard(
+                                label = "Almacén",
+                                value = item.warehouse_id,
+                                icon = Icons.Default.Home
+                            )
                         }
                     }
                 }

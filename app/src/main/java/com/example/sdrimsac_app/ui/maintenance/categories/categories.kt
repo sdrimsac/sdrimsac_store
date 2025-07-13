@@ -72,11 +72,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.rememberImagePainter
+import com.example.sdrimsac_app.ViewModel.CategoryFormEditViewModel
+import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import kotlinx.coroutines.delay
 
 
 @Composable
 fun CategoryScreen(navController: NavHostController, CategoryViewModel: CategoryViewModel = viewModel()) {
+
+    var showEditModal by remember { mutableStateOf(false) }
+    var selectedCategoryId by remember { mutableStateOf("") }
+    val categoryEditViewModel = viewModel<CategoryFormEditViewModel>()
 
     val context = LocalContext.current
     var searchText by remember { mutableStateOf("") }
@@ -246,53 +252,9 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Mostrar indicador de carga si isLoading es verdadero
-        if (isLoading == true) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.White.copy(alpha = 0.9f)), // Fondo semitransparente
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Spinner circular con animación
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(48.dp),
-                        color = Color(0xFF003366),
-                        strokeWidth = 4.dp
-                    )
-
-                    // Texto con efecto de gradiente
-                    Text(
-                        text = "Cargando categorías...",
-                        style = TextStyle(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Medium,
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFF003366),
-                                    Color(0xFF5A8FB0)
-                                )
-                            ),
-                            shadow = Shadow(
-                                color = Color(0xFF003366).copy(alpha = 0.3f),
-                                offset = Offset(1f, 1f),
-                                blurRadius = 4f
-                            )
-                        )
-                    )
-
-                    // Texto secundario
-                    Text(
-                        text = "Por favor espere",
-                        color = Color(0xFF003366).copy(alpha = 0.7f),
-                        fontSize = 14.sp
-                    )
-                }
-            }
+        if (filteredCategory.isEmpty()) {
+            // Indicador de carga
+            LoadingDataCard()
         } else {
             LazyColumn(
                 modifier = Modifier
@@ -306,7 +268,10 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { /* Acción */ },
+                            .clickable {
+                                selectedCategoryId = category.id.toString()
+                                showEditModal = true
+                            },
                         shape = RoundedCornerShape(16.dp),
                         color = Color.White,
                         shadowElevation = 3.dp,
@@ -433,4 +398,18 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
             onRecargar = { recargarCategory() }
         )
     }
+
+    if (showEditModal) {
+        FormCategoryEdit(
+            categoryId = selectedCategoryId,
+            context = context,
+            onRecargar = { recargarCategory() },
+            categoryEditViewModel = categoryEditViewModel,
+            onCancel = { showEditModal = false},
+            onSave = { newCategory ->
+                showEditModal = false
+            }
+        )
+    }
+
 }

@@ -58,9 +58,15 @@ import kotlinx.coroutines.delay
 import com.example.sdrimsac_app.ui.components.AppFooter // Importa el nuevo componente
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import java.net.URLEncoder
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.DisposableEffect
+import java.net.InetAddress
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,6 +103,29 @@ fun HomeScreen(username: String = "Juan", navController: NavController) {
 
 @Composable
 fun HeaderSection(username: String) {
+    var pingResult by remember { mutableStateOf<Pair<Int?, String>?>(null) }
+    val handler = remember { Handler(Looper.getMainLooper()) }
+    val pingRunnable = remember { object : Runnable {
+        override fun run() {
+            CoroutineScope(Dispatchers.IO).launch {
+                val result = pingServer("8.8.8.8")
+                handler.post {
+                    pingResult = result
+                }
+            }
+            handler.postDelayed(this, 5000) // Actualizar cada 5 segundos
+        }
+    }}
+
+    LaunchedEffect(Unit) {
+        handler.post(pingRunnable)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            handler.removeCallbacks(pingRunnable)
+        }
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -120,8 +149,8 @@ fun HeaderSection(username: String) {
                 alignment = Alignment.CenterStart
             )
 
-            // Espacio central (para mantener el texto centrado)
-            Spacer(modifier = Modifier.weight(1f))
+            // Indicador de conexión (centro)
+            PingIndicator(pingResult, Modifier.weight(1f))
 
             // Imagen derecha
             Image(
@@ -167,6 +196,61 @@ fun HeaderSection(username: String) {
                 fontWeight = FontWeight.Medium,
             )
         }
+    }
+}
+
+@Composable
+fun PingIndicator(pingResult: Pair<Int?, String>?, modifier: Modifier = Modifier) {
+    val (pingTime, status) = pingResult ?: (null to "Verificando...")
+    val color = when {
+        pingTime == null -> Color.Gray
+        pingTime < 100 -> Color(0xFF4CAF50)  // Verde
+        pingTime < 200 -> Color(0xFFFFC107)  // Amarillo
+        else -> Color(0xFFF44336)            // Rojo
+    }
+
+    Box(
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.5f))
+            .padding(4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = status,
+                color = Color.White,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            pingTime?.let {
+                Text(
+                    text = "$pingTime ms",
+                    color = color,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+// Función para realizar el ping
+private fun pingServer(ipAddress: String): Pair<Int?, String> {
+    return try {
+        val startTime = System.currentTimeMillis()
+        val address = InetAddress.getByName(ipAddress)
+        if (address.isReachable(2000)) {
+            val pingTime = System.currentTimeMillis() - startTime
+            Pair(pingTime.toInt(), "Conectado")
+        } else {
+            Pair(null, "Sin conexión")
+        }
+    } catch (e: Exception) {
+        Pair(null, "Error de red")
     }
 }
 

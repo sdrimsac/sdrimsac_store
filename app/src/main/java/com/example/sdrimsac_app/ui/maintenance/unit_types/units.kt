@@ -76,6 +76,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.pointer.pointerInput
+import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.maintenance.brands.BrandsForm
 
 
@@ -161,7 +162,7 @@ fun unitsScreen(navController: NavHostController, UnitViewModel: UnitViewModel =
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         // Fila de búsqueda y botón
         Row(
@@ -256,107 +257,112 @@ fun unitsScreen(navController: NavHostController, UnitViewModel: UnitViewModel =
             //}
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        // Lista de unidades de medida
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(vertical = 8.dp)
-        ) {
-            items(filteredUnit) { unit ->
-                var isPressed by remember { mutableStateOf(false) }
+        if (filteredUnit.isEmpty()) {
+            // Indicador de carga
+            LoadingDataCard()
+        } else {
+            // Lista de unidades de medida
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(vertical = 8.dp)
+            ) {
+                items(filteredUnit) { unit ->
+                    var isPressed by remember { mutableStateOf(false) }
 
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .scale(if (isPressed) 0.95f else 1f)
-                        .alpha(if (isPressed) 0.8f else 1f)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { /* Acción al hacer clic */ }
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onPress = {
-                                    isPressed = true
-                                    tryAwaitRelease()
-                                    isPressed = false
-                                }
-                            )
-                        },
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (isPressed) Color(0xFFF8F9FA) else Color.White,
-                    shadowElevation = if (isPressed) 2.dp else 8.dp,
-                    tonalElevation = 2.dp
-                ) {
-                    Row(
+                    Surface(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .fillMaxWidth()
+                            .scale(if (isPressed) 0.95f else 1f)
+                            .alpha(if (isPressed) 0.8f else 1f)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { /* Acción al hacer clic */ }
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onPress = {
+                                        isPressed = true
+                                        tryAwaitRelease()
+                                        isPressed = false
+                                    }
+                                )
+                            },
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (isPressed) Color(0xFFF8F9FA) else Color.White,
+                        shadowElevation = if (isPressed) 2.dp else 8.dp,
+                        tonalElevation = 2.dp
                     ) {
                         Row(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Icon container with full ID
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        brush = Brush.linearGradient(
-                                            colors = listOf(
-                                                Color(0xFF003366),
-                                                Color(0xFF004080)
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Icon container with full ID
+                                Box(
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            brush = Brush.linearGradient(
+                                                colors = listOf(
+                                                    Color(0xFF003366),
+                                                    Color(0xFF004080)
+                                                )
                                             )
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = unit.id ?: "",
-                                    color = Color.White,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            // Content with symbol and description
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = unit.description ?: "",
-                                    fontSize = 17.sp,
-                                    color = Color(0xFF003366),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    lineHeight = 18.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-
-                                // Symbol with badge style
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = Color(0xFF003366).copy(alpha = 0.1f),
-                                    modifier = Modifier.wrapContentWidth()
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = unit.symbol ?: "",
-                                        fontSize = 15.sp,
+                                        text = unit.id ?: "",
+                                        color = Color.White,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF003366),
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                }
+
+                                // Content with symbol and description
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = unit.description ?: "",
+                                        fontSize = 17.sp,
+                                        color = Color(0xFF003366),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        lineHeight = 18.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+
+                                    // Symbol with badge style
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = Color(0xFF003366).copy(alpha = 0.1f),
+                                        modifier = Modifier.wrapContentWidth()
+                                    ) {
+                                        Text(
+                                            text = unit.symbol ?: "",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF003366),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -364,6 +370,5 @@ fun unitsScreen(navController: NavHostController, UnitViewModel: UnitViewModel =
                 }
             }
         }
-
     }
 }

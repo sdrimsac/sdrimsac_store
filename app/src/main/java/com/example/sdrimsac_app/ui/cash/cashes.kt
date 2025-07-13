@@ -248,6 +248,7 @@ fun CajaScreen(navController: NavHostController) {
                                     }
                                 },
                                 onPriceChange = { newPrice ->
+                                    // Actualizar el precio en el producto
                                     val updatedProduct = selectedProduct.product.copy(sale_unit_price = newPrice)
                                     cajaViewModel.updateProduct(
                                         index,
@@ -897,6 +898,59 @@ fun ActionButton(
         }
     }
 }
+
+//fun FacturaItem() {
+//    Column(
+//        modifier = Modifier
+//            .fillMaxWidth()
+//            .padding(16.dp)
+//            .border(1.dp, Color.Gray)
+//            .padding(16.dp)
+//    ) {
+//        // Descripción del producto
+//        Row(
+//            modifier = Modifier.fillMaxWidth(),
+//            verticalAlignment = Alignment.CenterVertically
+//        ) {
+//            Column(modifier = Modifier.weight(3f)) {
+//                Text(
+//                    text = "CABLE UTP CAT 5E DE METRO",
+//                    fontSize = 16.sp,
+//                    fontWeight = FontWeight.Bold
+//                )
+//                Text(
+//                    text = "Código: cable-utp",
+//                    fontSize = 14.sp,
+//                    color = Color.Gray
+//                )
+//            }
+//        }
+//
+//        Spacer(modifier = Modifier.height(16.dp))
+//
+//        // Precios y cantidades
+//        Row(
+//            modifier = Modifier.fillMaxWidth(),
+//            horizontalArrangement = Arrangement.SpaceBetween
+//        ) {
+//            Column {
+//                Text("Precio Unitario", fontSize = 14.sp)
+//                Text("S/", fontSize = 14.sp)
+//                Text("1,00", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+//            }
+//
+//            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+//                Text("Cantidad", fontSize = 14.sp)
+//                Text("1", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+//            }
+//
+//            Column(horizontalAlignment = Alignment.End) {
+//                Text("Subtotal", fontSize = 14.sp)
+//                Text("S/ 1,00", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+//            }
+//        }
+//    }
+//}
 
 @Composable
 fun SelectedProductItem(

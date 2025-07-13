@@ -23,7 +23,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.ui.documents.DocumentsOption
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.scale
 
 @Composable
 fun MaintencesScreen(navController: NavHostController) {
@@ -126,7 +133,7 @@ fun MaintencesScreen(navController: NavHostController) {
                 Box(modifier = Modifier.weight(0.3f)) {
                     MaintenceOption(
                         icon = Icons.Default.Bookmark,
-                        text = "Marca",
+                        text = "Marcas",
                         onClick = { navController.navigate("brands") }
                     )
                 }
@@ -230,20 +237,37 @@ fun MaintenceOption(
     text: String,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = tween(100),
+        label = "buttonScale"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(
+                    bounded = true,
+                    radius = 100.dp,
+                    color = Color(0x66003366)
+                ),
+                onClick = onClick
+            )
+            .scale(scale)
             .padding(4.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth() // Ocupa todo el ancho disponible
-                .wrapContentHeight(), // Altura según contenido
+                .fillMaxWidth()
+                .wrapContentHeight(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Contenedor circular para el icono
             Box(
                 modifier = Modifier
                     .size(72.dp)
@@ -269,14 +293,11 @@ fun MaintenceOption(
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
-                    .fillMaxWidth() // Ocupa todo el ancho
+                    .fillMaxWidth()
                     .padding(horizontal = 4.dp),
-                maxLines = 2, // Máximo 2 líneas
-                overflow = TextOverflow.Ellipsis // ... si es muy largo
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
-
-
-

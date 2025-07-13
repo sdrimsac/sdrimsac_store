@@ -13,7 +13,7 @@ import retrofit2.Response
 class FormBrandViewModel : ViewModel() {
 
     private var apiService: ApiService? = null
-    private var isApiInitialized = false
+    internal var isApiInitialized = false
 
     fun initializeApiService(fqdn: String) {
         if (!isApiInitialized) {
@@ -25,11 +25,13 @@ class FormBrandViewModel : ViewModel() {
     fun saveBrand(
         token: String,
         name: String,
+        id: Int,
         onResult: (Boolean) -> Unit
     ) {
         Log.d("SUPLIERSFormViewModel", "SUPLLIER llamado con: name=$name")
         viewModelScope.launch {
             val BrandForm = BrandForm(
+                id = id,
                 name = name,
             )
             Log.d("SUPLIERSFormViewModel", "Objeto SupliersForm creado: $BrandForm")

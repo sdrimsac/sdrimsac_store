@@ -14,19 +14,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,7 +39,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.launch
@@ -76,6 +68,12 @@ import okhttp3.MediaType.Companion.toMediaType
 import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.sdrimsac_app.ui.components.ElegantCheckbox
+import com.example.sdrimsac_app.ui.components.SelectorTarjeta
+import com.example.sdrimsac_app.ui.components.TextFieldConBotonAccion
+import com.example.sdrimsac_app.ui.components.TextFieldTarjeta
 
 const val REMOVE_BG_API_KEY = "ANGQYQoNmN4nKVXYBxKtruVB"
 
@@ -133,13 +131,13 @@ fun GeneralTab(state: ItemsForm,
     //var item_type_id by remember { mutableStateOf(state.item_type_id) }
 
     //var expanded by remember { mutableStateOf(false) }
-    var expandedWarehouse by remember { mutableStateOf(false) }
-    var expandedCategory by remember { mutableStateOf(false) }
-    var expandedBrand by remember { mutableStateOf(false) }
-    var expandedAffectation by remember { mutableStateOf(false) }
-    var expandedCurrency by remember { mutableStateOf(false) }
-    var expandedArea by remember { mutableStateOf(false) }
-    var expandedUnitType by remember { mutableStateOf(false) }
+//    var expandedWarehouse by remember { mutableStateOf(false) }
+//    var expandedCategory by remember { mutableStateOf(false) }
+//    var expandedBrand by remember { mutableStateOf(false) }
+//    var expandedAffectation by remember { mutableStateOf(false) }
+//    var expandedCurrency by remember { mutableStateOf(false) }
+//    var expandedArea by remember { mutableStateOf(false) }
+//    var expandedUnitType by remember { mutableStateOf(false) }
 
     //val selectedWarehouse = warehouses.find { it.id == warehouse_id.toIntOrNull() }
     val selectedWarehouse = warehouses.find { it.id == warehouse_id.value.toIntOrNull() }
@@ -415,149 +413,93 @@ fun GeneralTab(state: ItemsForm,
         // Fila principal que contiene los campos de código y la imagen
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 16.dp)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             // Columna para los códigos (ocupa 60% del espacio)
             Column(
                 modifier = Modifier
                     .weight(0.6f)
-                    .padding(end = 16.dp)
+                    .padding(end = 16.dp),
             ) {
-                // Campo Código Interno con botón de escáner
-                Text(
-                    text = "Código Interno",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Black,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-
-                Row(
+                TextFieldConBotonAccion(
+                    value = internal_id,
+                    onValueChange = { internal_id = it },
+                    label = "C. Interno",
+                    placeholder = "0001",
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextField(
-                        value = internal_id,
-                        onValueChange = { internal_id = it },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
-                        placeholder = {
-                            Text("Introduce código interno", color = Color.Gray)
-                        },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.LightGray,
-                            unfocusedContainerColor = Color.LightGray,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        singleLine = true
-                    )
-                    // Botón para escanear código de barras
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .background(
-                                Color(0xFF003366),
-                                RoundedCornerShape(8.dp)
+                    singleLine = true,
+                    actionIcon = {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .background(
+                                    Color(0xFF003366),
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable { startBarcodeScanner(true) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.QrCodeScanner,
+                                contentDescription = "Escanear código de barras",
+                                tint = Color.White
                             )
-                            .clickable {
-                                startBarcodeScanner(true) // Indica que es para el código interno
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCodeScanner,
-                            contentDescription = "Escanear código de barras",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
+                        }
                     }
-                }
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Campo Código Externo con botón de escáner
-                Text(
-                    text = "Código Externo",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Black,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextField(
-                        value = barcode,
-                        onValueChange = { barcode = it },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
-                        placeholder = {
-                            Text("Introduce código externo", color = Color.Gray)
-                        },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.LightGray,
-                            unfocusedContainerColor = Color.LightGray,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        singleLine = true
-                    )
-                    // Botón para escanear código de barras
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .background(
-                                Color(0xFF003366),
-                                RoundedCornerShape(8.dp)
+                TextFieldConBotonAccion(
+                    value = barcode,
+                    onValueChange = { barcode = it },
+                    label = "C. Externo",
+                    placeholder = "0001",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp),
+                    singleLine = true,
+                    actionIcon = {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .background(
+                                    Color(0xFF003366),
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .clickable { startBarcodeScanner(false) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.QrCodeScanner,
+                                contentDescription = "Escanear código de barras",
+                                tint = Color.White,
                             )
-                            .clickable {
-                                startBarcodeScanner(false) // Indica que es para el código externo
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCodeScanner,
-                            contentDescription = "Escanear código de barras",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
+                        }
                     }
-                }
+                )
             }
 
             // Recuadro para la imagen (ocupa 40% del espacio)
             Column(
                 modifier = Modifier.weight(0.4f)
             ) {
-                Text(
-                    text = "Imagen del Producto",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Black,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White)
+                        .background(Color(0xFFF5F5F5))
                         .clickable { showImageOptionsMenu = true },
                     contentAlignment = Alignment.Center
                 ) {
                     if (imageUri != null) {
                         // Mostrar la imagen seleccionada con un botón de cambiar
                         Box(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xFFF5F5F5)),
                             contentAlignment = Alignment.Center
                         ) {
                             // Mostrar imagen procesada si está disponible, si no la original
@@ -839,257 +781,174 @@ fun GeneralTab(state: ItemsForm,
             }
         }
 
-        // SECCIÓN 1: Campos básicos
-        TextFieldWithLabel(
+        Spacer(modifier = Modifier.height(13.dp))
+
+        TextFieldTarjeta(
             value = description,
             onValueChange = { description = it },
             label = "Nombre del Producto",
-            placeholder = "Introduce el nombre del producto"
+            placeholder = "Nombre del Producto",
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
         if (configuration != null && configuration.show_second_name_external_code == true) {
-            TextFieldWithLabel(
+            TextFieldTarjeta(
                 value = second_name,
                 onValueChange = { second_name = it },
                 label = "Nombre Secundario",
-                placeholder = "Introduce nombre secundario"
+                placeholder = "Nombre Secundario",
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
             )
+            Spacer(modifier = Modifier.height(13.dp))
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        ExposedDropdownMenuBox(
-            expanded = expandedWarehouse,
-            onExpandedChange = { expandedWarehouse = !expandedWarehouse }
-        ) {
-            OutlinedTextField(
-                value = selectedWarehouse?.description ?: "",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Almacén") },
-                placeholder = { Text("Selecciona almacén") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedWarehouse) },
-                modifier = Modifier.menuAnchor()
-            )
-            ExposedDropdownMenu(
-                expanded = expandedWarehouse,
-                onDismissRequest = { expandedWarehouse = false }
-            ) {
-                warehouses.forEach { warehouse ->
-                    DropdownMenuItem(
-                        text = { Text(warehouse.description) },
-                        onClick = {
-                            //warehouse_id = warehouse.id.toString()
-                            //warehouse_id = warehouse.id.toString()
-                            warehouse_id.value = warehouse.id.toString()
-                            expandedWarehouse = false
-                        }
-                    )
+        SelectorTarjeta(
+            label = "Almacén",
+            valorSeleccionado = selectedWarehouse?.description ?: "",
+            opciones = warehouses.map { it.description },
+            icono = Icons.Default.Warehouse,
+            onValorSeleccionado = { selectedDescription ->
+                // Buscar el almacén correspondiente por descripción
+                warehouses.firstOrNull { it.description == selectedDescription }?.let { warehouse ->
+                    warehouse_id.value = warehouse.id.toString()
                 }
-            }
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
-        ExposedDropdownMenuBox(
-            expanded = expandedCategory,
-            onExpandedChange = { expandedCategory = !expandedCategory }
-        ) {
-            OutlinedTextField(
-                value = selectedCategories?.name ?: "",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Categoria") },
-                placeholder = { Text("Selecciona categoria") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCategory) },
-                modifier = Modifier.menuAnchor()
-            )
-            ExposedDropdownMenu(
-                expanded = expandedCategory,
-                onDismissRequest = { expandedCategory = false }
-            ) {
-                categories.forEach { categories ->
-                    DropdownMenuItem(
-                        text = { Text(categories.name) },
-                        onClick = {
-                            //warehouse_id = warehouse.id.toString()
-                            category_id = categories.id.toString()
-                            expandedCategory = false
-                        }
-                    )
+        SelectorTarjeta(
+            label = "Categoria",
+            valorSeleccionado = selectedCategories?.name ?: "",
+            opciones = categories.map { it.name },
+            icono = Icons.Default.Category,
+            onValorSeleccionado = { selectedName ->
+                categories.firstOrNull { it.name == selectedName }?.let { category ->
+                    category_id = category.id.toString()
                 }
-            }
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
-        ExposedDropdownMenuBox(
-            expanded = expandedBrand,
-            onExpandedChange = { expandedBrand = !expandedBrand }
-        ) {
-            OutlinedTextField(
-                value = selectedBrands?.name ?: "",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Marca") },
-                placeholder = { Text("Seleccione marca") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedBrand) },
-                modifier = Modifier.menuAnchor()
-            )
-            ExposedDropdownMenu(
-                expanded = expandedBrand,
-                onDismissRequest = { expandedBrand = false }
-            ) {
-                brands.forEach { brands ->
-                    DropdownMenuItem(
-                        text = { Text(brands.name) },
-                        onClick = {
-                            //warehouse_id = warehouse.id.toString()
-                            brand_id = brands.id.toString()
-                            expandedBrand = false
-                        }
-                    )
+        SelectorTarjeta(
+            label = "Marca",
+            valorSeleccionado = selectedBrands?.name ?: "",
+            opciones = brands.map { it.name },
+            icono = Icons.Default.BrandingWatermark,
+            onValorSeleccionado = { selectedName ->
+                brands.firstOrNull { it.name == selectedName }?.let { brand ->
+                    brand_id = brand.id.toString()
                 }
-            }
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
-        TextFieldWithLabel(
+        TextFieldTarjeta(
             value = model,
             onValueChange = { model = it },
             label = "Modelo",
-            placeholder = "Introduce modelo"
+            placeholder  = "Modelo",
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
         if (unit_type_id != "ZZ") {
-
-            TextFieldWithLabel(
+            TextFieldTarjeta(
                 value = quality,
-                onValueChange = { quality = it },
+                onValueChange = { quality = it},
                 label = "Calidad",
-                placeholder = "Selecciona calidad"
+                placeholder = "Calidad",
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
             )
-
+            Spacer(modifier = Modifier.height(13.dp))
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        ExposedDropdownMenuBox(
-            expanded = expandedAffectation,
-            onExpandedChange = { expandedAffectation = !expandedAffectation }
-        ) {
-            OutlinedTextField(
-                value = selectedAffectation?.description ?: "",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Afectacion") },
-                placeholder = { Text("Seleccione Afectacion igv") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedAffectation) },
-                modifier = Modifier.menuAnchor()
-            )
-            ExposedDropdownMenu(
-                expanded = expandedAffectation,
-                onDismissRequest = { expandedAffectation = false }
-            ) {
-                affectation_igv_types.forEach { affectation_igv_types ->
-                    DropdownMenuItem(
-                        text = { Text(affectation_igv_types.description) },
-                        onClick = {
-                            //warehouse_id = warehouse.id.toString()
-                            sale_affectation_igv_type_id = affectation_igv_types.id
-                            expandedAffectation = false
-                        }
-                    )
+        SelectorTarjeta(
+            label = "Afectacion",
+            valorSeleccionado = selectedAffectation?.description ?: "",
+            opciones = affectation_igv_types.map { it.description },
+            onValorSeleccionado = { selectedDescription ->
+                affectation_igv_types.firstOrNull { it.description == selectedDescription }?.let { affectation ->
+                    sale_affectation_igv_type_id = affectation.id
                 }
-            }
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
-        //Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Checkbox(
-                checked = has_igv,
-                onCheckedChange = { has_igv = it }
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Incluye IGV")
-        }
+        ElegantCheckbox(
+            text = "Incluye IGV",
+            checked = has_igv,
+            onCheckedChange = { has_igv = it },
+            modifier = Modifier
+                .fillMaxWidth(),
+            startIcon = Icons.Default.AttachMoney // Icono opcional
+        )
 
-
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
         // SECCIÓN 4: Moneda y Precio de Venta
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-
-                ExposedDropdownMenuBox(
-                    expanded = expandedCurrency,
-                    onExpandedChange = { expandedCurrency = !expandedCurrency }
-                ) {
-                    OutlinedTextField(
-                        value = selectedCurrency?.description ?: "",
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("moneda") },
-                        placeholder = { Text("Seleccione moneda") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCurrency) },
-                        modifier = Modifier.menuAnchor()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = expandedCurrency,
-                        onDismissRequest = { expandedCurrency = false }
-                    ) {
-                        currency_types.forEach { currency_types ->
-                            DropdownMenuItem(
-                                text = { Text(currency_types.description) },
-                                onClick = {
-                                    currency_type_id = currency_types.id
-                                    expandedCurrency = false
-                                }
-                            )
-                        }
+            SelectorTarjeta(
+                label = "Moneda",
+                valorSeleccionado = selectedCurrency?.description ?: "",
+                opciones = currency_types.map { it.description },
+                icono = Icons.Default.Money,
+                onValorSeleccionado = { selectedDescription ->
+                    currency_types.firstOrNull { it.description == selectedDescription }?.let { currency ->
+                        currency_type_id = currency.id
                     }
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabel(
-                    value = sale_unit_price,
-                    onValueChange = { sale_unit_price = it },
-                    label = "Precio de Venta",
-                    placeholder = "0.00"
-                )
-            }
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp),
+            )
+
+            TextFieldTarjeta(
+                value = sale_unit_price,
+                onValueChange = { sale_unit_price = it },
+                label = "P. Venta",
+                placeholder = "0.00",
+                modifier = Modifier.weight(1f),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+            )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
         // SECCIÓN 5: Add Delivery y Comisión
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-
                 if (unit_type_id != "ZZ") {
-                    TextFieldWithLabel(
+                    TextFieldTarjeta(
                         value = delivery_cost,
                         onValueChange = { delivery_cost = it },
-                        label = "Add Delivery",
-                        placeholder = "0.00"
+                        label = "ADD Delivery",
+                        placeholder = "0.00",
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
+
+                    Spacer(modifier = Modifier.height(13.dp))
                 }
-            }
             //Column(modifier = Modifier.weight(1f)) {
             //    TextFieldWithLabel(
             //        value = commission,
@@ -1099,94 +958,54 @@ fun GeneralTab(state: ItemsForm,
             //    )
             //}
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         // SECCIÓN 6: Zona y Ubicación
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-
-                ExposedDropdownMenuBox(
-                    expanded = expandedArea,
-                    onExpandedChange = { expandedArea = !expandedArea }
-                ) {
-                    OutlinedTextField(
-                        value = selectedArea?.description ?: "",
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("zona") },
-                        placeholder = { Text("Seleccione zona") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedArea) },
-                        modifier = Modifier.menuAnchor()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = expandedArea,
-                        onDismissRequest = { expandedArea = false }
-                    ) {
-                        areas.forEach { areas ->
-                            DropdownMenuItem(
-                                text = { Text(areas.description) },
-                                onClick = {
-                                    //area_id = areas.id.toString()
-                                    area_id.value = areas.id.toString()
-                                    expandedArea = false
-                                }
-                            )
-                        }
+            SelectorTarjeta(
+                label = "Zona",
+                valorSeleccionado = selectedArea?.description ?: "",
+                opciones = areas.map { it.description },
+                icono = Icons.Default.LocationOn,
+                onValorSeleccionado = { selectedDescription ->
+                    areas.firstOrNull { it.description == selectedDescription }?.let { area ->
+                        area_id.value = area.id.toString()
                     }
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabel(
-                    value = location,
-                    onValueChange = { location = it },
-                    label = "Ubicación",
-                    placeholder = "Selecciona ubicación"
-                )
-            }
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
+            )
+            TextFieldTarjeta(
+                value = location,
+                onValueChange = { location = it },
+                label = "Ubicación",
+                placeholder = "Ubicación",
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+            )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
         // SECCIÓN 7: Unidad de Medida y Contenedor
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-
-                ExposedDropdownMenuBox(
-                    expanded = expandedUnitType,
-                    onExpandedChange = { expandedUnitType = !expandedUnitType }
-                ) {
-                    OutlinedTextField(
-                        value = selectedUnitType?.description ?: "",
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Unidad de medida") },
-                        placeholder = { Text("Seleccione unidad de medida") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedUnitType) },
-                        modifier = Modifier.menuAnchor()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = expandedUnitType,
-                        onDismissRequest = { expandedUnitType = false }
-                    ) {
-                        unit_types.forEach { unit_types ->
-                            DropdownMenuItem(
-                                text = { Text(unit_types.description) },
-                                onClick = {
-                                    unit_type_id = unit_types.id
-                                    expandedUnitType = false
-                                }
-                            )
-                        }
+            SelectorTarjeta(
+                label = "Unidad de medida",
+                valorSeleccionado = selectedUnitType?.description ?: "",
+                opciones = unit_types.map { it.description },
+                icono = Icons.Default.Scale,
+                onValorSeleccionado = { selectedDescription ->
+                    unit_types.firstOrNull { it.description == selectedDescription }?.let { unitType ->
+                        unit_type_id = unitType.id
                     }
-                }
-            }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
             //Column(modifier = Modifier.weight(1f)) {
             //    TextFieldWithLabel(
             //        value = container,
@@ -1197,36 +1016,41 @@ fun GeneralTab(state: ItemsForm,
             //}
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
         // SECCIÓN 8: Stock Mínimo y Máximo
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-
-                if (unit_type_id != "ZZ"){
-                    TextFieldWithLabel(
+                if (unit_type_id != "ZZ") {
+                    TextFieldTarjeta(
                         value = stock_min,
                         onValueChange = { stock_min = it },
                         label = "Stock Mínimo",
-                        placeholder = "0"
+                        placeholder = "1",
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
                     )
                 }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                TextFieldWithLabel(
-                    value = max_quantity,
-                    onValueChange = { max_quantity = it },
-                    label = "Cantidad Maxima",
-                    placeholder = "0"
-                )
-            }
+
+            TextFieldTarjeta(
+                value = max_quantity,
+                onValueChange = { max_quantity = it },
+                label = "Cantidad Maxima",
+                placeholder = "1",
+                modifier = Modifier
+                    .weight(1f),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+            )
         }
 
         // Espacio final para permitir desplazamiento
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 

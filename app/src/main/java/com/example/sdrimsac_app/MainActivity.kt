@@ -71,7 +71,6 @@ import com.example.sdrimsac_app.ui.items.product.CreateProductScreen
 import com.example.sdrimsac_app.ui.items.product.ListProductScreen
 import com.example.sdrimsac_app.ui.maintenance.MaintencesScreen
 import com.example.sdrimsac_app.ui.maintenance.persons.PersonsScreen
-import com.example.sdrimsac_app.ui.maintenance.sellers.SellerScreen
 import com.example.sdrimsac_app.ui.purchases.PurchasesScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
@@ -80,6 +79,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.ViewModel.CashViewModel
 import com.example.sdrimsac_app.ViewModel.DispatchesViewModel
 import com.example.sdrimsac_app.ViewModel.DocumentViewModel
+import com.example.sdrimsac_app.ViewModel.PurchaseViewModel
 import com.example.sdrimsac_app.ViewModel.QotationsViewModel
 import com.example.sdrimsac_app.ui.cash.payment.PaymentScreen
 import com.example.sdrimsac_app.ui.configurations.company.CompanyScreen
@@ -93,13 +93,15 @@ import com.example.sdrimsac_app.ui.configurations.testing_tool.TestingToolScreen
 import com.example.sdrimsac_app.ui.configurations.user.UserScreen
 import com.example.sdrimsac_app.ui.configurations.user_type.UserTypeScreen
 import com.example.sdrimsac_app.ui.configurations.work_area.WorkAreaScreen
+import com.example.sdrimsac_app.ui.dispatches.CreateDispatchesScreen
 import com.example.sdrimsac_app.ui.documents.credit_debit_note.CreditDebitNoteScreen
 import com.example.sdrimsac_app.ui.documents.detractions.DetractionsScreen
 import com.example.sdrimsac_app.ui.documents.no_sent.NoSentScreen
-import com.example.sdrimsac_app.ui.documents.receipts_invoices.ReceiptsInvoicesScreen
-import com.example.sdrimsac_app.ui.documents.sales_note.SalesNoteScreen
+import com.example.sdrimsac_app.ui.invoice.receipts_invoices.ReceiptsInvoicesScreen
+import com.example.sdrimsac_app.ui.invoice.sales_note.SalesNoteScreen
 import com.example.sdrimsac_app.ui.documents.summary.SummaryScreen
 import com.example.sdrimsac_app.ui.documents.voided.VoidedScreen
+import com.example.sdrimsac_app.ui.invoice.receipts_invoices.InvoicesReceiptsScreen
 import com.example.sdrimsac_app.ui.items.catalog.CatalogScreen
 import com.example.sdrimsac_app.ui.items.color_size.ColorSizeScreen
 import com.example.sdrimsac_app.ui.items.composite.CompositeScreen
@@ -123,6 +125,7 @@ import com.example.sdrimsac_app.ui.maintenance.unit_types.unitsScreen
 import com.example.sdrimsac_app.ui.maintenance.supliers.SuplierScreen
 import com.example.sdrimsac_app.ui.maintenance.transport_vehicle.TransportVehicleScreen
 import com.example.sdrimsac_app.ui.maintenance.type_transactions.TypeTransactionsScreen
+import com.example.sdrimsac_app.ui.purchases.CreatePurchasesScreen
 import com.example.sdrimsac_app.ui.reports.consolidated_credits.ConsolidatedCreditsScreen
 import com.example.sdrimsac_app.ui.reports.credits_report.CreditsReportScreen
 import com.example.sdrimsac_app.ui.reports.daily_credit.DailyCreditsScreen
@@ -214,13 +217,19 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("invoices") {
                                 val documentViewModel: DocumentViewModel = viewModel()
-                                InvoiceScreen(navController = navController, DocumentViewModel = documentViewModel)
+                                val qotationsViewModel: QotationsViewModel = viewModel()
+                                val dispatchesViewModel: DispatchesViewModel = viewModel()
+                                InvoiceScreen(navController = navController, DocumentViewModel = documentViewModel, QotationsViewModel = qotationsViewModel, DispatchesViewModel = dispatchesViewModel)
                             }
                             composable("items") {
                                 ItemsScreen(navController = navController)
                             }
                             composable("purchases"){
-                                PurchasesScreen(navController = navController)
+                                val PurchaseViewModel: PurchaseViewModel = viewModel()
+                                PurchasesScreen(navController = navController, PurchaseViewModel = PurchaseViewModel)
+                            }
+                            composable("createPurchases") {
+                                CreatePurchasesScreen(navController = navController)
                             }
                             composable("qotations"){
                                 val QotationsViewModel: QotationsViewModel = viewModel()
@@ -232,9 +241,6 @@ class MainActivity : ComponentActivity() {
                             composable( "persons") {
                                 PersonsScreen(navController = navController)
                             }
-                            //composable("boxes") {
-                            //    BoxesScreen(navController = navController)
-                            //}
                             composable("listProduct") {
                                 ListProductScreen(navController = navController)
                             }
@@ -341,7 +347,9 @@ class MainActivity : ComponentActivity() {
                                 NoSentScreen(navController = navController)
                             }
                             composable("receiptsInvocies") {
-                                ReceiptsInvoicesScreen(navController = navController)
+                                val documentViewModel: DocumentViewModel = viewModel()
+                                ReceiptsInvoicesScreen(navController = navController,
+                                    DocumentViewModel = documentViewModel)
                             }
                             composable("salesNote") {
                                 SalesNoteScreen(navController = navController)
@@ -411,6 +419,9 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("print") {
                                 PrintScreen(navController = navController)
+                            }
+                            composable("createDispatches") {
+                                CreateDispatchesScreen(navController = navController)
                             }
                         }
                     }

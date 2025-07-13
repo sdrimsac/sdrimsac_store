@@ -13,7 +13,7 @@ import retrofit2.Response
 class FormCategoryViewModel : ViewModel() {
 
     private var apiService: ApiService? = null
-    private var isApiInitialized = false
+    internal var isApiInitialized = false
 
     fun initializeApiService(fqdn: String) {
         if (!isApiInitialized) {
@@ -26,14 +26,15 @@ class FormCategoryViewModel : ViewModel() {
         token: String,
         name: String,
         icono: String,
+        id: Int,
         onResult: (Boolean) -> Unit
     ) {
         Log.d("SUPLIERSFormViewModel", "SUPLLIER llamado con: number=$icono, name=$name")
         viewModelScope.launch {
             val CategoryForm = CategoryForm(
                 name = name,
-                icono = icono
-
+                icono = icono,
+                id = id,
             )
             Log.d("SUPLIERSFormViewModel", "Objeto SupliersForm creado: $CategoryForm")
             val response: Response<Void>? = apiService?.SaveCategory("Bearer $token", CategoryForm)

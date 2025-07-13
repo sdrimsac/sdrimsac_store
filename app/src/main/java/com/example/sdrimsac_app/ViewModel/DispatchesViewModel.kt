@@ -50,7 +50,7 @@ class DispatchesViewModel : ViewModel() {
                 //val response = apiService.downloadFile("Bearer $token", external_id)
                 val response = apiService.downloadFile(
                     token = "Bearer $token",
-                    model = "document",
+                    model = "dispatch",
                     type = "pdf",
                     externalId = external_id,
                     format = "ticket"
@@ -65,5 +65,9 @@ class DispatchesViewModel : ViewModel() {
                 Log.e("DocumentsViewModel", "Excepción al llamar API: ${e.message}", e)
             }
         }
+    }
+
+    fun resetPdfState() {
+        _pdfResponse.value = null
     }
 }

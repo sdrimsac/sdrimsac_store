@@ -2,12 +2,13 @@ package com.example.sdrimsac_app.ui.qotations
 
 import android.content.Context
 import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,90 +17,65 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.ShoppingBasket
-import androidx.compose.material.icons.filled.TrendingDown
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.ViewModel.DocumentViewModel
+import com.example.sdrimsac_app.ViewModel.BluetoothPrintViewModel
+import com.example.sdrimsac_app.ViewModel.EthernetPrintViewModel
 import com.example.sdrimsac_app.ViewModel.QotationsViewModel
+import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
+import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
-import com.example.sdrimsac_app.models.Documents
 import com.example.sdrimsac_app.models.Qotations
-import com.example.sdrimsac_app.ui.documents.DocumentsOption
-import com.example.sdrimsac_app.ui.invoice.AutoScrollingTextSimple
-import com.example.sdrimsac_app.ui.invoice.DocumentCard
-import com.example.sdrimsac_app.ui.invoice.ModernTabButton
+import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
+import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
+import com.example.sdrimsac_app.ui.invoice.receipts_invoices.PrintErrorDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.ResponseBody
+import java.io.File
 
 @Composable
 fun QotationsScreen(navController: NavHostController, QotationsViewModel: QotationsViewModel) {
-
-    var searchText by remember { mutableStateOf("") }
-    val context = LocalContext.current
-    var openForm by remember { mutableStateOf(false) }
-    var formKey by remember { mutableStateOf(0) }
-    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-    val token = prefs.getString("token", null)
-
-    //val pdfResponse by DocumentViewModel.pdfResponse.observeAsState()
-    var showPdfDialog by remember { mutableStateOf(false) }
-    var pdfFilePath by remember { mutableStateOf<String?>(null) }
-    var printAfterDownload by remember { mutableStateOf(false) }
-
-    val qotations by QotationsViewModel.qotations.observeAsState(emptyList())
-
-    LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        val token = prefs.getString("token", null)
-        val fqdn = getSavedFqdn(context)
-        Log.d("cotizacion", "Token obtenido en LaunchedEffect: $token")
-        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            QotationsViewModel.RecordQotations(token, fqdn)
-        } else {
-            Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -160,24 +136,199 @@ fun QotationsScreen(navController: NavHostController, QotationsViewModel: Qotati
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Lista de cotizaciones
-        val fqdn = getSavedFqdn(context) ?: ""
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp)
-        ) {
-            items(qotations) { doc ->
-                QotationCard(
-                    doc = doc,
-                    QotationsViewModel = QotationsViewModel,
-                    fqdn = fqdn,
-                    token = token,
-                )
+        QotationsCardScreen(QotationsViewModel = QotationsViewModel, navController = navController)
+
+    }
+
+}
+
+@Composable
+fun QotationsCardScreen (
+    QotationsViewModel: QotationsViewModel, navController: NavController
+) {
+    var searchText by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    var openForm by remember { mutableStateOf(false) }
+    var formKey by remember { mutableStateOf(0) }
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    val token = prefs.getString("token", null)
+
+    val pdfResponse by QotationsViewModel.pdfResponse.observeAsState()
+    var showPdfDialog by remember { mutableStateOf(false) }
+    var pdfFilePath by remember { mutableStateOf<String?>(null) }
+    var printAfterDownload by remember { mutableStateOf(false) }
+    var lastProcessedPdf by remember { mutableStateOf<ResponseBody?>(null) }
+
+    val qotations by QotationsViewModel.qotations.observeAsState(emptyList())
+
+    // Obtener ViewModel de impresión
+    val activity = context as ComponentActivity
+    val printViewModel: BluetoothPrintViewModel = viewModel(
+        activity,
+        factory = BluetoothPrintViewModelFactory(context) // Solo contexto
+    )
+
+    val selectedDevice by printViewModel.selectedDevice.collectAsState()
+    val isBluetoothConnected = selectedDevice?.isConnected == true
+
+    // Obtener ViewModel de impresión Ethernet
+    val ethernetViewModel: EthernetPrintViewModel = viewModel(
+        factory = EthernetPrintViewModelFactory(context)
+    )
+
+    // Verificar si Ethernet está configurado
+    val isEthernetConfigured = ethernetViewModel.ipAddress.isNotBlank() &&
+            ethernetViewModel.port.isNotBlank()
+
+    var showPrintErrorDialog by remember { mutableStateOf(false) }
+    var printErrorMessage by remember { mutableStateOf("") }
+
+    val fqdn = getSavedFqdn(context) ?: ""
+    val coroutineScope = rememberCoroutineScope()
+
+    // Diálogo de error de impresión
+    if (showPrintErrorDialog) {
+        PrintErrorDialog(
+            message = printErrorMessage,
+            onDismiss = { showPrintErrorDialog = false },
+            onConfigure = {
+                showPrintErrorDialog = false
+                navController.navigate("print")
+            }
+        )
+    }
+
+    // Función para manejar la impresión
+    fun handlePrint(doc: Qotations) {
+        QotationsViewModel.resetPdfState() // Resetear antes de la solicitud
+        printAfterDownload = true
+
+        if (isBluetoothConnected) {
+            QotationsViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+        } else if (isEthernetConfigured) {
+            // Llamar dentro de una corrutina
+            coroutineScope.launch {
+                try {
+                    val isReachable = withContext(Dispatchers.IO) {
+                        ethernetViewModel.testBasicConnection()
+                    }
+
+                    if (isReachable) {
+                        QotationsViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                    } else {
+                        // Mostrar error
+                        printErrorMessage = "La impresora Ethernet no responde"
+                        showPrintErrorDialog = true
+                    }
+                } catch (e: Exception) {
+                    Log.e("InvoiceScreen", "Error al verificar la impresora Ethernet: ${e.message}")
+                    printErrorMessage = "Error al verificar la impresora configurar"
+                    showPrintErrorDialog = true
+                }
             }
         }
     }
 
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        Log.d("cotizacion", "Token obtenido en LaunchedEffect: $token")
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            QotationsViewModel.RecordQotations(token, fqdn)
+        } else {
+            Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
+        }
+    }
+
+    // Manejar respuesta PDF
+    LaunchedEffect(pdfResponse) {
+        if (pdfResponse != null && pdfResponse != lastProcessedPdf) {
+            try {
+                val file = File(context.cacheDir, "temp_${System.currentTimeMillis()}.pdf")
+                file.outputStream().use { output ->
+                    pdfResponse!!.byteStream().copyTo(output)
+                }
+                pdfFilePath = file.absolutePath
+
+                if (printAfterDownload) {
+                    if (isBluetoothConnected) {
+                        printViewModel.printPdfContent(file.absolutePath)
+                    } else if (isEthernetConfigured) {
+                        ethernetViewModel.printPdfContent(file.absolutePath)
+                    }
+                    printAfterDownload = false
+                } else {
+                    showPdfDialog = true
+                }
+            } catch (e: Exception) {
+                Log.e("InvoicesReceiptsScreen", "Error processing PDF", e)
+            } finally {
+                // Resetear el estado del ViewModel después de procesar
+                QotationsViewModel.resetPdfState()
+            }
+        }
+    }
+
+    // Resetear al cerrar el diálogo
+    if (showPdfDialog && pdfFilePath != null) {
+        PdfTicketDialog(
+            pdfFilePath = pdfFilePath!!,
+            onDismiss = {
+                showPdfDialog = false
+                pdfFilePath = null
+                QotationsViewModel.resetPdfState()
+                // Opcional: Eliminar el archivo temporal
+//                try {
+//                    File(pdfFilePath!!).delete()
+//                } catch (e: Exception) {
+//                    Log.w("InvoicesReceiptsScreen", "Could not delete temp PDF", e)
+//                }
+            }
+        )
+    }
+
+    // Estado para rastrear si estamos en esta pantalla
+    var isScreenActive by remember { mutableStateOf(true) }
+
+    // Limpiar estado cuando el composable sale de la composición
+    DisposableEffect(Unit) {
+        isScreenActive = true
+        onDispose {
+            isScreenActive = false
+            // Resetear el estado del ViewModel al salir de la pantalla
+            QotationsViewModel.resetPdfState()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFC4C3B9)), // Espacio alrededor del contenido principal
+        verticalArrangement = Arrangement.Top,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Lista de cotizaciones
+        val fqdn = getSavedFqdn(context) ?: ""
+        if (qotations.isEmpty()) {
+            // Indicador de carga
+            LoadingDataCard()
+        } else {
+            LazyColumn{
+                items(qotations) { doc ->
+                    QotationCard(
+                        doc = doc,
+                        QotationsViewModel = QotationsViewModel,
+                        fqdn = fqdn,
+                        token = token,
+                        onPrintClick = {
+                            handlePrint(doc)
+                        }
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -186,11 +337,17 @@ fun QotationCard(
     QotationsViewModel: QotationsViewModel,
     fqdn: String,
     token: String? = null,
+    onPrintClick: () -> Unit
 ) {
 
     var showOptionsDialog by remember { mutableStateOf(false) }
+    var isProcessing by remember { mutableStateOf(false) }
 
-
+    // Observar el estado de pdfResponse para resetear isProcessing
+    val pdfResponse by QotationsViewModel.pdfResponse.observeAsState()
+    LaunchedEffect(pdfResponse) {
+        isProcessing = false
+    }
 
     Card(
         modifier = Modifier
@@ -207,9 +364,24 @@ fun QotationCard(
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            // Header con estado y número de document
+            // Row principal: Información a la izquierda, Iconos a la derecha
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                StatusChip(status = doc.state_type_description ?: "Desconocido")
 
-            Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = doc.identifier,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
 
             // Row principal: Información a la izquierda, Iconos a la derecha
             Row(
@@ -233,19 +405,66 @@ fun QotationCard(
                 Spacer(modifier = Modifier.width(10.dp))
 
                 // Acciones (lado derecho)
-                /*ActionButtonsSection(
+                ActionButtonsSection(
                     onPdfClick = {
-                        DocumentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                        if (!isProcessing) {
+                            isProcessing = true
+                            QotationsViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                        }
                     },
                     onOptionsClick  = { showOptionsDialog = true },
                     onWhatsAppClick = { /* Implementar */ },
                     onPrintClick = onPrintClick // Pasamos el callback
-                )*/
+                )
             }
         }
     }
+    // Mostrar diálogo de opciones si el estado es true
+    if (showOptionsDialog) {
+        OptionsDialog(
+            doc = doc,
+            onDismiss = { showOptionsDialog = false },
+            onOptionSelected = { option ->
+                // Manejar la opción seleccionada
+                when (option) {
+                    "Volver a Recrear" -> { /* ... */ }
+                    "Guía de Remisión" -> { /* ... */ }
+                    "Nota de Crédito CPE" -> { /* ... */ }
+                    "Validar CPE" -> { /* ... */ }
+                    "Anulado Interno" -> { /* ... */ }
+                    "Anulado Sunat" -> { /* ... */ }
+                }
+            }
+        )
+    }
 }
 
+@Composable
+private fun StatusChip(status: String) {
+    val (backgroundColor, textColor) = when (status) {
+        "Aceptado" -> Pair(Color(0xFF4CAF50), Color.White)
+        "Rechazado" -> Pair(Color(0xFFE53E3E), Color.White)
+        "Enviado" -> Pair(Color(0xFFEAD638), Color.Black)
+        "Por anular" -> Pair(Color(0xFFEAD638), Color.Black)
+        "Anulado" -> Pair(Color(0xFFE53E3E), Color.White)
+        else -> Pair(Color(0xFF848484), Color.White)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = backgroundColor,
+        modifier = Modifier.padding(0.dp)
+    ) {
+        Text(
+            text = status,
+            color = textColor,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.SemiBold
+            ),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)
+        )
+    }
+}
 
 @Composable
 private fun CustomerInfoSection(doc: Qotations) {
@@ -316,22 +535,6 @@ private fun DocumentInfoSection(doc: Qotations) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-
-            Text(
-                text = doc.identifier,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
             // Total (lado izquierdo)
             InfoItem(
                 icon = ImageVector.vectorResource(id = R.drawable.sol), // Asegúrate de tener este icono en tu proyecto
@@ -339,12 +542,11 @@ private fun DocumentInfoSection(doc: Qotations) {
                 value = "${doc.total ?: "0.00"} ",
                 isHighlighted = true
             )
-
             // Fecha (lado derecho)
             InfoItem(
                 icon = Icons.Default.Schedule,
                 label = "Fecha",
-                value = "${doc.date_of_issue ?: ""} ${doc.time_of_issue ?: ""}"
+                value = "${doc.date_of_issue ?: ""} ${(doc.time_of_issue ?: "").take(5)}"
             )
         }
 
@@ -390,6 +592,173 @@ private fun InfoItem(
                 fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Normal,
                 color = if (isHighlighted) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionButtonsSection(
+    onPdfClick: () -> Unit,
+    onOptionsClick : () -> Unit,
+    onWhatsAppClick: () -> Unit,
+    onPrintClick: () -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        ActionButton(
+            icon = Icons.Default.PictureAsPdf,
+            contentDescription = "PDF",
+            tint = Color(0xFFE53E3E),
+            onClick = onPdfClick
+        )
+
+        ActionButton(
+            icon = ImageVector.vectorResource(id = R.drawable.whatsapp), // Asegúrate de tener este icono en tu proyecto
+            contentDescription = "WhatsApp",
+            tint = Color(0xFF25D366),
+            onClick = onWhatsAppClick
+        )
+
+        ActionButton(
+            icon = Icons.Default.Print,
+            contentDescription = "Imprimir",
+            tint = Color(0xFF848484),
+            onClick = onPrintClick // Usar el callback aquí
+        )
+
+        ActionButton(
+            icon = ImageVector.vectorResource(id = R.drawable.puntos), // Asegúrate de tener este icono en tu proyecto
+            contentDescription = "Puntos",
+            tint = Color(0xFF003366),
+            onClick = onOptionsClick
+        )
+    }
+}
+
+@Composable
+private fun OptionsDialog(
+    doc: Qotations,
+    onDismiss: () -> Unit,
+    onOptionSelected: (String) -> Unit
+) {
+    val baseOptions = listOf(
+        Pair("Volver a Recrear", Icons.Default.Refresh),
+        Pair("Guía de Remisión", Icons.Default.Assignment),
+        Pair("Nota de Crédito CPE", Icons.Default.MonetizationOn),
+        Pair("Validar CPE", Icons.Default.Verified)
+    )
+
+    val dynamicOptions = buildList {
+        addAll(baseOptions)
+        if (doc.state_type_description == "Registrado") {
+            add(Pair("Anulado Interno", Icons.Default.Block))
+        }
+        if (doc.state_type_description == "Aceptado") {
+            add(Pair("Anulado Sunat", Icons.Default.Cancel))
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Tune,
+                    contentDescription = null,
+                    tint = Color(0xFF003366),
+                    modifier = Modifier.size(24.dp)
+                )
+                Text(
+                    text = "Opciones del documento",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF003366)
+                    )
+                )
+            }
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                dynamicOptions.forEach { (text, icon) ->
+                    OutlinedButton(
+                        onClick = {
+                            onOptionSelected(text)
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, Color(0xFF003366).copy(alpha = 0.3f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color(0xFF003366)
+                        )
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Start,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = text,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Text(text)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color(0xFFD32F2F)
+                ),
+                border = BorderStroke(1.dp, Color(0xFFD32F2F).copy(alpha = 0.5f))
+            ) {
+                Text("Cancelar")
+            }
+        },
+        containerColor = Color.White,
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.wrapContentHeight()
+    )
+}
+
+@Composable
+private fun ActionButton(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = CircleShape,
+        color = tint.copy(alpha = 0.1f),
+        modifier = Modifier
+            .size(44.dp)
+            .clickable { onClick() }
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(24.dp)
             )
         }
     }

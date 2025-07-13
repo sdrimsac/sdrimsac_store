@@ -174,12 +174,14 @@ fun CategoryForm(
                                 } else {
                                     val categoryForm = CategoryForm(
                                         name = name,
-                                        icono = icono
+                                        icono = icono,
+                                        id = 0,
                                     )
                                     formCategoryViewModel.saveCategory(
                                         token,
                                         name,
-                                        icono
+                                        icono,
+                                        id = 0,
                                     ) { success ->
                                         if (success == true) {
                                             successDialog = true

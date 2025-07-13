@@ -31,9 +31,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sdrimsac_app.models.ItemsForm
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabel
 import com.example.sdrimsac_app.models.ItemPriceRanges
-import com.example.sdrimsac_app.ui.items.product.TextFieldWithLabelNumber
+import com.example.sdrimsac_app.ui.components.TextFieldTarjeta
 
 
 @Composable
@@ -61,7 +60,7 @@ fun PriceQuantityRangeTab(
         // Título de la sección
         Text(
             text = "Rangos de Cantidad y Precio (${ranges.size}/5)",
-            color = Color.Black,
+            color = Color(0xFF003366),
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
             modifier = Modifier.padding(bottom = 16.dp)
@@ -158,7 +157,7 @@ fun PriceQuantityRangeItem(
             .fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = Color(0xFF003366).copy(alpha = 0.1f)
         )
     ) {
         Column(
@@ -175,6 +174,7 @@ fun PriceQuantityRangeItem(
                 Text(
                     text = "Rango #${range.id}",
                     fontWeight = FontWeight.Bold,
+                    color = Color(0xFF003366),
                     fontSize = 16.sp
                 )
                 IconButton(onClick = onRemove) {
@@ -191,10 +191,9 @@ fun PriceQuantityRangeItem(
             // Fila: Cantidad y Precio
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Cantidad
-                TextFieldWithLabel(
+                TextFieldTarjeta(
                     value = range.quantity_min,
                     onValueChange = { newValue ->
                         if (newValue.matches(Regex("^\\d*$"))) {
@@ -203,11 +202,13 @@ fun PriceQuantityRangeItem(
                     },
                     label = "Cantidad",
                     placeholder = "Ej: 10",
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
-
-                // Precio
-                TextFieldWithLabelNumber(
+                TextFieldTarjeta(
                     value = range.price,
                     onValueChange = { newValue ->
                         if (newValue.matches(Regex("^\\d*\\.?\\d*$"))) {
@@ -216,7 +217,9 @@ fun PriceQuantityRangeItem(
                     },
                     label = "Precio",
                     placeholder = "0.00",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
             }
         }

@@ -16,7 +16,7 @@ class SaleNoteViewModel : ViewModel() {
     private val _salenotes = MutableLiveData<List<SaleNotes>>()
     val saleNotes: LiveData<List<SaleNotes>> get() = _salenotes
 
-    fun RecordDocuments(token: String, fqdn: String) {
+    fun RecordSaleNotes(token: String, fqdn: String) {
         Log.d("SalenoteViewModel", "Token recibido: $token")
         Log.d("SalenoteViewModel", "Subdominio usado: $fqdn")
         val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
@@ -45,10 +45,8 @@ class SaleNoteViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 //val response = apiService.downloadFile("Bearer $token", external_id)
-                val response = apiService.downloadFile(
+                val response = apiService.downloadFileSN(
                     token = "Bearer $token",
-                    model = "document",
-                    type = "pdf",
                     externalId = external_id,
                     format = "ticket"
                 )
@@ -62,5 +60,9 @@ class SaleNoteViewModel : ViewModel() {
                 Log.e("DocumentsViewModel", "Excepción al llamar API: ${e.message}", e)
             }
         }
+    }
+
+    fun resetPdfState() {
+        _pdfResponse.value = null
     }
 }

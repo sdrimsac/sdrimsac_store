@@ -21,8 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,10 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -60,12 +61,15 @@ import com.example.sdrimsac_app.models.ItemsForm
 import com.example.sdrimsac_app.ui.items.product.tabs.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import com.example.sdrimsac_app.ViewModel.ItemsSaveViewModel
 import com.example.sdrimsac_app.models.Configuration
+import com.google.accompanist.pager.ExperimentalPagerApi
+import kotlinx.coroutines.launch
 
 
 // Estados para todas las pestañas
-
+@OptIn(ExperimentalPagerApi::class)
 @Composable
 fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTablesViewModel = viewModel(), token: String) {
 
@@ -166,66 +170,92 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
     val areas = tables?.areas ?: emptyList()
     val configuration = tables?.configuration as? Configuration
 
+    // CORRECCIÓN: rememberPagerState sin parámetros
+    val pagerState = rememberPagerState(pageCount = { tabs.size })
+
+    // Sincronización optimizada
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage < tabs.size) {
+            selectedTab = tabs[pagerState.currentPage]
+        }
+    }
+
+    LaunchedEffect(selectedTab) {
+        val targetPage = tabs.indexOf(selectedTab)
+        if (targetPage != -1 && targetPage != pagerState.currentPage) {
+            pagerState.animateScrollToPage(targetPage)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFC4C3B9))
+            .background(Color.White)
     ) {
         CreateProductHeader(navController)
         ProductCreationTabs(
             tabs = tabs,
             selectedTab = selectedTab,
-            onTabSelected = { tab -> selectedTab = tab }
+            onTabSelected = { tab -> selectedTab = tab },
+            pagerState = pagerState
         )
 
-        // Contenido de las pestañas (con scroll)
-        Box(
+        // CORRECCIÓN: Uso correcto de HorizontalPager
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-        ) {
-            when (selectedTab) {
-                "General" -> GeneralTab(
-                    state = formState.value,
-                    onStateChange = { newState: ItemsForm -> formState.value = newState },
-                    affectation_igv_types = affectation_igv_types,
-                    all_commercial_treatments = all_commercial_treatments,
-                    attribute_types = attribute_types,
-                    brands = brands,
-                    categories = categories,
-                    currency_types = currency_types,
-                    unit_types = unit_types,
-                    warehouses = warehouses,
-                    areas = areas,
-                    //configuration = configuration
-                    configuration = configuration ?: Configuration()
-                )
+        ) { pageIndex ->
+            // Envolver cada pestaña en un Box que ocupe todo el espacio
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White)
+            ) {
+                when (tabs[pageIndex]) {
+                    "General" -> GeneralTab(
+                        state = formState.value,
+                        onStateChange = { newState: ItemsForm -> formState.value = newState },
+                        affectation_igv_types = affectation_igv_types,
+                        all_commercial_treatments = all_commercial_treatments,
+                        attribute_types = attribute_types,
+                        brands = brands,
+                        categories = categories,
+                        currency_types = currency_types,
+                        unit_types = unit_types,
+                        warehouses = warehouses,
+                        areas = areas,
+                        //configuration = configuration
+                        configuration = configuration ?: Configuration()
+                    )
 
-                "Almacenes" -> WarehouseTab(state = formState.value,
-                    onStateChange = { newState: ItemsForm -> formState.value = newState },
-                    warehouses = warehouses,
-                )
+                    "Almacenes" -> WarehouseTab(state = formState.value,
+                        onStateChange = { newState: ItemsForm -> formState.value = newState },
+                        warehouses = warehouses,
+                    )
 
-                "Lista de Precios" -> PriceListTab(state = formState.value,
-                    onStateChange = { newState: ItemsForm -> formState.value = newState },
-                    warehouses = warehouses,
-                    unit_types = unit_types
-                )
-                "Compras" -> PurchasesTab(state = formState.value,
-                    onStateChange = { newState: ItemsForm -> formState.value = newState },
-                    affectation_igv_types = affectation_igv_types,
+                    "Lista de Precios" -> PriceListTab(state = formState.value,
+                        onStateChange = { newState: ItemsForm -> formState.value = newState },
+                        warehouses = warehouses,
+                        unit_types = unit_types
+                    )
+                    "Compras" -> PurchasesTab(state = formState.value,
+                        onStateChange = { newState: ItemsForm -> formState.value = newState },
+                        affectation_igv_types = affectation_igv_types,
 
-                )
-                "Rangos" -> PriceQuantityRangeTab(
-                    state = formState.value,
-                    onStateChange = { newState: ItemsForm -> formState.value = newState }
-                )
-                "Precios por Política" -> PricesRangePricePolicyTab(
-                    state = formState.value.item_unit_types.firstOrNull(),
-                    onStateChange = { newUnitType: ItemUnitTypes ->
-                        formState.value = formState.value.copy(item_unit_types = listOf(newUnitType))
-                    }
-                )
+                        )
+                    "Rangos" -> PriceQuantityRangeTab(
+                        state = formState.value,
+                        onStateChange = { newState: ItemsForm -> formState.value = newState }
+                    )
+                    "Precios por Política" -> PricesRangePricePolicyTab(
+                        state = formState.value.item_unit_types.firstOrNull(),
+                        onStateChange = { newUnitType: ItemUnitTypes ->
+                            formState.value = formState.value.copy(item_unit_types = listOf(newUnitType))
+                        }
+                    )
+                }
             }
         }
 
@@ -371,23 +401,41 @@ fun CreateProductHeader(navController: NavController) {
     }
 }
 
+@OptIn(ExperimentalPagerApi::class)
 @Composable
-fun ProductCreationTabs(tabs: List<String>, selectedTab: String, onTabSelected: (String) -> Unit) {
+fun ProductCreationTabs(
+    tabs: List<String>,
+    selectedTab: String,
+    onTabSelected: (String) -> Unit,
+    pagerState: PagerState
+) {
     val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
 
-    Row(
+    // CORRECCIÓN: Usar Box para evitar problemas de layout
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(Color(0xFF003366))
-            .horizontalScroll(scrollState),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        tabs.forEach { tab ->
-            TabButton(
-                text = tab,
-                isSelected = tab == selectedTab,
-                onClick = { onTabSelected(tab) }
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(scrollState),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                TabButton(
+                    text = tab,
+                    isSelected = tab == selectedTab,
+                    onClick = {
+                        onTabSelected(tab)
+                        coroutineScope.launch {
+                            pagerState.animateScrollToPage(index)
+                        }
+                    }
+                )
+            }
         }
     }
 }
@@ -397,12 +445,14 @@ fun TabButton(text: String, isSelected: Boolean, onClick: () -> Unit) {
     val backgroundColor = if (isSelected) Color.White else Color.Transparent
     val textColor = if (isSelected) Color(0xFF003366) else Color.White
 
+    // CORRECCIÓN: Añadir wrapContentHeight para evitar centrado vertical
     Box(
         modifier = Modifier
             .padding(vertical = 8.dp, horizontal = 4.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(backgroundColor)
             .clickable(onClick = onClick)
+            .wrapContentHeight() // Evitar que se expanda verticalmente
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -411,69 +461,6 @@ fun TabButton(text: String, isSelected: Boolean, onClick: () -> Unit) {
             color = textColor,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
         )
-    }
-}
-
-// 1. COMPONENTE BASE - Para campos de texto normales
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TextFieldWithLabel(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    isError: Boolean = false,
-    errorMessage: String? = null,
-    singleLine: Boolean = true,
-    maxLines: Int = 1
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            color = Color(0xFF1a1a1a),
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = {
-                Text(
-                    text = placeholder,
-                    fontSize = 14.sp,
-                    color = Color.Gray
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            isError = isError,
-            singleLine = singleLine,
-            maxLines = maxLines,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF003366),
-                unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
-                errorBorderColor = Color.Red,
-                disabledBorderColor = Color.Gray.copy(alpha = 0.3f),
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
-                disabledContainerColor = Color.Gray.copy(alpha = 0.1f)
-            ),
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        // Mensaje de error si existe
-        if (isError && errorMessage != null) {
-            Text(
-                text = errorMessage,
-                color = Color.Red,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(start = 8.dp, top = 4.dp)
-            )
-        }
     }
 }
 
@@ -529,146 +516,6 @@ fun TextFieldWithLabelNumber(
                 keyboardType = KeyboardType.Number
             )
         )
-    }
-}
-
-// 2. COMPONENTE CON SCANNER - Para campos que permiten escaneo
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TextFieldWithScanner(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    placeholder: String,
-    onScanClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            color = Color(0xFF1a1a1a),
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = {
-                Text(
-                    text = placeholder,
-                    fontSize = 14.sp,
-                    color = Color.Gray
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF003366),
-                unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White
-            ),
-            shape = RoundedCornerShape(8.dp),
-            trailingIcon = {
-                IconButton(
-                    onClick = onScanClick,
-                    modifier = Modifier.size(24.dp),
-                    enabled = enabled
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.QrCodeScanner,
-                        contentDescription = "Escanear código",
-                        tint = if (enabled) Color(0xFF003366) else Color.Gray,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        )
-    }
-}
-
-// 3. COMPONENTE SELECT/DROPDOWN - Para campos de selección
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SelectFieldWithLabel(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    placeholder: String,
-    options: List<String>,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            color = Color(0xFF1a1a1a),
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { if (enabled) expanded = it },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedTextField(
-                value = value,
-                onValueChange = {},
-                readOnly = true,
-                placeholder = {
-                    Text(
-                        text = placeholder,
-                        fontSize = 14.sp,
-                        color = Color.Gray
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .menuAnchor(),
-                enabled = enabled,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color(0xFF003366),
-                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
-                    disabledBorderColor = Color.Gray.copy(alpha = 0.3f),
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    disabledContainerColor = Color.Gray.copy(alpha = 0.1f)
-                ),
-                shape = RoundedCornerShape(8.dp),
-                trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                }
-            )
-
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = option,
-                                fontSize = 14.sp
-                            )
-                        },
-                        onClick = {
-                            onValueChange(option)
-                            expanded = false
-                        },
-                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -751,55 +598,5 @@ fun <T> SelectFieldWithLabelGeneric(
                 }
             }
         }
-    }
-}
-
-// 5. COMPONENTE TEXTAREA - Para campos de texto multilínea
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TextAreaWithLabel(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    minLines: Int = 3,
-    maxLines: Int = 5
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            color = Color(0xFF1a1a1a),
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = {
-                Text(
-                    text = placeholder,
-                    fontSize = 14.sp,
-                    color = Color.Gray
-                )
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 100.dp),
-            enabled = enabled,
-            singleLine = false,
-            minLines = minLines,
-            maxLines = maxLines,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF003366),
-                unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White
-            ),
-            shape = RoundedCornerShape(8.dp)
-        )
     }
 }

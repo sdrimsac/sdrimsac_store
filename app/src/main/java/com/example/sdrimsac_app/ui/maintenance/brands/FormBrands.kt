@@ -182,11 +182,13 @@ fun BrandsForm(
                                     showAlertDialog = true
                                 } else {
                                     val CategoryForm = CategoryForm(
-                                        name = name
+                                        name = name,
+                                        id = 0
                                     )
                                     formBrandViewModel.saveBrand(
                                         token,
-                                        name
+                                        name,
+                                        id = 0, // Asumiendo que el ID es 0 para una nueva marca
                                     ) { success ->
                                         if (success == true) {
                                             successDialog = true

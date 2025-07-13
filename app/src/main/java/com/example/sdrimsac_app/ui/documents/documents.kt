@@ -1,7 +1,11 @@
 package com.example.sdrimsac_app.ui.documents
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +25,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
@@ -95,48 +103,11 @@ fun DocumentsScreen(navController: NavHostController) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                // Primer elemento (30%)
-                Box(modifier = Modifier.weight(0.3f)) {
-                    DocumentsOption(
-                        icon = ImageVector.vectorResource(id = R.drawable.invoice),
-                        text = "Boletas y Facturas",
-                        onClick = { navController.navigate("receiptsInvocies") }
-                    )
-                }
-                // Espaciador (5%)
-                Spacer(modifier = Modifier.weight(0.05f))
-                Box(modifier = Modifier.weight(0.3f)) {
-                    DocumentsOption(
-                        icon = Icons.Default.Description,
-                        text = "Nota de Venta",
-                        onClick = { navController.navigate("salesNote") }
-                    )
-                }
-                // Espaciador (5%)
-                Spacer(modifier = Modifier.weight(0.05f))
                 Box(modifier = Modifier.weight(0.3f)) {
                     DocumentsOption(
                         icon = ImageVector.vectorResource(id = R.drawable.credits),
                         text = "Nota de Crédito/Débito - otros",
                         onClick = { navController.navigate("creditDebitNote") }
-                    )
-                }
-
-            }
-
-            Spacer(modifier = Modifier.height(48.dp))
-
-            // Fila inferior
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                // Primer elemento (30%)
-                Box(modifier = Modifier.weight(0.3f)) {
-                    DocumentsOption(
-                        icon = Icons.Default.Groups,
-                        text = "Cotizaciones",
-                        onClick = { navController.navigate("qotations") }
                     )
                 }
                 // Espaciador (5%)
@@ -159,6 +130,7 @@ fun DocumentsScreen(navController: NavHostController) {
                         onClick = { navController.navigate("noSent") }
                     )
                 }
+
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -199,20 +171,37 @@ fun DocumentsOption(
     text: String,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = tween(100),
+        label = "buttonScale"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(
+                    bounded = true,
+                    radius = 100.dp,
+                    color = Color(0x66003366)
+                ),
+                onClick = onClick
+            )
+            .scale(scale)
             .padding(4.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth() // Ocupa todo el ancho disponible
-                .wrapContentHeight(), // Altura según contenido
+                .fillMaxWidth()
+                .wrapContentHeight(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Contenedor circular para el icono
             Box(
                 modifier = Modifier
                     .size(72.dp)
@@ -238,10 +227,10 @@ fun DocumentsOption(
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
-                    .fillMaxWidth() // Ocupa todo el ancho
+                    .fillMaxWidth()
                     .padding(horizontal = 4.dp),
-                maxLines = 2, // Máximo 2 líneas
-                overflow = TextOverflow.Ellipsis // ... si es muy largo
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

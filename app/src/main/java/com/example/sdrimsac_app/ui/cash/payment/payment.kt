@@ -1126,6 +1126,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                                         }
                                     }
 
+                                    // Divider entre opciones (excepto la última)
                                     if (metodo != metodosPago.last()) {
                                         Divider(
                                             color = Color(0xFF003366).copy(alpha = 0.05f),

@@ -90,7 +90,6 @@ fun CartPanel(
                     shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
                 )
         ) {
-
             Scaffold(
                 snackbarHost = {
                     // Snackbar personalizado con diseño moderno

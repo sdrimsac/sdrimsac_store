@@ -47,6 +47,7 @@ class DocumentViewModel : ViewModel() {
         val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
         viewModelScope.launch {
             try {
+
                 //val response = apiService.downloadFile("Bearer $token", external_id)
                 val response = apiService.downloadFile(
                     token = "Bearer $token",
@@ -65,5 +66,9 @@ class DocumentViewModel : ViewModel() {
                 Log.e("DocumentsViewModel", "Excepción al llamar API: ${e.message}", e)
             }
         }
+    }
+
+    fun resetPdfState() {
+        _pdfResponse.value = null
     }
 }
