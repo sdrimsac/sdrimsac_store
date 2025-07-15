@@ -88,6 +88,7 @@ import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Documents
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
+import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -96,6 +97,8 @@ import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
 import java.io.File
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun ReceiptsInvoicesScreen(navController: NavController, DocumentViewModel: DocumentViewModel) {
@@ -308,6 +311,37 @@ fun InvoicesReceiptsScreen (
         }
     }
 
+    // Nuevo estado para controlar el tiempo de carga
+    var isLoading by remember { mutableStateOf(true) }
+    var isDataLoaded by remember { mutableStateOf(false) }
+    var retryTrigger by remember { mutableStateOf(0)}
+
+    // Efecto para manejar la carga y reintentos
+    LaunchedEffect(retryTrigger) {
+        isLoading = true
+        isDataLoaded = false
+
+        try {
+            token?.let { t ->
+                DocumentViewModel.RecordDocuments(t, fqdn)
+            }
+
+            // Esperar mientras la lista este vacía (hasta 3 segundos)
+            withTimeoutOrNull(3000) {
+                while(documents.isEmpty()) {
+                    delay(100)
+                }
+            }
+
+            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
+            isDataLoaded = true
+        } catch (e: Exception) {
+            Log.e("InvoicesReceiptsScreen", "Error: ${e.message}")
+        } finally {
+            isLoading = false
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -315,22 +349,31 @@ fun InvoicesReceiptsScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val fqdn = getSavedFqdn(context) ?: ""
-        if (documents.isEmpty()) {
-            // Indicador de carga
+        if (isLoading) {
             LoadingDataCard()
         } else {
-            LazyColumn {
-                items(documents) { doc ->
-                    DocumentCard(
-                        doc = doc,
-                        DocumentViewModel = DocumentViewModel,
-                        fqdn = fqdn,
-                        token = token,
-                        onPrintClick = {
-                            handlePrint(doc)
+            when {
+                // 1. Si hay datos: mostrar lista
+                documents.isNotEmpty() -> {
+                    LazyColumn {
+                        items(documents) { doc ->
+                            DocumentCard(
+                                doc = doc,
+                                DocumentViewModel = DocumentViewModel,
+                                fqdn = fqdn,
+                                token = token,
+                                onPrintClick = { handlePrint(doc) }
+                            )
                         }
-                    )
+                    }
+                }
+                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
+                isDataLoaded && documents.isEmpty() -> {
+                    EmptyListMessage(itemName = "Comprobante de Pago Electrónico")
+                }
+                // 3. Si hubo error o timeout: mostrar opción de reintento
+                else -> {
+                    LoadingTimeoutCard(onRetry = { retryTrigger++})
                 }
             }
         }

@@ -62,8 +62,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.ViewModel.BrandFormEditviewModel
 import com.example.sdrimsac_app.ViewModel.BrandViewModel
 import com.example.sdrimsac_app.getSavedFqdn
+import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
 import com.example.sdrimsac_app.ui.maintenance.categories.CategoryForm
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 
 @Composable
@@ -104,6 +108,39 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
             BrandViewModel.RecordBrands(token, fqdn)
         } else {
             Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
+        }
+    }
+
+    val fqdn = getSavedFqdn(context) ?: ""
+
+    // Nuevo estado para controlar el tiempo de carga
+    var isLoading by remember { mutableStateOf(true) }
+    var isDataLoaded by remember { mutableStateOf(false) }
+    var retryTrigger by remember { mutableStateOf(0) }
+
+    // Efecto para manejar la carga y reintentos
+    LaunchedEffect(retryTrigger) {
+        isLoading = true
+        isDataLoaded = false
+
+        try {
+            token?.let { t ->
+                BrandViewModel.RecordBrands(t, fqdn)
+            }
+
+            // Esperar mientras la lista esté vacío (hasta 3 segundos)
+            withTimeoutOrNull(3000) {
+                while(brands.isEmpty()) {
+                    delay(100)
+                }
+            }
+
+            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
+            isDataLoaded = true
+        } catch (e: Exception) {
+            Log.e("BrandsScreen", "Error: ${e.message}")
+        } finally {
+            isLoading = false
         }
     }
 
@@ -232,126 +269,138 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        if(filteredCategory.isEmpty()) {
-            // Indicador de carga
+        if (isLoading) {
             LoadingDataCard()
         } else {
-            // Lista de marcas
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
-                items(filteredCategory) { category ->
-                    var isPressed by remember { mutableStateOf(false) }
-                    Surface(
+            when {
+                // 1. Si hay datos: mostrar lista
+                filteredCategory.isNotEmpty() -> {
+                    // Lista de marcas
+                    LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable{ selectedBrandId = category.id.toString()
-                                showEditModal = true
-                                Log.d("DEBUG", "Clic en: ${category.id}") // Para verificar
-                            },
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isPressed) Color(0xFFF8F9FA) else Color.White,
-                        shadowElevation = if (isPressed) 2.dp else 3.dp,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFF003366).copy(alpha = 0.1f),
-                                    Color(0xFF003366).copy(alpha = 0.3f)
-                                )
-                            )
-                        )
+                            .weight(1f)
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(vertical = 8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
+                        items(filteredCategory) { category ->
+                            var isPressed by remember { mutableStateOf(false) }
+                            Surface(
                                 modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        brush = Brush.radialGradient(
-                                            colors = listOf(
-                                                Color(0xFF4A90B8),      // Centro más claro
-                                                Color(0xFF2E6B8A),      // Medio
-                                                Color(0xFF1A4A6B),      // Más oscuro
-                                                Color(0xFF003366)       // Tu color principal en el borde
+                                    .fillMaxWidth()
+                                    .clickable{ selectedBrandId = category.id.toString()
+                                        showEditModal = true
+                                        Log.d("DEBUG", "Clic en: ${category.id}") // Para verificar
+                                    },
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (isPressed) Color(0xFFF8F9FA) else Color.White,
+                                shadowElevation = if (isPressed) 2.dp else 3.dp,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(
+                                            Color(0xFF003366).copy(alpha = 0.1f),
+                                            Color(0xFF003366).copy(alpha = 0.3f)
+                                        )
+                                    )
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                brush = Brush.radialGradient(
+                                                    colors = listOf(
+                                                        Color(0xFF4A90B8),      // Centro más claro
+                                                        Color(0xFF2E6B8A),      // Medio
+                                                        Color(0xFF1A4A6B),      // Más oscuro
+                                                        Color(0xFF003366)       // Tu color principal en el borde
+                                                    ),
+                                                    radius = 60f,
+                                                    center = Offset(0.3f, 0.3f)
+                                                )
+                                            )
+                                            .border(
+                                                width = 1.dp,
+                                                color = Color(0xFF003366).copy(alpha = 0.3f),
+                                                shape = CircleShape
                                             ),
-                                            radius = 60f,
-                                            center = Offset(0.3f, 0.3f)
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = category.name?.firstOrNull()?.uppercase() ?: "?",
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            style = TextStyle(
+                                                shadow = Shadow(
+                                                    color = Color.Black.copy(alpha = 0.3f),
+                                                    offset = Offset(1f, 1f),
+                                                    blurRadius = 2f
+                                                )
+                                            )
                                         )
-                                    )
-                                    .border(
-                                        width = 1.dp,
-                                        color = Color(0xFF003366).copy(alpha = 0.3f),
-                                        shape = CircleShape
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = category.name?.firstOrNull()?.uppercase() ?: "?",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    style = TextStyle(
-                                        shadow = Shadow(
-                                            color = Color.Black.copy(alpha = 0.3f),
-                                            offset = Offset(1f, 1f),
-                                            blurRadius = 2f
+                                    }
+
+                                    Spacer(modifier = Modifier.width(16.dp))
+
+                                    // Contenido de texto
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = category.name ?: "Sin nombre",
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFF003366),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
-                                    )
-                                )
-                            }
 
-                            Spacer(modifier = Modifier.width(16.dp))
+                                        Text(
+                                            text = "Toca para explorar",
+                                            fontSize = 12.sp,
+                                            color = Color(0xFF003366).copy(alpha = 0.7f),
+                                            modifier = Modifier.padding(top = 2.dp)
+                                        )
+                                    }
 
-                            // Contenido de texto
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = category.name ?: "Sin nombre",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF003366),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-
-                                Text(
-                                    text = "Toca para explorar",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF003366).copy(alpha = 0.7f),
-                                    modifier = Modifier.padding(top = 2.dp)
-                                )
-                            }
-
-                            //Text(category.icono ?: "", fontSize = 12.sp)
-                            // Flecha más estilizada
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF003366).copy(alpha = 0.1f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowRight,
-                                    contentDescription = "Ver más",
-                                    tint = Color(0xFF003366),
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                    //Text(category.icono ?: "", fontSize = 12.sp)
+                                    // Flecha más estilizada
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF003366).copy(alpha = 0.1f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.KeyboardArrowRight,
+                                            contentDescription = "Ver más",
+                                            tint = Color(0xFF003366),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                }
+                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
+                isDataLoaded && filteredCategory.isEmpty() -> {
+                    EmptyListMessage(itemName = "Marca")
+                }
+                // 3. Si hubo error o timeout: mostrar opción de reintento
+                else -> {
+                    LoadingTimeoutCard(onRetry = { retryTrigger++ })
                 }
             }
         }

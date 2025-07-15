@@ -42,7 +42,11 @@ import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.sdrimsac_app.ViewModel.PersonFormEditViewModel
+import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 
 @Composable
@@ -58,7 +62,7 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
     var searchText by remember { mutableStateOf("") }
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
-    val fqdn = getSavedFqdn(context)
+    val fqdn = getSavedFqdn(context) ?: ""
     var openForm by remember { mutableStateOf(false) }
     var formKey by remember { mutableStateOf(0) }
 
@@ -93,6 +97,37 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
     val filteredClientes = clientes.filter {
         it.name?.contains(searchText, ignoreCase = true) == true ||
                 it.number?.contains(searchText, ignoreCase = true) == true
+    }
+
+    // Nuevo estado para controlar el tiempo de carga
+    var isLoading by remember { mutableStateOf(true) }
+    var isDataLoaded by remember { mutableStateOf(false) }
+    var retryTrigger by remember { mutableStateOf(0) }
+
+    // Efecto para manejar la carga y reintentos
+    LaunchedEffect(retryTrigger) {
+        isLoading = true
+        isDataLoaded = false
+
+        try {
+            token?.let { t ->
+                personViewModel.RecordsClients(t, fqdn)
+            }
+
+            // Esperar mientras la lista esté vacía (hasta 3 segundos)
+            withTimeoutOrNull(3000) {
+                while(clientes.isEmpty()) {
+                    delay(100)
+                }
+            }
+
+            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
+            isDataLoaded = true
+        } catch (e: Exception) {
+            Log.e("PersonScreen", "Error: ${e.message}")
+        } finally {
+            isLoading = false
+        }
     }
 
     Column(
@@ -221,171 +256,184 @@ fun PersonsScreen(navController: NavHostController, personViewModel: PersonViewM
             }
         }
 
-        if (filteredClientes.isEmpty()) {
-            // Indicador de carga
+        if (isLoading) {
             LoadingDataCard()
         } else {
-            // LazyColumn con las tarjetas
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(vertical = 16.dp)
-            ) {
-                items(filteredClientes) { cliente ->
-                    Card(
+            when {
+                // 1. Si hay datos: mostrar lista
+                filteredClientes.isNotEmpty() -> {
+                    // LazyColumn con las tarjetas
+                    LazyColumn(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                // CORRECCIÓN: Solo cambiar los estados aquí
-                                selectedClientId = cliente.id.toString()
-                                showEditModal = true
-                            },
-                        shape = RoundedCornerShape(20.dp),
-                        elevation = CardDefaults.cardElevation(
-                            defaultElevation = 6.dp,
-                            pressedElevation = 8.dp
-                        ),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(0.5.dp, Color(0xFFE8EDF2))
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(vertical = 16.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(20.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = cliente.name ?: "",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF073f68),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    letterSpacing = 0.5.sp
-                                )
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(vertical = 2.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .background(
-                                                Color(0xFF073f68).copy(alpha = 0.1f),
-                                                CircleShape
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Person,
-                                            contentDescription = null,
-                                            tint = Color(0xFF073f68),
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "ID: ${cliente.number ?: "N/A"}",
-                                        fontSize = 13.sp,
-                                        color = Color(0xFF4A5568),
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(vertical = 2.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .background(
-                                                Color(0xFF073f68).copy(alpha = 0.1f),
-                                                CircleShape
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.LocationOn,
-                                            contentDescription = null,
-                                            tint = Color(0xFF073f68),
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = cliente.address ?: "Sin dirección",
-                                        fontSize = 13.sp,
-                                        color = Color(0xFF4A5568),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.width(16.dp))
-
-                            Box(
+                        items(filteredClientes) { cliente ->
+                            Card(
                                 modifier = Modifier
-                                    .size(60.dp)
-                                    .shadow(
-                                        elevation = 8.dp,
-                                        shape = CircleShape,
-                                        spotColor = Color(0xFF2E6B8A).copy(alpha = 0.6f),
-                                        ambientColor = Color(0xFF073f68).copy(alpha = 0.3f)
-                                    )
-                                    .background(
-                                        brush = Brush.radialGradient(
-                                            colors = listOf(
-                                                Color(0xFF2E6B8A),
-                                                Color(0xFF0A4D7A),
-                                                Color(0xFF073f68)
-                                            ),
-                                            center = Offset.Unspecified,
-                                            radius = 90f
-                                        ),
-                                        shape = CircleShape
-                                    )
-                                    .border(
-                                        width = 1.dp,
-                                        brush = Brush.linearGradient(
-                                            colors = listOf(
-                                                Color.White.copy(alpha = 0.4f),
-                                                Color.Transparent
-                                            )
-                                        ),
-                                        shape = CircleShape
-                                    )
-                                    .clip(CircleShape)
-                                    .padding(4.dp),
-                                contentAlignment = Alignment.Center
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        // CORRECCIÓN: Solo cambiar los estados aquí
+                                        selectedClientId = cliente.id.toString()
+                                        showEditModal = true
+                                    },
+                                shape = RoundedCornerShape(20.dp),
+                                elevation = CardDefaults.cardElevation(
+                                    defaultElevation = 6.dp,
+                                    pressedElevation = 8.dp
+                                ),
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                border = BorderStroke(0.5.dp, Color(0xFFE8EDF2))
                             ) {
-                                Text(
-                                    text = cliente.name?.firstOrNull()?.uppercase() ?: "?",
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White,
-                                    letterSpacing = 0.5.sp,
-                                    style = TextStyle(
-                                        shadow = Shadow(
-                                            color = Color.Black.copy(alpha = 0.3f),
-                                            offset = Offset(1f, 1f),
-                                            blurRadius = 2f
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(20.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = cliente.name ?: "",
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF073f68),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            letterSpacing = 0.5.sp
                                         )
-                                    )
-                                )
+
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(vertical = 2.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .background(
+                                                        Color(0xFF073f68).copy(alpha = 0.1f),
+                                                        CircleShape
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Person,
+                                                    contentDescription = null,
+                                                    tint = Color(0xFF073f68),
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = "ID: ${cliente.number ?: "N/A"}",
+                                                fontSize = 13.sp,
+                                                color = Color(0xFF4A5568),
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
+
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(vertical = 2.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .background(
+                                                        Color(0xFF073f68).copy(alpha = 0.1f),
+                                                        CircleShape
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.LocationOn,
+                                                    contentDescription = null,
+                                                    tint = Color(0xFF073f68),
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = cliente.address ?: "Sin dirección",
+                                                fontSize = 13.sp,
+                                                color = Color(0xFF4A5568),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.width(16.dp))
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(60.dp)
+                                            .shadow(
+                                                elevation = 8.dp,
+                                                shape = CircleShape,
+                                                spotColor = Color(0xFF2E6B8A).copy(alpha = 0.6f),
+                                                ambientColor = Color(0xFF073f68).copy(alpha = 0.3f)
+                                            )
+                                            .background(
+                                                brush = Brush.radialGradient(
+                                                    colors = listOf(
+                                                        Color(0xFF2E6B8A),
+                                                        Color(0xFF0A4D7A),
+                                                        Color(0xFF073f68)
+                                                    ),
+                                                    center = Offset.Unspecified,
+                                                    radius = 90f
+                                                ),
+                                                shape = CircleShape
+                                            )
+                                            .border(
+                                                width = 1.dp,
+                                                brush = Brush.linearGradient(
+                                                    colors = listOf(
+                                                        Color.White.copy(alpha = 0.4f),
+                                                        Color.Transparent
+                                                    )
+                                                ),
+                                                shape = CircleShape
+                                            )
+                                            .clip(CircleShape)
+                                            .padding(4.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = cliente.name?.firstOrNull()?.uppercase() ?: "?",
+                                            fontSize = 24.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White,
+                                            letterSpacing = 0.5.sp,
+                                            style = TextStyle(
+                                                shadow = Shadow(
+                                                    color = Color.Black.copy(alpha = 0.3f),
+                                                    offset = Offset(1f, 1f),
+                                                    blurRadius = 2f
+                                                )
+                                            )
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                }
+                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
+                isDataLoaded && filteredClientes.isEmpty() -> {
+                    EmptyListMessage(itemName = "Cliente")
+                }
+
+                // 3. Si hubo error o timeout: mostrar opción de reintento
+                else -> {
+                    LoadingTimeoutCard(onRetry = { retryTrigger++ })
                 }
             }
         }

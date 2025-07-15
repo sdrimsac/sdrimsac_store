@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -67,11 +69,15 @@ import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Dispatches
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
+import com.example.sdrimsac_app.ui.components.EmptyListMessage
+import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import com.example.sdrimsac_app.ui.invoice.receipts_invoices.PrintErrorDialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ResponseBody
 import java.io.File
 
@@ -308,6 +314,37 @@ fun DispatchesCardScreen (
         }
     }
 
+    // Nuevo estado para controlar el tiempo de carga
+    var isLoading by remember { mutableStateOf(true) }
+    var isDataLoaded by remember { mutableStateOf(false) }
+    var retryTrigger by remember { mutableStateOf(0) }
+
+    // Efecto para manejar la carga y reintentos
+    LaunchedEffect(retryTrigger) {
+        isLoading = true
+        isDataLoaded = false
+
+        try {
+            token?.let { t ->
+                DispatchesViewModel.RecordDispatches(t, fqdn)
+            }
+
+            // Esperar mientras la lista esté vacía (hasta 3 segundos)
+            withTimeoutOrNull(3000) {
+                while(dispatches.isEmpty()) {
+                    delay(100)
+                }
+            }
+
+            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
+            isDataLoaded = true
+        } catch (e: Exception) {
+            Log.e("DispatchesScreen", "Error: ${e.message}")
+        } finally {
+            isLoading = false
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -315,23 +352,33 @@ fun DispatchesCardScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Lista de cotizaciones
-        val fqdn = getSavedFqdn(context) ?: ""
-        if (dispatches.isEmpty()) {
-            // Indicador de carga
+        if (isLoading) {
             LoadingDataCard()
         } else {
-            LazyColumn {
-                items(dispatches) { doc ->
-                    DispatchesCard(
-                        doc = doc,
-                        DispatchesViewModel = DispatchesViewModel,
-                        fqdn = fqdn,
-                        token = token,
-                        onPrintClick = {
-                            handlePrint(doc)
+            when {
+                // 1. Si hay datos: mostrar lista
+                dispatches.isNotEmpty() -> {
+                    LazyColumn {
+                        items(dispatches) { doc ->
+                            DispatchesCard(
+                                doc = doc,
+                                DispatchesViewModel = DispatchesViewModel,
+                                fqdn = fqdn,
+                                token = token,
+                                onPrintClick = { handlePrint(doc) }
+                            )
                         }
-                    )
+                    }
+                }
+
+                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
+                isDataLoaded && dispatches.isEmpty() -> {
+                    EmptyListMessage(itemName = "Guía de Remisión")
+                }
+
+                // 3. Si hubo error o timeout: mostrar opción de reintento
+                else -> {
+                    LoadingTimeoutCard(onRetry = { retryTrigger++ })
                 }
             }
         }
@@ -584,7 +631,6 @@ private fun DocumentInfoSection(doc: Dispatches) {
     }
 }
 
-
 @Composable
 private fun InfoItem(
     icon: ImageVector,
@@ -786,4 +832,3 @@ private fun ActionButton(
         }
     }
 }
-

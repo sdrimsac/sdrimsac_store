@@ -3,7 +3,6 @@ package com.example.sdrimsac_app.ui.purchases
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,20 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.TrendingDown
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -46,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +41,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -65,7 +49,11 @@ import com.example.sdrimsac_app.ViewModel.PurchaseViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Purchases
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
+import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 
 @Composable
@@ -178,6 +166,39 @@ fun PurcharseCardScreen (
         }
     }
 
+    val fqdn = getSavedFqdn(context) ?: ""
+
+    // Nuevo estado para controlar el tiempo de carga
+    var isLoading by remember { mutableStateOf(true) }
+    var isDataLoaded by remember { mutableStateOf(false) }
+    var retryTrigger by remember { mutableStateOf(0) }
+
+    // Efecto para manejar la carga y reintentos
+    LaunchedEffect(retryTrigger) {
+        isLoading = true
+        isDataLoaded = false
+
+        try {
+            token?.let { t ->
+                PurcharseViewModel.RecordPurchases(t, fqdn)
+            }
+
+            // Esperar mientras la lista esté vacía (hasta 3 segundos)
+            withTimeoutOrNull(3000) {
+                while(purchases.isEmpty()) {
+                    delay(100)
+                }
+            }
+
+            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
+            isDataLoaded = true
+        } catch (e: Exception) {
+            Log.e("PurchasesScreen", "Error al cargar datos: ${e.message}")
+        } finally {
+            isLoading = false
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -185,19 +206,31 @@ fun PurcharseCardScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val fqdn = getSavedFqdn(context) ?: ""
-        if (purchases.isEmpty()) {
-            // Indicador de carga
+
+        if (isLoading) {
             LoadingDataCard()
         } else {
-            LazyColumn {
-                items(purchases) { doc ->
-                    PurcharseCard(
-                        doc = doc,
-                        PurcharseViewModel = PurcharseViewModel,
-                        fqdn = fqdn,
-                        token = token,
-                    )
+            when {
+                // 1. Si hay datos: mostrar lista
+                purchases.isNotEmpty() -> {
+                    LazyColumn {
+                        items(purchases) { doc ->
+                            PurcharseCard(
+                                doc = doc,
+                                PurcharseViewModel = PurcharseViewModel,
+                                fqdn = fqdn,
+                                token = token,
+                            )
+                        }
+                    }
+                }
+                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
+                isDataLoaded && purchases.isEmpty() -> {
+                    EmptyListMessage(itemName = "Compra")
+                }
+                // 3. Si hugo error o timeout: mostrar opción de reintento
+                else -> {
+                    LoadingTimeoutCard(onRetry = { retryTrigger++ })
                 }
             }
         }

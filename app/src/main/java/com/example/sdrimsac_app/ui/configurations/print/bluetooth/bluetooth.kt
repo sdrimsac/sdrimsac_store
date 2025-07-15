@@ -1,10 +1,12 @@
 package com.example.sdrimsac_app.ui.configurations.print.bluetooth
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -13,8 +15,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import com.example.sdrimsac_app.ViewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.ViewModel.PaperWidth
 import com.example.sdrimsac_app.ViewModel.PrinterDevice
@@ -30,6 +36,10 @@ fun BluetoothConfiguration(viewModel: BluetoothPrintViewModel) {
     val paperWidth by viewModel.paperWidth.collectAsState()
 
     val isReconnecting = remember { mutableStateOf(false) }
+
+    // Nuevos estados
+    val showReconnectDialog by viewModel.showReconnectDialog.collectAsState()
+    val reconnectCancelled by viewModel.reconnectCancelled.collectAsState()
 
     // Observar el estado de conexión
     LaunchedEffect(connectionStatus) {
@@ -72,6 +82,116 @@ fun BluetoothConfiguration(viewModel: BluetoothPrintViewModel) {
             BluetoothDisabledContent()
         }
     }
+
+    // Diálogo de reconexión
+    if (showReconnectDialog) {
+        ReconnectingDialog(
+            onCancel = { viewModel.cancelReconnect() }
+        )
+    }
+}
+
+@Composable
+fun ReconnectingDialog(onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = { /* Impedir cierre accidental */ },
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        ),
+        title = {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Reconectando impresora",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center // Añadido centrado de texto
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Contenedor sutil con efecto de profundidad
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(80.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f),
+                            shape = CircleShape
+                        )
+                        .border(
+                            width = 0.5.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                            shape = CircleShape
+                        )
+                        .padding(8.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(48.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 3.dp,
+                        strokeCap = StrokeCap.Round
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                // Texto principal con énfasis sutil
+                Text(
+                    text = "Estamos intentando reconectar con tu impresora",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+                    textAlign = TextAlign.Center, // Centrado explícito
+                    lineHeight = 20.sp
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Texto secundario más ligero
+                Text(
+                    text = "Por favor, espera un momento...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    textAlign = TextAlign.Center // Centrado explícito
+                )
+            }
+        },
+        confirmButton = {
+            // Botón minimalista con efecto hover
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                TextButton(
+                    onClick = onCancel,
+                    modifier = Modifier
+                        .widthIn(min = 200.dp, max = 300.dp) // Ancho controlado
+                        .padding(vertical = 4.dp)
+                        .heightIn(min = 44.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Cancelar reconexión",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        },
+        containerColor = Color.White, // Fondo blanco sólido
+        tonalElevation = 8.dp, // Mayor elevación para mejor contraste
+        shape = RoundedCornerShape(20.dp)
+    )
 }
 
 @Composable

@@ -81,6 +81,7 @@ import com.example.sdrimsac_app.ViewModel.DispatchesViewModel
 import com.example.sdrimsac_app.ViewModel.DocumentViewModel
 import com.example.sdrimsac_app.ViewModel.PurchaseViewModel
 import com.example.sdrimsac_app.ViewModel.QotationsViewModel
+import com.example.sdrimsac_app.ViewModel.SaleNoteViewModel
 import com.example.sdrimsac_app.ui.cash.payment.PaymentScreen
 import com.example.sdrimsac_app.ui.configurations.company.CompanyScreen
 import com.example.sdrimsac_app.ui.configurations.customization.CustomizationScreen
@@ -121,6 +122,7 @@ import com.example.sdrimsac_app.ui.maintenance.banks.BanksScreen
 import com.example.sdrimsac_app.ui.maintenance.brands.brandsScreen
 import com.example.sdrimsac_app.ui.maintenance.categories.CategoryScreen
 import com.example.sdrimsac_app.ui.maintenance.drivers.DriversScreen
+import com.example.sdrimsac_app.ui.maintenance.sellers.SellerScreen
 import com.example.sdrimsac_app.ui.maintenance.unit_types.unitsScreen
 import com.example.sdrimsac_app.ui.maintenance.supliers.SuplierScreen
 import com.example.sdrimsac_app.ui.maintenance.transport_vehicle.TransportVehicleScreen
@@ -219,7 +221,8 @@ class MainActivity : ComponentActivity() {
                                 val documentViewModel: DocumentViewModel = viewModel()
                                 val qotationsViewModel: QotationsViewModel = viewModel()
                                 val dispatchesViewModel: DispatchesViewModel = viewModel()
-                                InvoiceScreen(navController = navController, DocumentViewModel = documentViewModel, QotationsViewModel = qotationsViewModel, DispatchesViewModel = dispatchesViewModel)
+                                val saleNoteViewModel: SaleNoteViewModel = viewModel()
+                                InvoiceScreen(navController = navController, DocumentViewModel = documentViewModel, QotationsViewModel = qotationsViewModel, DispatchesViewModel = dispatchesViewModel, SaleNoteViewModel = saleNoteViewModel )
                             }
                             composable("items") {
                                 ItemsScreen(navController = navController)
@@ -247,9 +250,9 @@ class MainActivity : ComponentActivity() {
                             composable("createProduct") {
                                 CreateProductScreen(navController = navController, token = String())
                             }
-                            //composable("sellers"){
-                            //    SellerScreen(navController = navController)
-                            //}
+                            composable("sellers"){
+                                SellerScreen(navController = navController)
+                            }
                             composable("brands"){
                                 brandsScreen(navController = navController)
                             }
@@ -352,7 +355,8 @@ class MainActivity : ComponentActivity() {
                                     DocumentViewModel = documentViewModel)
                             }
                             composable("salesNote") {
-                                SalesNoteScreen(navController = navController)
+                                val saleNoteViewModel: SaleNoteViewModel = viewModel()
+                                SalesNoteScreen(navController = navController, SaleNoteViewModel = saleNoteViewModel)
                             }
                             composable("summary") {
                                 SummaryScreen(navController = navController)

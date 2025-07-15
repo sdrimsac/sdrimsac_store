@@ -38,12 +38,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
-
-import com.example.sdrimsac_app.ui.documents.DocumentsOption
+import androidx.navigation.NavController
 
 @Composable
-fun CreditsScreen(navController: NavHostController) {
+fun CreditsScreen(navController: NavController) {
     Column(
         modifier = Modifier
             .fillMaxSize()

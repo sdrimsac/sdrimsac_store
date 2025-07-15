@@ -88,18 +88,21 @@ import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.SaleNotes
+import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import com.example.sdrimsac_app.ui.invoice.PrintErrorDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ResponseBody
 import java.io.File
 
 @Composable
-fun SalesNoteScreen(navController: NavController) {
+fun SalesNoteScreen(navController: NavController, SaleNoteViewModel: SaleNoteViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -146,7 +149,7 @@ fun SalesNoteScreen(navController: NavController) {
             }
         }
 
-        SalesNoteCardScreen(SaleNoteViewModel = SaleNoteViewModel(), navController = navController)
+        SalesNoteCardScreen(SaleNoteViewModel = SaleNoteViewModel, navController = navController)
     }
 }
 
@@ -307,6 +310,37 @@ fun SalesNoteCardScreen (
         }
     }
 
+    // Nuevo estado para controlar el tiempo de carga
+    var isLoading by remember { mutableStateOf(true) }
+    var isDataLoaded by remember { mutableStateOf(false) }
+    var retryTrigger by remember { mutableStateOf(0) }
+
+    // Efecto para manejar la carga y reintentos
+    LaunchedEffect(retryTrigger) {
+        isLoading = true
+        isDataLoaded = false
+
+        try {
+            token?.let { t ->
+                SaleNoteViewModel.RecordSaleNotes(t, fqdn)
+            }
+
+            // Esperar mientras la lista esté vacía (hasta 3 segundos)
+            withTimeoutOrNull(3000) {
+                while(saleNotes.isEmpty()) {
+                    delay(100)
+                }
+            }
+
+            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
+            isDataLoaded = true
+        } catch (e: Exception) {
+            Log.e("SalesNoteScreen", "Error: ${e.message}")
+        } finally {
+            isLoading = false
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -314,22 +348,31 @@ fun SalesNoteCardScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val fqdn = getSavedFqdn(context) ?: ""
-        if (saleNotes.isEmpty()) {
-            // Indicador de carga
+        if (isLoading) {
             LoadingDataCard()
         } else {
-            LazyColumn {
-                items(saleNotes) { doc ->
-                    SalesNoteCard(
-                        doc = doc,
-                        SaleNoteViewModel = SaleNoteViewModel,
-                        fqdn = fqdn,
-                        token = token,
-                        onPrintClick = {
-                            handlePrint(doc)
+            when {
+                // 1. Si hay datos: mostrar lista
+                saleNotes.isNotEmpty() -> {
+                    LazyColumn {
+                        items(saleNotes) { doc ->
+                            SalesNoteCard(
+                                doc = doc,
+                                SaleNoteViewModel = SaleNoteViewModel,
+                                fqdn = fqdn,
+                                token = token,
+                                onPrintClick = { handlePrint(doc) }
+                            )
                         }
-                    )
+                    }
+                }
+                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
+                isDataLoaded && saleNotes.isEmpty() -> {
+                    EmptyListMessage(itemName = "Nota de Venta")
+                }
+                // 3. Si hubo error o timeout: mostrar opción de reintento
+                else -> {
+                    LoadingTimeoutCard(onRetry = { retryTrigger++ })
                 }
             }
         }
@@ -806,96 +849,4 @@ private fun ActionButton(
             )
         }
     }
-}
-
-@Composable
-fun PrintErrorDialog(
-    message: String,
-    onDismiss: () -> Unit,
-    onConfigure: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .background(
-                            color = Color(0xFFD32F2F).copy(alpha = 0.1f),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ErrorOutline,
-                        contentDescription = "Error",
-                        tint = Color(0xFFD32F2F),
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Error de Impresión",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFD32F2F)
-                    ),
-                    textAlign = TextAlign.Center
-                )
-            }
-        },
-        text = {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = Color(0xFF666666),
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfigure,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF003366)
-                ),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Configurar",
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Reconfigurar",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Cancelar",
-                    color = Color(0xFF003366),
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        },
-        containerColor = Color.White,
-        shape = RoundedCornerShape(16.dp)
-    )
 }

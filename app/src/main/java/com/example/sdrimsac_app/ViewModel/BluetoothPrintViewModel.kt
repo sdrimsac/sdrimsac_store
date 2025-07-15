@@ -1,5 +1,5 @@
     package com.example.sdrimsac_app.ViewModel
-    
+
     import android.Manifest
     import android.bluetooth.BluetoothAdapter
     import android.bluetooth.BluetoothDevice
@@ -36,7 +36,7 @@
         val isPaired: Boolean = false,
         val bluetoothDevice: BluetoothDevice? = null
     )
-    
+
     // Agregar enum para los anchos de papel
     enum class PaperWidth(val displayName: String, val key: String) {
         WIDTH_80MM("80mm", "80mm"),
@@ -48,51 +48,58 @@
             }
         }
     }
-    
+
     class BluetoothPrintViewModel(
         private val context: Context
     ) : ViewModel() {
-    
+
         // SharedPreferences para persistencia
         private val sharedPreferences: SharedPreferences = context.getSharedPreferences(
             "printer_settings",
             Context.MODE_PRIVATE
         )
-    
+
         companion object {
             private const val PAPER_WIDTH_KEY = "paper_width"
             private const val SELECTED_DEVICE_ADDRESS_KEY = "selected_device_address"
             private const val SELECTED_DEVICE_NAME_KEY = "selected_device_name"
             private const val IS_CONNECTED_KEY = "is_connected"
         }
-    
+
         private val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
         private val bluetoothAdapter = bluetoothManager.adapter
-    
+
         private val _isBluetoothEnabled = MutableStateFlow(false)
         val isBluetoothEnabled: StateFlow<Boolean> = _isBluetoothEnabled.asStateFlow()
-    
+
         private val _isScanning = MutableStateFlow(false)
         val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
-    
+
         private val _availableDevices = MutableStateFlow<List<PrinterDevice>>(emptyList())
         val availableDevices: StateFlow<List<PrinterDevice>> = _availableDevices.asStateFlow()
-    
+
         private val _selectedDevice = MutableStateFlow<PrinterDevice?>(null)
         val selectedDevice: StateFlow<PrinterDevice?> = _selectedDevice.asStateFlow()
-    
+
         private val _connectionStatus = MutableStateFlow("")
         val connectionStatus: StateFlow<String> = _connectionStatus.asStateFlow()
-    
+
         private val _permissionStatus = MutableStateFlow("")
         val permissionStatus: StateFlow<String> = _permissionStatus.asStateFlow()
-    
+
         private val _permissionsGranted = MutableStateFlow(false)
         val permissionsGranted: StateFlow<Boolean> = _permissionsGranted.asStateFlow()
-    
+
         private var bluetoothSocket: BluetoothSocket? = null
         private val printerUUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
-    
+
+        // Agregar nuevos estados en la clase BluetoothPrintViewModel
+        private val _showReconnectDialog = MutableStateFlow(false)
+        val showReconnectDialog: StateFlow<Boolean> = _showReconnectDialog.asStateFlow()
+
+        private val _reconnectCancelled = MutableStateFlow(false)
+        val reconnectCancelled: StateFlow<Boolean> = _reconnectCancelled.asStateFlow()
+
         // MODIFICADO: Cargar configuración guardada al inicializar
         private val _paperWidth = MutableStateFlow(loadSavedPaperWidth())
         val paperWidth: StateFlow<PaperWidth> = _paperWidth.asStateFlow()
@@ -107,13 +114,13 @@
         private fun loadConnectionState(): Boolean {
             return sharedPreferences.getBoolean(IS_CONNECTED_KEY, false)
         }
-    
+
         // NUEVO: Función para cargar la configuración guardada
         private fun loadSavedPaperWidth(): PaperWidth {
             val savedWidth = sharedPreferences.getString(PAPER_WIDTH_KEY, PaperWidth.WIDTH_80MM.key)
             return PaperWidth.fromKey(savedWidth ?: PaperWidth.WIDTH_80MM.key)
         }
-    
+
         // MODIFICADO: Función para cambiar el ancho y guardarlo
         fun setPaperWidth(width: PaperWidth) {
             _paperWidth.value = width
@@ -121,10 +128,10 @@
             sharedPreferences.edit()
                 .putString(PAPER_WIDTH_KEY, width.key)
                 .apply()
-    
+
             setConnectionStatus("Ancho de papel configurado: ${width.displayName}")
         }
-    
+
         // NUEVO: Función para guardar dispositivo seleccionado
         private fun saveSelectedDevice(device: PrinterDevice?) {
             val editor = sharedPreferences.edit()
@@ -137,12 +144,12 @@
             }
             editor.apply()
         }
-    
+
         // NUEVO: Función para cargar dispositivo seleccionado
         private fun loadSavedSelectedDevice() {
             val savedAddress = sharedPreferences.getString(SELECTED_DEVICE_ADDRESS_KEY, null)
             val savedName = sharedPreferences.getString(SELECTED_DEVICE_NAME_KEY, null)
-    
+
             if (savedAddress != null && savedName != null) {
                 // Buscar el dispositivo en la lista de disponibles
                 val savedDevice = _availableDevices.value.find { it.address == savedAddress }
@@ -152,14 +159,14 @@
                 }
             }
         }
-    
+
         // NUEVO: Función para obtener configuraciones guardadas como texto
         fun getSavedSettings(): String {
             val paperWidth = _paperWidth.value.displayName
             val selectedDevice = _selectedDevice.value?.name ?: "Ninguno"
             return "Ancho: $paperWidth | Dispositivo: $selectedDevice"
         }
-    
+
         // NUEVO: Función para resetear configuraciones
         fun resetSettings() {
             sharedPreferences.edit().clear().apply()
@@ -167,11 +174,11 @@
             _selectedDevice.value = null
             setConnectionStatus("Configuraciones restablecidas")
         }
-    
+
         private val bluetoothReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (!hasBluetoothPermissions()) return
-    
+
                 try {
                     when (intent.action) {
                         BluetoothDevice.ACTION_FOUND -> {
@@ -229,14 +236,14 @@
                 }
             }
         }
-    
+
         // MODIFICADO: Guardar dispositivo seleccionado
         fun selectDevice(device: PrinterDevice) {
             _selectedDevice.value = device
             saveSelectedDevice(device)
             setConnectionStatus("Dispositivo seleccionado: ${device.name}")
         }
-    
+
         // MODIFICADO: Actualizar estado de conexión y guardar
         private fun updateDeviceConnectionStatus(device: PrinterDevice, isConnected: Boolean) {
             _availableDevices.value = _availableDevices.value.map {
@@ -246,7 +253,7 @@
                     it.copy(isConnected = false)  // Desconectar otros dispositivos
                 }
             }
-    
+
             if (isConnected) {
                 val connectedDevice = device.copy(isConnected = true)
                 _selectedDevice.value = connectedDevice
@@ -257,9 +264,7 @@
                 saveSelectedDevice(disconnectedDevice)
             }
         }
-    
-        // ... resto del código sin cambios ...
-    
+
         private fun hasBluetoothPermissions(): Boolean {
             return _permissionsGranted.value && if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 ActivityCompat.checkSelfPermission(
@@ -285,19 +290,19 @@
                         ) == PackageManager.PERMISSION_GRANTED
             }
         }
-    
+
         fun onPermissionsGranted() {
             _permissionsGranted.value = true
             setPermissionStatus("")
             checkBluetoothState()
             loadPairedDevices()
         }
-    
+
         fun onPermissionsDenied() {
             _permissionsGranted.value = false
             setPermissionStatus("Se requieren permisos de Bluetooth para usar esta funcionalidad")
         }
-    
+
         private fun checkBluetoothState() {
             if (hasBluetoothPermissions()) {
                 try {
@@ -311,7 +316,7 @@
                 _isBluetoothEnabled.value = false
             }
         }
-    
+
         private fun registerBluetoothReceiver() {
             try {
                 val filter = IntentFilter().apply {
@@ -324,13 +329,13 @@
                 setPermissionStatus("Error al registrar receptor Bluetooth")
             }
         }
-    
+
         private fun loadPairedDevices() {
             if (!hasBluetoothPermissions()) {
                 setPermissionStatus("Permisos requeridos para cargar dispositivos emparejados")
                 return
             }
-    
+
             try {
                 bluetoothAdapter?.bondedDevices?.let { pairedDevices ->
                     val devices = pairedDevices.mapNotNull { device ->
@@ -356,13 +361,13 @@
                 setPermissionStatus("Error de permisos al cargar dispositivos: ${e.message}")
             }
         }
-    
+
         fun enableBluetooth() {
             if (!hasBluetoothPermissions()) {
                 setPermissionStatus("Permisos de Bluetooth requeridos para activar")
                 return
             }
-    
+
             try {
                 if (bluetoothAdapter?.isEnabled == false) {
                     setConnectionStatus("Solicitar activación de Bluetooth al usuario")
@@ -374,22 +379,22 @@
                 setPermissionStatus("Error de permisos al verificar Bluetooth: ${e.message}")
             }
         }
-    
+
         fun startDiscovery() {
             if (!hasBluetoothPermissions()) {
                 setPermissionStatus("Permisos de Bluetooth requeridos para buscar dispositivos")
                 return
             }
-    
+
             try {
                 if (bluetoothAdapter?.isDiscovering == true) {
                     bluetoothAdapter.cancelDiscovery()
                 }
-    
+
                 _isScanning.value = true
                 setConnectionStatus("Buscando dispositivos...")
                 setPermissionStatus("")
-    
+
                 if (bluetoothAdapter?.startDiscovery() == true) {
                     setConnectionStatus("Búsqueda iniciada correctamente")
                 } else {
@@ -401,13 +406,13 @@
                 setPermissionStatus("Error de permisos al buscar: ${e.message}")
             }
         }
-    
+
         fun stopDiscovery() {
             if (!hasBluetoothPermissions()) {
                 setPermissionStatus("Permisos requeridos para detener búsqueda")
                 return
             }
-    
+
             try {
                 bluetoothAdapter?.cancelDiscovery()
                 _isScanning.value = false
@@ -416,10 +421,10 @@
                 setPermissionStatus("Error de permisos al detener búsqueda: ${e.message}")
             }
         }
-    
+
         private fun addDiscoveredDevice(device: BluetoothDevice) {
             if (!hasBluetoothPermissions()) return
-    
+
             try {
                 val deviceName = device.name ?: "Dispositivo desconocido"
                 if (isPrinterDevice(deviceName)) {
@@ -429,7 +434,7 @@
                         isPaired = device.bondState == BluetoothDevice.BOND_BONDED,
                         bluetoothDevice = device
                     )
-    
+
                     val currentDevices = _availableDevices.value.toMutableList()
                     if (!currentDevices.any { it.address == device.address }) {
                         currentDevices.add(printerDevice)
@@ -441,7 +446,7 @@
                 setPermissionStatus("Error de permisos al procesar dispositivo: ${e.message}")
             }
         }
-    
+
         private fun isPrinterDevice(deviceName: String): Boolean {
             val printerKeywords = listOf(
                 "printer", "impresora", "pos", "thermal", "receipt",
@@ -451,7 +456,7 @@
                 deviceName.lowercase().contains(keyword)
             }
         }
-    
+
         // Función para imprimir solo el contenido del PDF
         fun printPdfContent(pdfFilePath: String) {
             viewModelScope.launch(Dispatchers.IO) {
@@ -471,28 +476,28 @@
                     }
 
                     // Avanzar papel y cortar
-                    printRawData(PdfPrintHelper.getPaperFeedCommands(3))
+                    printRawData(PdfPrintHelper.getPaperFeedCommands(5))
                     printRawData(PdfPrintHelper.getCutCommand())
                 } catch (e: Exception) {
                     setConnectionStatus("Error: ${e.message}")
                 }
             }
         }
-    
+
         // Imprimir contenido de texto
         fun printTextContent(text: String, size: Int = 1, center: Boolean = false) {
             val commands = ByteArrayOutputStream()
-    
+
             // Comandos iniciales
             commands.write(byteArrayOf(0x1B, 0x40)) // Reset printer
-    
+
             // Configurar tamaño de texto
             val sizeCommand = when (size) {
                 2 -> byteArrayOf(0x1B, 0x21, 0x30) // Double size
                 else -> byteArrayOf(0x1B, 0x21, 0x00) // Normal size
             }
             commands.write(sizeCommand)
-    
+
             // Configurar alineación
             val alignCommand = if (center) {
                 byteArrayOf(0x1B, 0x61, 0x01) // Center
@@ -500,16 +505,16 @@
                 byteArrayOf(0x1B, 0x61, 0x00) // Left
             }
             commands.write(alignCommand)
-    
+
             // Añadir texto
             commands.write(text.toByteArray(Charsets.UTF_8))
-    
+
             // Nueva línea
             commands.write(byteArrayOf(0x0A))
-    
+
             printRawData(commands.toByteArray())
         }
-    
+
         // Imprimir ticket de prueba
         fun printTestTicket() {
             viewModelScope.launch(Dispatchers.IO) {
@@ -523,18 +528,18 @@
                     printTextContent("TOTAL:          \$25.50", 1, false)
                     printTextContent("============================")
                     printTextContent("¡Gracias por su compra!", 1, true)
-    
+
                     // Avanzar y cortar papel
                     printRawData(byteArrayOf(0x0A, 0x0A, 0x0A)) // 3 líneas en blanco
                     printRawData(byteArrayOf(0x1D, 0x56, 0x42, 0x00)) // Cortar papel
-    
+
                     setConnectionStatus("Ticket de prueba impreso")
                 } catch (e: Exception) {
                     setConnectionStatus("Error: ${e.message}")
                 }
             }
         }
-    
+
         // Enviar datos RAW a la impresora
         fun printRawData(data: ByteArray) {
             viewModelScope.launch(Dispatchers.IO) {
@@ -611,6 +616,10 @@
                     saveConnectionState(false)
                 }
             }
+            // Al final, si se conecta exitosamente, cerrar el diálogo
+            if (bluetoothSocket?.isConnected == true) {
+                _showReconnectDialog.value = false
+            }
         }
 
         fun disconnectDevice(device: PrinterDevice) {
@@ -625,15 +634,20 @@
             }
         }
 
+        // Modificar la función tryAutoReconnect
         fun tryAutoReconnect() {
             if (!shouldAttemptReconnect()) {
                 setConnectionStatus("No se cumplen las condiciones para reconexión automática")
                 return
             }
 
+            _showReconnectDialog.value = true
+            _reconnectCancelled.value = false
+
             viewModelScope.launch(Dispatchers.IO) {
                 val device = _selectedDevice.value ?: run {
                     setConnectionStatus("Error: No hay dispositivo seleccionado para reconectar")
+                    _showReconnectDialog.value = false
                     return@launch
                 }
 
@@ -643,7 +657,7 @@
 
                 setConnectionStatus("Iniciando reconexión automática...")
 
-                while (attempts < maxAttempts && !connectedSuccessfully) {
+                while (attempts < maxAttempts && !connectedSuccessfully && !_reconnectCancelled.value) {
                     attempts++
                     setConnectionStatus("Intento $attempts de reconexión...")
 
@@ -659,6 +673,7 @@
 
                         if (connectedSuccessfully) {
                             setConnectionStatus("Reconexión automática exitosa!")
+                            _showReconnectDialog.value = false
                             return@launch
                         }
                     } catch (e: Exception) {
@@ -672,7 +687,16 @@
                     setConnectionStatus("No se pudo reconectar después de $maxAttempts intentos")
                     saveConnectionState(false)
                 }
+
+                _showReconnectDialog.value = false
             }
+        }
+
+        // Función para cancelar la reconexión
+        fun cancelReconnect() {
+            _reconnectCancelled.value = true
+            _showReconnectDialog.value = false
+            setConnectionStatus("Reconexión cancelada")
         }
 
         private fun shouldAttemptReconnect(): Boolean {
@@ -705,15 +729,15 @@
             }
             return hasPermissions
         }
-    
+
         private fun setConnectionStatus(status: String) {
             _connectionStatus.value = status
         }
-    
+
         private fun setPermissionStatus(status: String) {
             _permissionStatus.value = status
         }
-    
+
         override fun onCleared() {
             super.onCleared()
             try {

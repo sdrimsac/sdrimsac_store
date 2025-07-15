@@ -5,6 +5,10 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import java.io.ByteArrayOutputStream
 import java.io.File
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
+import kotlin.math.pow
 
 object PdfPrintHelper {
 
@@ -24,8 +28,11 @@ object PdfPrintHelper {
                 val page = pdfRenderer.openPage(i)
                 val bitmap = renderPageToBitmap(page)
                 val printData = convertBitmapToEscPos(bitmap, paperWidth.value)
-                printPages.add(printData)
+                if (printData.isNotEmpty()) {
+                    printPages.add(printData)
+                }
                 page.close()
+                bitmap.recycle()
             }
         } finally {
             pdfRenderer.close()
@@ -40,7 +47,7 @@ object PdfPrintHelper {
         val width = (page.width * resolutionMultiplier).toInt()
         val height = (page.height * resolutionMultiplier).toInt()
 
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
 
@@ -61,7 +68,7 @@ object PdfPrintHelper {
     }
 
     private fun convertToGrayscale(bitmap: Bitmap): Bitmap {
-        val grayscale = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+        val grayscale = createBitmap(bitmap.width, bitmap.height)
         val canvas = Canvas(grayscale)
         val paint = Paint()
         val colorMatrix = ColorMatrix().apply {
@@ -73,7 +80,7 @@ object PdfPrintHelper {
     }
 
     private fun increaseContrast(bitmap: Bitmap, contrastLevel: Float): Bitmap {
-        val contrast = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+        val contrast = createBitmap(bitmap.width, bitmap.height)
         val canvas = Canvas(contrast)
         val paint = Paint()
 
@@ -101,9 +108,29 @@ object PdfPrintHelper {
 
         val scale = maxWidth.toFloat() / bitmap.width
         val scaledHeight = (bitmap.height * scale).toInt()
-        val scaledBitmap = Bitmap.createScaledBitmap(bitmap, maxWidth, scaledHeight, true)
+        val scaledBitmap = bitmap.scale(maxWidth, scaledHeight)
+
+        // 1. Encontrar la última línea con contenido
+        var lastContentLine = -1
+        for (y in scaledBitmap.height - 1 downTo 0) {
+            for (x in 0 until scaledBitmap.width) {
+                val pixel = scaledBitmap[x, y]
+                if (calculateLuminance(pixel) < 220) { // Umbral de blanco
+                    lastContentLine = y
+                    break
+                }
+            }
+            if (lastContentLine != -1) break
+        }
+
+        // 2. Si no hay contenido, retornar array vacío
+        if (lastContentLine == -1) {
+            scaledBitmap.recycle()
+            return byteArrayOf()
+        }
 
         val bytesPerLine = (scaledBitmap.width + 7) / 8
+        val effectiveHeight = lastContentLine + 1
 
         // Comando para imagen raster (GS v 0)
         output.write(byteArrayOf(0x1D, 0x76, 0x30, 0x00))
@@ -111,18 +138,19 @@ object PdfPrintHelper {
             byteArrayOf(
                 (bytesPerLine % 256).toByte(),
                 (bytesPerLine / 256).toByte(),
-                (scaledBitmap.height % 256).toByte(),
-                (scaledBitmap.height / 256).toByte()
+                (effectiveHeight % 256).toByte(),
+                (effectiveHeight / 256).toByte()
             )
         )
 
-        for (y in 0 until scaledBitmap.height) {
+        // 3. Solo procesar líneas con contenido
+        for (y in 0 until effectiveHeight) {
             for (x in 0 until bytesPerLine) {
                 var byteValue = 0
                 for (bit in 0..7) {
                     val px = x * 8 + bit
                     if (px < scaledBitmap.width) {
-                        val pixel = scaledBitmap.getPixel(px, y)
+                        val pixel = scaledBitmap[px, y]
                         val luminance = calculateLuminance(pixel)
                         if (luminance < 160.0) {
                             byteValue = byteValue or (1 shl (7 - bit))
@@ -143,9 +171,9 @@ object PdfPrintHelper {
         val blue = Color.blue(pixel).toDouble()
 
         val gamma = 1.8
-        val correctedRed = 255 * Math.pow(red / 255, gamma)
-        val correctedGreen = 255 * Math.pow(green / 255, gamma)
-        val correctedBlue = 255 * Math.pow(blue / 255, gamma)
+        val correctedRed = 255 * (red / 255).pow(gamma)
+        val correctedGreen = 255 * (green / 255).pow(gamma)
+        val correctedBlue = 255 * (blue / 255).pow(gamma)
 
         return correctedRed * 0.299 + correctedGreen * 0.587 + correctedBlue * 0.114
     }

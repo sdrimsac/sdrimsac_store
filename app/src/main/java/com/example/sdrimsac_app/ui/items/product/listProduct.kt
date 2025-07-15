@@ -97,8 +97,8 @@ fun ListProductScreen(navController: NavController, ItemViewModel: ItemViewModel
     }
 
     val filteredItems = items.filter {
-        it.description?.contains(searchText, ignoreCase = true) == true ||
-                it.internal_id?.contains(searchText, ignoreCase = true) == true
+        it.description.contains(searchText, ignoreCase = true) == true ||
+                it.internal_id.contains(searchText, ignoreCase = true) == true
     }
 
     Column (

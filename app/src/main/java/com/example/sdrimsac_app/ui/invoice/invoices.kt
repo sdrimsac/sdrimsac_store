@@ -63,7 +63,7 @@ import com.example.sdrimsac_app.ui.invoice.sales_note.SalesNoteCardScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsCardScreen
 
 @Composable
-fun InvoiceScreen(navController: NavHostController, DocumentViewModel: DocumentViewModel, QotationsViewModel: QotationsViewModel, DispatchesViewModel: DispatchesViewModel) {
+fun InvoiceScreen(navController: NavHostController, DocumentViewModel: DocumentViewModel, QotationsViewModel: QotationsViewModel, DispatchesViewModel: DispatchesViewModel, SaleNoteViewModel: SaleNoteViewModel) {
 
     // Estado para la pestaña seleccionada
     var selectedTab by remember { mutableStateOf("CP") }
@@ -76,7 +76,7 @@ fun InvoiceScreen(navController: NavHostController, DocumentViewModel: DocumentV
             )
         },
         "NV" to @androidx.compose.runtime.Composable {
-            SalesNoteCardScreen(SaleNoteViewModel = SaleNoteViewModel(), navController = navController)
+            SalesNoteCardScreen(SaleNoteViewModel = SaleNoteViewModel, navController = navController)
         },
         "COT" to @androidx.compose.runtime.Composable{
             QotationsCardScreen(

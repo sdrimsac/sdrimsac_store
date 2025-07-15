@@ -68,18 +68,12 @@ fun LoginScreen(navController: NavController) {
     // Estados para controlar los diálogos
     var showErrorDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
-    var showSuccessDialog by remember { mutableStateOf(false) }
 
     // Efecto para cerrar automáticamente los diálogos
-    LaunchedEffect(showErrorDialog, showSuccessDialog) {
+    LaunchedEffect(showErrorDialog) {
         if (showErrorDialog) {
-            delay(2000)
-            showErrorDialog = false
-        }
-        if (showSuccessDialog) {
             delay(1500)
-            showSuccessDialog = false
-            navController.navigate("homeScreen")
+            showErrorDialog = false
         }
     }
 
@@ -307,7 +301,7 @@ fun LoginScreen(navController: NavController) {
                                                                     editor.apply()
                                                                 }
 
-                                                                showSuccessDialog = true
+                                                                navController.navigate("homeScreen")
                                                             } else {
                                                                 errorMessage = "PIN incorrecto"
                                                                 showErrorDialog = true
@@ -355,35 +349,6 @@ fun LoginScreen(navController: NavController) {
                                 },
                                 text = {
                                     Text(errorMessage, fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
-                                },
-                                confirmButton = { },
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                        }
-
-                        // Diálogo de éxito
-                        if (showSuccessDialog) {
-                            AlertDialog(
-                                onDismissRequest = {  },
-                                containerColor = MaterialTheme.colorScheme.background,
-                                title = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Filled.CheckCircle,
-                                            contentDescription = null,
-                                            tint = Color(0xFF4CAF50), // Verde
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Éxito", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                                    }
-                                },
-                                text = {
-                                    Text(
-                                        "PIN verificado correctamente",
-                                        fontSize = 16.sp,
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
                                 },
                                 confirmButton = { },
                                 shape = RoundedCornerShape(16.dp)

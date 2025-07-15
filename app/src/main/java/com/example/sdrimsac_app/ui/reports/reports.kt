@@ -1,11 +1,6 @@
 package com.example.sdrimsac_app.ui.reports
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -27,23 +20,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.style.TextOverflow
 import com.example.sdrimsac_app.R
+import com.example.sdrimsac_app.ui.components.CustomOptions
 
 @Composable
 fun ReportsScreen(navController: NavHostController) {
@@ -109,7 +96,7 @@ fun ReportsScreen(navController: NavHostController) {
             ) {
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = ImageVector.vectorResource(id = R.drawable.excel),
                         text = "Reporte Contable",
                         onClick = { navController.navigate("acountings") }
@@ -119,7 +106,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.CreditCard,
                         text = "Reporte Métodos de Pago",
                         onClick = { navController.navigate("methodReport") }
@@ -129,7 +116,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.MonetizationOn,
                         text = "Reporte Créditos",
                         onClick = { navController.navigate("creditsReport") }
@@ -146,7 +133,7 @@ fun ReportsScreen(navController: NavHostController) {
             ) {
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.CalendarMonth,
                         text = "Reporte Diario - Crédito",
                         onClick = { navController.navigate("dailyCredits") }
@@ -156,7 +143,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.House,
                         text = "Consolidado Créditos",
                         onClick = { navController.navigate("consolidateCredits") }
@@ -166,7 +153,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.AttachMoney,
                         text = "Ganancias Hogar / Efectivo",
                         onClick = { navController.navigate("earningsHomeCash") }
@@ -183,7 +170,7 @@ fun ReportsScreen(navController: NavHostController) {
             ) {
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.TrendingUp,
                         text = "Reporte Ganancias",
                         onClick = { navController.navigate("earnings") }
@@ -193,7 +180,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.TrendingUp,
                         text = "Reporte Ganancias Exportable",
                         onClick = { navController.navigate("exportableProfits") }
@@ -203,7 +190,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.Money,
                         text = "Stock Valorizado de Productos",
                         onClick = { navController.navigate("valuedStockProducts") }
@@ -219,7 +206,7 @@ fun ReportsScreen(navController: NavHostController) {
             ) {
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = ImageVector.vectorResource(id = R.drawable.users),
                         text = "Reporte Productos x Clientes",
                         onClick = { navController.navigate("productsCustomers") }
@@ -229,7 +216,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = ImageVector.vectorResource(id = R.drawable.box_open),
                         text = "Stock Mínimo",
                         onClick = { navController.navigate("minimumStock") }
@@ -239,7 +226,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = ImageVector.vectorResource(id = R.drawable.box_open),
                         text = "Stock de Productos",
                         onClick = { navController.navigate("stockProducts") }
@@ -255,7 +242,7 @@ fun ReportsScreen(navController: NavHostController) {
             ) {
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = ImageVector.vectorResource(id = R.drawable.kardex),
                         text = "Kardex",
                         onClick = { navController.navigate("kardex") }
@@ -265,7 +252,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = ImageVector.vectorResource(id = R.drawable.barcode),
                         text = "Venta de Series",
                         onClick = { navController.navigate("seriesSale") }
@@ -275,7 +262,7 @@ fun ReportsScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(0.05f))
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.Description,
                         text = "Productos Vendidos Boleta y Factura",
                         onClick = { navController.navigate("productsSoldReceiptInvoice") }
@@ -292,80 +279,13 @@ fun ReportsScreen(navController: NavHostController) {
             ) {
                 // Primer elemento (30%)
                 Box(modifier = Modifier.weight(0.3f)) {
-                    ReportsOption(
+                    CustomOptions(
                         icon = Icons.Default.Description,
                         text = "Productos Vendidos Nota de venta",
                         onClick = { navController.navigate("productsSoldSalesNote") }
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun ReportsOption(icon: ImageVector, text: String, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1f,
-        animationSpec = tween(100),
-        label = "buttonScale"
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(
-                    bounded = true,
-                    radius = 100.dp,
-                    color = Color(0x66003366)
-                ),
-                onClick = onClick
-            )
-            .scale(scale)
-            .padding(4.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .wrapContentHeight(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = text,
-                    tint = Color(0xFF003366),
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF003366),
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
