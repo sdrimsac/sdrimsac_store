@@ -33,6 +33,12 @@ import com.example.sdrimsac_app.ViewModel.PersonFormViewModel
 import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.*
+import com.example.sdrimsac_app.ui.components.DropdownSelector
+import com.example.sdrimsac_app.ui.components.SimpleDropdown
+import com.example.sdrimsac_app.ui.components.StyledTextField
+import com.example.sdrimsac_app.ui.components.StyledTextFieldWithCounter
+import com.example.sdrimsac_app.ui.components.SuccessDialog
+import com.example.sdrimsac_app.ui.components.WarningDialog
 import kotlinx.coroutines.delay
 import java.text.Normalizer
 
@@ -442,119 +448,22 @@ fun FormPerson(
                 }
             }
         }
-        // AlertDialog estilizado para campos vacíos
-        if (showAlertDialog) {
-            LaunchedEffect(showAlertDialog) {
-                delay(2000)
-                showAlertDialog = false
-            }
+        WarningDialog(
+            visible = showAlertDialog,
+            title = "Campos incompletos",
+            message = "Por favor complete todos los campos requeridos.",
+            onDismiss = { showAlertDialog = false }
+        )
 
-            Dialog(
-                onDismissRequest = { showAlertDialog = false },
-                properties = DialogProperties(
-                    dismissOnBackPress = false,
-                    dismissOnClickOutside = false
-                )
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .width(300.dp)
-                        .wrapContentHeight(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    tonalElevation = 24.dp,
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(48.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = "Campos incompletos",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = "Por favor complete todos los campos requeridos.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-        }
-
-        // AlertDialog estilizado para éxito
-        if (successDialog) {
-            LaunchedEffect(successDialog) {
-                delay(2000)
+        SuccessDialog(
+            visible = successDialog,
+            title = "Cliente agregado",
+            message = "El cliente se ha registrado exitosamente.",
+            onDismiss = {
                 successDialog = false
                 onCancelarWithReset()
             }
-
-            Dialog(
-                onDismissRequest = {
-                    successDialog = false
-                    onCancelarWithReset()
-                },
-                properties = DialogProperties(
-                    dismissOnBackPress = false,
-                    dismissOnClickOutside = false
-                )
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .width(300.dp)
-                        .wrapContentHeight(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    tonalElevation = 24.dp,
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(48.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = "Cliente agregado",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = "El cliente se ha registrado exitosamente.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-        }
+        )
     }
 }
 
@@ -603,243 +512,6 @@ fun FormSection(
             }
 
             content()
-        }
-    }
-}
-
-@Composable
-fun StyledTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    icon: ImageVector,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    enabled: Boolean = true // Agregar este parámetro
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        leadingIcon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color(0xFF073f68).copy(alpha = 0.7f),
-                modifier = Modifier.size(20.dp)
-            )
-        },
-        enabled = enabled, // Usar el parámetro enabled
-        modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = keyboardOptions,
-        shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color(0xFF073f68),
-            focusedLabelColor = Color(0xFF073f68),
-            cursorColor = Color(0xFF073f68),
-            unfocusedBorderColor = Color(0xFF073f68),
-            unfocusedLabelColor = Color(0xFF073f68)
-        )
-    )
-}
-
-@Composable
-fun StyledTextFieldWithCounter(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    icon: ImageVector,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    enabled: Boolean = true,
-    maxLength: Int = 20 // Valor por defecto
-) {
-    Column {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = { Text(label) },
-            leadingIcon = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color(0xFF073f68).copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
-                )
-            },
-            trailingIcon = {
-                Text(
-                    text = "${value.length}/$maxLength",
-                    color = if (value.length == maxLength) Color.Red
-                    else Color(0xFF073f68).copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.labelSmall
-                )
-            },
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = keyboardOptions,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF073f68),
-                focusedLabelColor = Color(0xFF073f68),
-                cursorColor = Color(0xFF073f68),
-                unfocusedBorderColor = Color(0xFF073f68),
-                unfocusedLabelColor = Color(0xFF073f68)
-            ),
-            singleLine = true
-        )
-
-        // Muestra mensaje cuando se alcanza el límite
-        if (value.length == maxLength) {
-            Text(
-                text = "Máximo de caracteres alcanzado",
-                color = Color.Red,
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(start = 8.dp, top = 4.dp)
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> SimpleDropdown(
-    items: List<T>,
-    selectedId: String,
-    label: String,
-    getItemLabel: (T) -> String,
-    getItemId: (T) -> String,
-    onItemSelected: (String) -> Unit,
-    icon: ImageVector,
-    enabled: Boolean = true // Agregar este parámetro
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val selected = items.find { getItemId(it) == selectedId }
-
-    ExposedDropdownMenuBox(
-        expanded = expanded && enabled,
-        onExpandedChange = { expanded = !expanded }
-    ) {
-        OutlinedTextField(
-            readOnly = true,
-            value = selected?.let(getItemLabel) ?: "",
-            onValueChange = {},
-            label = { Text(label) },
-            leadingIcon = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color(0xFF073f68).copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
-                )
-            },
-            trailingIcon = {
-                if (enabled) {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                }
-            },
-            enabled = enabled, // Usar el parámetro enabled
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF073f68),
-                focusedLabelColor = Color(0xFF073f68),
-                unfocusedBorderColor = Color(0xFF073f68),
-                unfocusedLabelColor = Color(0xFF073f68),
-                disabledBorderColor = Color(0xFF073f68),
-                disabledLabelColor = Color(0xFF073f68)
-
-            )
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(Color.White)
-        ) {
-            items.forEach { item ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = getItemLabel(item),
-                            color = Color(0xFF2C3E50)
-                        )
-                    },
-                    onClick = {
-                        onItemSelected(getItemId(item))
-                        expanded = false
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> DropdownSelector(
-    label: String,
-    options: List<T>,
-    selected: T?,
-    onSelected: (T) -> Unit,
-    displayText: (T) -> String,
-    icon: ImageVector,
-    enabled: Boolean = true // Agregar este parámetro
-) where T : Any {
-    var expanded by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(
-        expanded = expanded && enabled,
-        onExpandedChange = { expanded = !expanded }
-    ) {
-        OutlinedTextField(
-            value = selected?.let(displayText) ?: "",
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            leadingIcon = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color(0xFF073f68).copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
-                )
-            },
-            trailingIcon = {
-                if (enabled) {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded)
-                }
-            },
-            enabled = enabled, // Usar el parámetro enabled
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF073f68),
-                focusedLabelColor = Color(0xFF073f68)
-            )
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(Color.White)
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = displayText(option),
-                            color = Color(0xFF2C3E50)
-                        )
-                    },
-                    onClick = {
-                        onSelected(option)
-                        expanded = false
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
         }
     }
 }

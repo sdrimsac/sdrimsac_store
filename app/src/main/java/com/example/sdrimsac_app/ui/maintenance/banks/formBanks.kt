@@ -56,6 +56,8 @@ import com.example.sdrimsac_app.ViewModel.FormBanksViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.BanksForm
 import com.example.sdrimsac_app.ui.components.StyledTextFieldWithCounter
+import com.example.sdrimsac_app.ui.components.SuccessDialog
+import com.example.sdrimsac_app.ui.components.WarningDialog
 import kotlinx.coroutines.delay
 
 @Composable
@@ -200,117 +202,21 @@ fun BanksForm(
                         Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
-                // AlertDialog estilizado para campos vacíos
-                if (showAlertDialog) {
-                    LaunchedEffect(showAlertDialog) {
-                        delay(2000)
-                        showAlertDialog = false
-                    }
-
-                    Dialog(
-                        onDismissRequest = { showAlertDialog = false },
-                        properties = DialogProperties(
-                            dismissOnBackPress = false,
-                            dismissOnClickOutside = false
-                        )
-                    ) {
-                        Surface(
-                            modifier = Modifier
-                                .width(300.dp)
-                                .wrapContentHeight(),
-                            shape = MaterialTheme.shapes.extraLarge,
-                            tonalElevation = 24.dp,
-                            shadowElevation = 8.dp,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Warning,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(48.dp)
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Text(
-                                    text = "Campos incompletos",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = "Por favor complete todos los campos requeridos.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                }
-                // AlertDialog estilizado para éxito
-                if (successDialog) {
-                    LaunchedEffect(successDialog) {
-                        delay(2000)
+                WarningDialog(
+                    visible = showAlertDialog,
+                    title = "Campos incompletos",
+                    message = "Por favor complete todos los campos requeridos.",
+                    onDismiss = { showAlertDialog = false }
+                )
+                SuccessDialog(
+                    visible = successDialog,
+                    title = "Banco agregado",
+                    message = "El banco se ha agregado exitosamente.",
+                    onDismiss = {
                         successDialog = false
                         onCancelar()
                     }
-                    Dialog(
-                        onDismissRequest = {
-                            successDialog = false
-                            onCancelar()
-                        },
-                        properties = DialogProperties(
-                            dismissOnBackPress = false,
-                            dismissOnClickOutside = false
-                        )
-                    ) {
-                        Surface(
-                            modifier = Modifier
-                                .width(300.dp)
-                                .wrapContentHeight(),
-                            shape = MaterialTheme.shapes.extraLarge,
-                            tonalElevation = 24.dp,
-                            shadowElevation = 8.dp,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.CheckCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(48.dp)
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Text(
-                                    text = "Marca agregada",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = "La marca se ha registrado exitosamente.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                }
+                )
             }
         }
     }

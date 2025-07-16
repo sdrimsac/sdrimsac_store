@@ -16,29 +16,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.livedata.observeAsState
@@ -50,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -58,8 +50,12 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.ViewModel.FormBanksViewModel
 import com.example.sdrimsac_app.getSavedFqdn
+import com.example.sdrimsac_app.ui.components.ErrorView
+import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.LoadingView
 import com.example.sdrimsac_app.ui.components.StyledTextFieldWithCounter
-import kotlinx.coroutines.delay
+import com.example.sdrimsac_app.ui.components.SuccessDialog
+import com.example.sdrimsac_app.ui.components.WarningDialog
 
 @Composable
 fun FormBanksEdit(
@@ -98,14 +94,12 @@ fun FormBanksEdit(
             }
         }
     }
-
     LaunchedEffect(Unit) {
         val fqdn = getSavedFqdn(context)
         if (!fqdn.isNullOrEmpty()) {
             formBanksViewModel.initializeApiService(fqdn)
         }
     }
-
     LaunchedEffect(selectedBanks) {
         selectedBanks?.let { banks ->
             if (!dataInitialized) {
@@ -117,14 +111,12 @@ fun FormBanksEdit(
             }
         }
     }
-
     DisposableEffect(Unit) {
         onDispose {
             banksEditViewModel.clearSelectedBanks()
             dataInitialized = false
         }
     }
-
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -193,73 +185,13 @@ fun FormBanksEdit(
                 ) {
                     when {
                         isLoading -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = Color(0xFF073f68),
-                                        modifier = Modifier.size(48.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = "Cargando datos del banco...",
-                                        fontSize = 16.sp,
-                                        color = Color(0xFF4A5568)
-                                    )
-                                }
-                            }
+                            LoadingDataCard()
                         }
                         error != null -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
-                                    modifier = Modifier.padding(24.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Error,
-                                        contentDescription = null,
-                                        tint = Color.Red,
-                                        modifier = Modifier.size(48.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = "Error al cargar los datos",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.Red
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = error ?: "",
-                                        fontSize = 14.sp,
-                                        color = Color(0xFF073f68),
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(24.dp))
-
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Button(
-                                            onClick = onCancel,
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = Color(0xFF073f68)
-                                            )
-                                        ) {
-                                            Text("Cerrar")
-                                        }
-                                    }
-                                }
-                            }
+                            ErrorView(
+                                errorMessage = error,
+                                onAction = onCancel
+                            )
                         }
                         selectedBanks != null && dataInitialized -> {
                             val scrollState = rememberScrollState()
@@ -369,138 +301,25 @@ fun FormBanksEdit(
                             }
                         }
                         else -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = Color(0xFF073f68),
-                                        modifier = Modifier.size(48.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = "Preparando formulario...",
-                                        fontSize = 16.sp,
-                                        color = Color(0xFF4A5568)
-                                    )
-                                }
-                            }
+                            LoadingView()
                         }
                     }
                 }
-                // AlertDialog estilizado para campos vacíos
-                if (showAlertDialog) {
-                    LaunchedEffect(showAlertDialog) {
-                        delay(2000)
-                        showAlertDialog = false
-                    }
-                    Dialog(
-                        onDismissRequest = { showAlertDialog = false },
-                        properties = DialogProperties(
-                            dismissOnBackPress = false,
-                            dismissOnClickOutside = false
-                        )
-                    ) {
-                        Surface(
-                            modifier = Modifier
-                                .width(300.dp)
-                                .wrapContentHeight(),
-                            shape = MaterialTheme.shapes.extraLarge,
-                            tonalElevation = 24.dp,
-                            shadowElevation = 8.dp,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Warning,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(48.dp)
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Text(
-                                    text = "Campos incompletos",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = "Por favor complete todos los campos requeridos.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                }
-                // AlertDialog estilizado para éxito
-                if (successDialog) {
-                    LaunchedEffect(successDialog) {
-                        delay(2000)
+                WarningDialog(
+                    visible = showAlertDialog,
+                    title = "Campos incompletos",
+                    message = "Por favor complete todos los campos requeridos.",
+                    onDismiss = { showAlertDialog = false }
+                )
+                SuccessDialog(
+                    visible = successDialog,
+                    title = "Banco agregado",
+                    message = "El banco se ha modificado exitosamente.",
+                    onDismiss = {
                         successDialog = false
                         onCancel()
                     }
-                    Dialog(
-                        onDismissRequest = {
-                            successDialog = false
-                            onCancel()
-                        },
-                        properties = DialogProperties(
-                            dismissOnBackPress = false,
-                            dismissOnClickOutside = false
-                        )
-                    ) {
-                        Surface(
-                            modifier = Modifier
-                                .width(300.dp)
-                                .wrapContentHeight(),
-                            shape = MaterialTheme.shapes.extraLarge,
-                            tonalElevation = 24.dp,
-                            shadowElevation = 8.dp,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.CheckCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(48.dp)
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Text(
-                                    text = "Categoría modificada",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = "La categoría se ha modificado exitosamente.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                }
+                )
             }
         }
     }

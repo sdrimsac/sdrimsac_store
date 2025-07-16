@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,11 +25,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.LocationOn
@@ -40,23 +37,13 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -73,7 +60,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -83,8 +69,14 @@ import com.example.sdrimsac_app.ViewModel.SupliersFormEditViewModel
 import com.example.sdrimsac_app.ViewModel.SupliersFormViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.*
-import kotlinx.coroutines.delay
-
+import com.example.sdrimsac_app.ui.components.ErrorView
+import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.LoadingView
+import com.example.sdrimsac_app.ui.components.SelectorTarjeta
+import com.example.sdrimsac_app.ui.components.StyledTextField
+import com.example.sdrimsac_app.ui.components.StyledTextFieldWithCounter
+import com.example.sdrimsac_app.ui.components.SuccessDialog
+import com.example.sdrimsac_app.ui.components.WarningDialog
 
 @Composable
 fun FormSupliersEdit(
@@ -118,17 +110,13 @@ fun FormSupliersEdit(
 
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", "") ?: ""
-
     // Variable para controlar si ya se inicializaron los datos
     var dataInitialized by remember { mutableStateOf(false) }
-
     val supliersFormViewModel: SupliersFormViewModel = viewModel()
-
     // Estado para mostrar alerta de campos vacíos
     var showAlertDialog by remember { mutableStateOf(false) }
     // Estado para mostrar diálogo de éxito
     var successDialog by remember { mutableStateOf(false) }
-
     // Estado para el ID del tipo de documento
     var selectedDocumentTypeId by remember { mutableStateOf("") }
 
@@ -150,7 +138,6 @@ fun FormSupliersEdit(
             }
         }
     }
-
     LaunchedEffect(Unit) {
         val fqdn = getSavedFqdn(context)
         if (!fqdn.isNullOrEmpty()) {
@@ -160,7 +147,6 @@ fun FormSupliersEdit(
             Log.e("FormPersonEdit", "FQDN es nulo o vacío")
         }
     }
-
     // Inicializar los estados locales cuando se cargan los datos del cliente
     LaunchedEffect(selectedSupplier) {
         selectedSupplier?.let { supplier ->
@@ -198,7 +184,6 @@ fun FormSupliersEdit(
             }
         }
     }
-
     // Limpiar datos cuando se cierre el modal
     DisposableEffect(Unit) {
         onDispose {
@@ -207,7 +192,6 @@ fun FormSupliersEdit(
             dataInitialized = false
         }
     }
-
     Dialog(
         onDismissRequest = { },
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -277,78 +261,14 @@ fun FormSupliersEdit(
                 ) {
                     when {
                         isLoading -> {
-                            // Mostrar loading (mantener igual)
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = Color(0xFF073f68),
-                                        modifier = Modifier.size(48.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = "Cargando datos del proveedor...",
-                                        fontSize = 16.sp,
-                                        color = Color(0xFF4A5568)
-                                    )
-                                }
-                            }
+                            LoadingDataCard()
                         }
-
                         error != null -> {
-                            // Mostrar error (mantener igual)
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
-                                    modifier = Modifier.padding(24.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Error,
-                                        contentDescription = null,
-                                        tint = Color.Red,
-                                        modifier = Modifier.size(48.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = "Error al cargar los datos",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.Red
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = error ?: "",
-                                        fontSize = 14.sp,
-                                        color = Color(0xFF073f68),
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(24.dp))
-
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Button(
-                                            onClick = onCancel,
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = Color(0xFF073f68)
-                                            )
-                                        ) {
-                                            Text("Cerrar")
-                                        }
-                                    }
-                                }
-                            }
+                            ErrorView(
+                                errorMessage = error,
+                                onAction = onCancel
+                            )
                         }
-
                         selectedSupplier != null && dataInitialized -> {
                             // Mostrar formulario con los estados locales editables
                             val scrollScope = rememberScrollState()
@@ -364,17 +284,17 @@ fun FormSupliersEdit(
                                     title = "Identificación",
                                     icon = Icons.Default.Badge
                                 ) {
-                                    EditStyledDropdown(
+                                    SelectorTarjeta(
                                         label = "Tipo de documento",
-                                        value = selectedDocumentType,
-                                        icon = Icons.Default.Description,
-                                        options = identityDocumentTypes.map { it.description },
-                                        onValueChange = { selectedDocumentType = it }
+                                        valorSeleccionado = selectedDocumentType,
+                                        icono = Icons.Default.Description,
+                                        opciones = identityDocumentTypes.map { it.description },
+                                        onValorSeleccionado = { selectedDocumentType = it }
                                     )
 
                                     val maxDocLength = getMaxLengthByDocumentType(selectedDocumentTypeId)
 
-                                    EditStyledTextFieldWithCounter(
+                                    StyledTextFieldWithCounter(
                                         value = documentNumber,
                                         onValueChange = {
                                             if (it.length <= maxDocLength) {
@@ -385,10 +305,9 @@ fun FormSupliersEdit(
                                         icon = Icons.Default.Numbers,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         maxLength = maxDocLength,
-                                        count = "${documentNumber.length}/$maxDocLength"
                                     )
 
-                                    EditStyledTextField(
+                                    StyledTextField(
                                         value = fullName,
                                         onValueChange = { fullName = it },
                                         label = "Nombre completo",
@@ -401,39 +320,39 @@ fun FormSupliersEdit(
                                     title = "Ubicación",
                                     icon = Icons.Default.LocationOn
                                 ) {
-                                    EditStyledDropdown(
+                                    SelectorTarjeta(
                                         label = "País",
-                                        value = selectedCountry,
-                                        icon = Icons.Default.Public,
-                                        options = countries.map { it.description },
-                                        onValueChange = { selectedCountry = it }
+                                        valorSeleccionado = selectedCountry,
+                                        icono = Icons.Default.Public,
+                                        opciones = countries.map { it.description },
+                                        onValorSeleccionado = { selectedCountry = it }
                                     )
 
-                                    EditStyledDropdown(
+                                    SelectorTarjeta(
                                         label = "Departamento",
-                                        value = selectedDepartment,
-                                        icon = Icons.Default.Map,
-                                        options = departments.map { it.description },
-                                        onValueChange = { selectedDepartment = it }
+                                        valorSeleccionado = selectedDepartment,
+                                        icono = Icons.Default.Map,
+                                        opciones = departments.map { it.description },
+                                        onValorSeleccionado = { selectedDepartment = it }
                                     )
 
-                                    EditStyledDropdown(
+                                    SelectorTarjeta(
                                         label = "Provincia",
-                                        value = selectedProvince,
-                                        icon = Icons.Default.Place,
-                                        options = provinces.map { it.description },
-                                        onValueChange = { selectedProvince = it }
+                                        valorSeleccionado = selectedProvince,
+                                        icono = Icons.Default.Place,
+                                        opciones = provinces.map { it.description },
+                                        onValorSeleccionado = { selectedProvince = it }
                                     )
 
-                                    EditStyledDropdown(
+                                    SelectorTarjeta(
                                         label = "Distrito",
-                                        value = selectedDistrict,
-                                        icon = Icons.Default.LocationCity,
-                                        options = districts.map { it.description },
-                                        onValueChange = { selectedDistrict = it }
+                                        valorSeleccionado = selectedDistrict,
+                                        icono = Icons.Default.LocationCity,
+                                        opciones = districts.map { it.description },
+                                        onValorSeleccionado = { selectedDistrict = it }
                                     )
 
-                                    EditStyledTextField(
+                                    StyledTextField(
                                         value = address,
                                         onValueChange = { address = it },
                                         label = "Dirección completa",
@@ -514,18 +433,6 @@ fun FormSupliersEdit(
                                                         onCancelarWithReset() // Solo cerrar si hay error
                                                     }
                                                 }
-
-                                                Log.d("FormPerson", "Token: $token")
-                                                Log.d("FormPerson", "idcliente: $clientId")
-                                                Log.d("FormPerson", "Datos enviados:")
-                                                Log.d("FormPerson", "number: $documentNumber")
-                                                Log.d("FormPerson", "name: $fullName")
-                                                Log.d("FormPerson", "identityDocumentTypeId: ${identityDocumentTypes.find { it.description == selectedDocumentType }?.id?.toIntOrNull() ?: 0}")
-                                                Log.d("FormPerson", "countryId: ${countries.find { it.description == selectedCountry }?.id ?: ""}")
-                                                Log.d("FormPerson", "departmentId: ${departments.find { it.description == selectedDepartment }?.id?.toIntOrNull() ?: 0}")
-                                                Log.d("FormPerson", "provinceId: ${provinces.find { it.description == selectedProvince }?.id?.toIntOrNull() ?: 0}")
-                                                Log.d("FormPerson", "districtId: ${districts.find { it.description == selectedDistrict }?.id?.toIntOrNull() ?: 0}")
-                                                Log.d("FormPerson", "address: $address")
                                             }
                                         },
                                         enabled = fullName.isNotBlank() && documentNumber.isNotBlank(),
@@ -560,146 +467,28 @@ fun FormSupliersEdit(
                                 }
                             }
                         }
-
                         else -> {
-                            // Estado inicial o sin datos
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = Color(0xFF073f68),
-                                        modifier = Modifier.size(48.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = "Preparando formulario...",
-                                        fontSize = 16.sp,
-                                        color = Color(0xFF4A5568)
-                                    )
-                                }
-                            }
+                            LoadingView()
                         }
                     }
                 }
             }
         }
-        // AlertDialog estilizado para campos vacíos
-        if (showAlertDialog) {
-            LaunchedEffect(showAlertDialog) {
-                delay(2000)
-                showAlertDialog = false
-            }
-
-            Dialog(
-                onDismissRequest = { showAlertDialog = false },
-                properties = DialogProperties(
-                    dismissOnBackPress = false,
-                    dismissOnClickOutside = false
-                )
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .width(300.dp)
-                        .wrapContentHeight(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    tonalElevation = 24.dp,
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(48.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = "Campos incompletos",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = "Por favor complete todos los campos requeridos.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-        }
-
-        // AlertDialog estilizado para éxito
-        if (successDialog) {
-            LaunchedEffect(successDialog) {
-                delay(2000)
+        WarningDialog(
+            visible = showAlertDialog,
+            title = "Campos incompletos",
+            message = "Por favor complete todos los campos requeridos.",
+            onDismiss = { showAlertDialog = false }
+        )
+        SuccessDialog(
+            visible = successDialog,
+            title = "Proveedor modificado",
+            message = "El proveedor se ha modificado exitosamente.",
+            onDismiss = {
                 successDialog = false
                 onCancelarWithReset()
             }
-
-            Dialog(
-                onDismissRequest = {
-                    successDialog = false
-                    onCancelarWithReset()
-                },
-                properties = DialogProperties(
-                    dismissOnBackPress = false,
-                    dismissOnClickOutside = false
-                )
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .width(300.dp)
-                        .wrapContentHeight(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    tonalElevation = 24.dp,
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(48.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = "Proveedor modificado",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = "El Proveedor se ha modificado exitosamente.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-        }
+        )
     }
 }
 
@@ -748,175 +537,6 @@ fun EditFormSection(
             }
 
             content()
-        }
-    }
-}
-
-@Composable
-fun EditStyledTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    icon: ImageVector,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    enabled: Boolean = true
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        leadingIcon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color(0xFF073f68).copy(alpha = 0.7f),
-                modifier = Modifier.size(20.dp)
-            )
-        },
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = keyboardOptions,
-        shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color(0xFF073f68),
-            focusedLabelColor = Color(0xFF073f68),
-            cursorColor = Color(0xFF073f68),
-            unfocusedBorderColor = Color(0xFF073f68),
-            unfocusedLabelColor = Color(0xFF073f68)
-        )
-    )
-}
-
-@Composable
-fun EditStyledTextFieldWithCounter(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    icon: ImageVector,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    enabled: Boolean = true,
-    maxLength: Int = 20,
-    count: String
-) {
-    Column {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = { Text(label) },
-            leadingIcon = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color(0xFF073f68).copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
-                )
-            },
-            trailingIcon = {
-                Text(
-                    text = count,
-                    color = if (count.startsWith("$maxLength/")) Color.Red
-                    else Color(0xFF073f68).copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.labelSmall
-                )
-            },
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = keyboardOptions,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF073f68),
-                focusedLabelColor = Color(0xFF073f68),
-                cursorColor = Color(0xFF073f68),
-                unfocusedBorderColor = Color(0xFF073f68),
-                unfocusedLabelColor = Color(0xFF073f68)
-            ),
-            singleLine = true
-        )
-
-        if (count.startsWith("$maxLength/")) {
-            Text(
-                text = "Máximo de caracteres alcanzado",
-                color = Color.Red,
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(start = 8.dp, top = 4.dp)
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun EditStyledDropdown(
-    label: String,
-    value: String,
-    icon: ImageVector,
-    options: List<String>,
-    onValueChange: (String) -> Unit,
-    enabled: Boolean = true
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(
-        expanded = expanded && enabled,
-        onExpandedChange = { expanded = !expanded && enabled }
-    ) {
-        OutlinedTextField(
-            readOnly = true,
-            value = value,
-            onValueChange = {},
-            label = { Text(label) },
-            leadingIcon = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color(0xFF073f68).copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
-                )
-            },
-            trailingIcon = {
-                if (enabled) {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                }
-            },
-            enabled = enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFF073f68),
-                focusedLabelColor = Color(0xFF073f68),
-                unfocusedBorderColor = Color(0xFF073f68),
-                unfocusedLabelColor = Color(0xFF073f68),
-                disabledBorderColor = Color(0xFF073f68),
-                disabledLabelColor = Color(0xFF073f68)
-            )
-        )
-
-        if (options.isNotEmpty()) {
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier
-                    .background(Color.White)
-                    .exposedDropdownSize()
-            ) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = option,
-                                fontSize = 14.sp
-                            )
-                        },
-                        onClick = {
-                            onValueChange(option)
-                            expanded = false
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
         }
     }
 }

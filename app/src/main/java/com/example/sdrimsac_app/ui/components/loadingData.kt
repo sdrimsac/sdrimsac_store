@@ -24,8 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -189,6 +191,38 @@ fun EmptyListMessage(itemName: String) {
             )
 
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+fun LoadingView(
+    message: String = "Preparando formulario...",
+    progressColor: Color = Color(0xFF073f68),
+    textColor: Color = Color(0xFF4A5568),
+    progressSize: Dp = 48.dp,
+    textStyle: TextStyle = TextStyle(fontSize = 16.sp),
+    verticalSpacing: Dp = 16.dp
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            CircularProgressIndicator(
+                color = progressColor,
+                modifier = Modifier.size(progressSize)
+            )
+
+            Spacer(modifier = Modifier.height(verticalSpacing))
+
+            Text(
+                text = message,
+                style = textStyle,
+                color = textColor
+            )
         }
     }
 }

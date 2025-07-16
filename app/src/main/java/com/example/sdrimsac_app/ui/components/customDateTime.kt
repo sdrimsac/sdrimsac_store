@@ -31,7 +31,7 @@ fun DatePickerModal(
     ) {
         Card(
             modifier = Modifier
-                .width(328.dp)
+                .width(380.dp)
                 .wrapContentHeight(),
             shape = RoundedCornerShape(24.dp),
             elevation = CardDefaults.cardElevation(16.dp),
