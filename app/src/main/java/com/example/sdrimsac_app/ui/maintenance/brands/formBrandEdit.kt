@@ -61,10 +61,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.ViewModel.BrandFormEditviewModel
 import com.example.sdrimsac_app.ViewModel.FormBrandViewModel
-import com.example.sdrimsac_app.ViewModel.FormCategoryViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.BrandForm
-import com.example.sdrimsac_app.ui.maintenance.categories.StyledTextField
+import com.example.sdrimsac_app.ui.components.StyledTextFieldWithCounter
 import kotlinx.coroutines.delay
 
 @Composable
@@ -75,7 +74,6 @@ fun FormBrandEdit(
     onCancel: () -> Unit,
     onSave: (BrandForm) -> Unit = {},
     onRecargar: () -> Unit = {},
-    onCancelarWithReset: () -> Unit = {},
 ) {
     // Observar los datos de la marca seleccionada
     val selectedBrand by brandEditViewModel.selectedBrand.observeAsState()
@@ -288,13 +286,13 @@ fun FormBrandEdit(
                                     .padding(24.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                    StyledTextField(
+                                StyledTextFieldWithCounter(
                                         value = name,
                                         onValueChange = { name = it },
                                         label = "Nombre de la Marca",
                                         icon = Icons.Default.Category,
                                         maxLength = 20
-                                    )
+                                )
 
                                 Spacer(modifier = Modifier.height(8.dp))
 

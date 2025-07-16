@@ -1,5 +1,7 @@
 package com.example.sdrimsac_app.ui.maintenance.banks
 
+import android.content.Context
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,33 +32,109 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.R
+import com.example.sdrimsac_app.ViewModel.BanksFormEditViewModel
+import com.example.sdrimsac_app.ViewModel.BanksViewModel
+import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Banks
+import com.example.sdrimsac_app.ui.components.EmptyListMessage
+import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BanksScreen(navController: NavController) {
-    // Lista de ejemplo de bancos
-    val banks = listOf(
-        Banks(1, "Banco de Crédito del Perú", "bank_bcp"),
-        Banks(2, "Interbank", "bank_interbank"),
-        Banks(3, "BBVA Continental", "bank_bbva"),
-        Banks(4, "Scotiabank Perú", "bank_scotiabank"),
-        Banks(5, "Banco Pichincha", "bank_pichincha")
-    )
+fun BanksScreen(navController: NavController, BanksViewModel: BanksViewModel = viewModel()) {
+
+    var showEditModal by remember { mutableStateOf(false) }
+    var selectedBanksId by remember { mutableStateOf("") }
+    val banksEditViewModel = viewModel<BanksFormEditViewModel>()
+
+    val context = LocalContext.current
+    val searchText by remember { mutableStateOf("")}
+    var openForm by remember { mutableStateOf(false) }
+    var formKey by remember { mutableStateOf(0) }
+    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    val token = prefs.getString("token", null)
+
+    fun recargarBanks() {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            BanksViewModel.RecordBanks(token, fqdn)
+        }
+    }
+
+    val banks by BanksViewModel.banks.observeAsState(emptyList())
+
+    val filteredBanks = banks.filter {
+        it.description.contains(searchText, ignoreCase = true) == true
+    }
+
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+        Log.d("Banks", "Token obtenido en LaunchedEffect: $token")
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            BanksViewModel.RecordBanks(token, fqdn)
+        } else {
+            Log.e("BanksScreen", "Token o fqdn no encontrado o vacío en LaunchedEffect")
+        }
+    }
+
+    val fqdn = getSavedFqdn(context) ?: ""
+
+    // Nuevo estado para controlar el tiempo de carga
+    var isLoading by remember { mutableStateOf(true) }
+    var isDataLoaded by remember { mutableStateOf(false) }
+    var retryTrigger by remember { mutableStateOf(0) }
+
+    LaunchedEffect(retryTrigger) {
+        isLoading = true
+        isDataLoaded = false
+
+        try {
+            token?.let { t ->
+                BanksViewModel.RecordBanks(t, fqdn)
+            }
+
+            // Esperar mientras la lista esté vacío (hasta 3 segundos)
+            withTimeoutOrNull(3000) {
+                while(banks.isEmpty()) {
+                    delay(100)
+                }
+            }
+
+            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
+            isDataLoaded = true
+        } catch (e: Exception) {
+            Log.e("BanksScreen", "Error: ${e.message}")
+        } finally {
+            isLoading = false
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -95,7 +173,7 @@ fun BanksScreen(navController: NavController) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Default.CurrencyExchange,
-                    contentDescription = "Unidad de Medida",
+                    contentDescription = "Bancos",
                     tint = Color.White,
                     modifier = Modifier.size(32.dp)
                 )
@@ -103,25 +181,18 @@ fun BanksScreen(navController: NavController) {
             Spacer(modifier = Modifier.weight(1f))
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(50.dp)
                     .clip(RoundedCornerShape(25.dp))
                     .background(Color.White)
-                    .padding(2.dp),
+                    .clickable { formKey++; openForm = true },
                 contentAlignment = Alignment.Center
             ) {
-                IconButton(
-                    onClick = {
-
-                    },
-                    modifier = Modifier.size(30.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Agregar",
-                        tint = Color(0xFF003366),
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Nuevo Marca",
+                    tint = Color(0xFF003366),
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
 
@@ -133,23 +204,67 @@ fun BanksScreen(navController: NavController) {
                 .padding(vertical = 0.dp)
                 .padding(horizontal = 16.dp)
         ) {
-            // Lista de bancos
-            LazyColumn {
-                items(banks) { bank ->
-                    BankCard(bank = bank)
-                    Spacer(modifier = Modifier.height(1.dp))
+            if (isLoading) {
+                LoadingDataCard()
+            } else {
+                when {
+                    filteredBanks.isNotEmpty() -> {
+                        // Lista de bancos
+                        LazyColumn {
+                            items(banks) { bank ->
+                                BankCard(
+                                    bank = bank,
+                                    onEditClick = { selectedBank ->
+                                        selectedBanksId = bank.id.toString()
+                                        showEditModal = true
+                                    })
+                                Spacer(modifier = Modifier.height(1.dp))
+                            }
+                        }
+                    }
+                    isDataLoaded && filteredBanks.isEmpty() -> {
+                        EmptyListMessage(itemName = "Banco")
+                    }
+                    else -> {
+                        LoadingTimeoutCard(onRetry = { retryTrigger++ })
+                    }
                 }
             }
         }
     }
+
+    if (openForm) {
+        BanksForm(
+            token = token ?: "",
+            saveBanks = { newBanks ->
+                openForm = false
+            },
+            onCancelar = { openForm = false },
+            formKey = formKey,
+            onRecargar = { recargarBanks() }
+        )
+    }
+    if (showEditModal) {
+        FormBanksEdit(
+            banksId = selectedBanksId,
+            context = context,
+            onRecargar = { recargarBanks() },
+            banksEditViewModel = banksEditViewModel,
+            onCancel = { showEditModal = false },
+            onSave = { newBanks ->
+                showEditModal = false
+            }
+        )
+    }
 }
 
 @Composable
-fun BankCard(bank: Banks) {
+fun BankCard(bank: Banks, onEditClick: (Banks) -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 8.dp)
+            .clickable { onEditClick(bank) },
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White)

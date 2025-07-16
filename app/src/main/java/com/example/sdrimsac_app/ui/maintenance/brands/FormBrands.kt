@@ -14,15 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Save
@@ -34,8 +31,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,27 +52,21 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.BrandViewModel
-import com.example.sdrimsac_app.ViewModel.CategoryViewModel
 import com.example.sdrimsac_app.ViewModel.FormBrandViewModel
-import com.example.sdrimsac_app.ViewModel.FormCategoryViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.BrandForm
-import com.example.sdrimsac_app.models.CategoryForm
+import com.example.sdrimsac_app.ui.components.StyledTextFieldWithCounter
 import kotlinx.coroutines.delay
 
 
 @Composable
 fun BrandsForm(
-    name: String,
     SaveBrands: (BrandForm) -> Unit,
     onCancelar: () -> Unit,
     token: String,
     formKey: Int,
     onRecargar: () -> Unit
 ) {
-
-    // State to manage the success dialog visibility
     var successDialog by remember { mutableStateOf(false) }
     var showAlertDialog by remember { mutableStateOf(false) }
 
@@ -99,19 +87,13 @@ fun BrandsForm(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     val formBrandViewModel: FormBrandViewModel = viewModel()
-
                     var name by remember { mutableStateOf("") }
-
-                    val brandViewModel: BrandViewModel = viewModel()
                     val context = LocalContext.current
 
-
                     LaunchedEffect(Unit) {
-                        //val context = LocalContext.current
                         val fqdn = getSavedFqdn(context) ?: ""
                         formBrandViewModel.initializeApiService(fqdn)
                     }
-
                     // Header
                     Box(
                         modifier = Modifier
@@ -157,7 +139,6 @@ fun BrandsForm(
                             }
                         }
                     }
-
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -165,26 +146,18 @@ fun BrandsForm(
                             .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(15.dp)
                     ) {
-                        StyledTextField(
+                        StyledTextFieldWithCounter(
                             value = name,
                             onValueChange = { name = it },
                             label = "Nombre de la Marca",
                             icon = Icons.Default.Bookmark,
                             maxLength = 20
                         )
-
-                        //OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth())
-                        //OutlinedTextField(value = icono, onValueChange = { icono = it }, label = { Text("icono") }, modifier = Modifier.fillMaxWidth())
-
                         Button(
                             onClick = {
                                 if (name.isBlank()) {
                                     showAlertDialog = true
                                 } else {
-                                    val CategoryForm = CategoryForm(
-                                        name = name,
-                                        id = 0
-                                    )
                                     formBrandViewModel.saveBrand(
                                         token,
                                         name,
@@ -230,7 +203,6 @@ fun BrandsForm(
                         Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
-
                 // AlertDialog estilizado para campos vacíos
                 if (showAlertDialog) {
                     LaunchedEffect(showAlertDialog) {
@@ -285,7 +257,6 @@ fun BrandsForm(
                         }
                     }
                 }
-
                 // AlertDialog estilizado para éxito
                 if (successDialog) {
                     LaunchedEffect(successDialog) {
@@ -293,7 +264,6 @@ fun BrandsForm(
                         successDialog = false
                         onCancelar()
                     }
-
                     Dialog(
                         onDismissRequest = {
                             successDialog = false
@@ -346,58 +316,5 @@ fun BrandsForm(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun StyledTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    icon: ImageVector,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    maxLength: Int = Int.MAX_VALUE
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = {
-            if (it.length <= maxLength) onValueChange(it)
-        },
-        label = { Text(label) },
-        leadingIcon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color(0xFF073f68).copy(alpha = 0.7f),
-                modifier = Modifier.size(20.dp)
-            )
-        },
-        trailingIcon = {
-            Text(
-                text = "${value.length}/$maxLength",
-                color = if (value.length == maxLength) Color.Red
-                else Color(0xFF073f68).copy(alpha = 0.7f),
-                style = MaterialTheme.typography.labelSmall
-            )
-        },
-        modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = keyboardOptions,
-        shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color(0xFF073f68),
-            focusedLabelColor = Color(0xFF073f68),
-            cursorColor = Color(0xFF073f68),
-            unfocusedBorderColor = Color(0xFF073f68),
-            unfocusedLabelColor = Color(0xFF073f68)
-        ),
-        singleLine = true
-    )
-    if (value.length == maxLength) {
-        Text(
-            text = "¡Has alcanzado el máximo de 20 caracteres!",
-            color = Color.Red,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-        )
     }
 }

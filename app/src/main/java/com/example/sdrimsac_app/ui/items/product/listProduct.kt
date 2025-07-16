@@ -50,7 +50,6 @@ import android.content.pm.PackageManager
 import android.util.Log
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.livedata.observeAsState
@@ -62,6 +61,7 @@ import com.example.sdrimsac_app.ViewModel.ItemViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.mutableIntStateOf
 
 
 @Composable
@@ -69,7 +69,7 @@ fun ListProductScreen(navController: NavController, ItemViewModel: ItemViewModel
     var searchText by remember { mutableStateOf("") }
     val context = LocalContext.current
     var openForm by remember { mutableStateOf(false) }
-    var formKey by remember { mutableStateOf(0) }
+    var formKey by remember { mutableIntStateOf(0) }
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
 

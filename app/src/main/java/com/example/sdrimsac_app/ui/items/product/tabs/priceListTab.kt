@@ -92,7 +92,7 @@ fun PriceListTab(
                         fontSize = 20.sp
                     )
                     Text(
-                        text = "Configuraciones activas: ${state.item_unit_types?.size}/5",
+                        text = "Configuraciones activas: ${state.item_unit_types.size}/5",
                         color = Color.Gray,
                         fontSize = 14.sp
                     )
@@ -104,23 +104,23 @@ fun PriceListTab(
                         .size(48.dp)
                         .clip(RoundedCornerShape(50))
                         .background(
-                            if ((state.item_unit_types?.size ?: 0) >= 5) Color(0xFFFFEBEE)
+                            if (state.item_unit_types.size >= 5) Color(0xFFFFEBEE)
                             else Color(0xFFe8eef5)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "${state.item_unit_types?.size}",
+                        text = "${state.item_unit_types.size}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = if ((state.item_unit_types?.size ?: 0) >= 5) Color.Red else Color(0xFF003366)
+                        color = if (state.item_unit_types.size >= 5) Color.Red else Color(0xFF003366)
                     )
                 }
             }
         }
 
         // Botón para agregar nuevo item (solo si hay menos de 5)
-        if ((state.item_unit_types?.size ?: 0) < 5) {
+        if (state.item_unit_types.size < 5) {
             Button(
                 onClick = {
                     val newId = System.currentTimeMillis().toInt()
@@ -146,7 +146,7 @@ fun PriceListTab(
                     //updatedList.add(newItem)
                     //onStateChange(state.copy(item_unit_types = updatedList))
 
-                    val updatedList = state.item_unit_types?.toMutableList() ?: mutableListOf()
+                    val updatedList = state.item_unit_types.toMutableList()
                     updatedList.add(newItem)
                     onStateChange(state.copy(item_unit_types = updatedList))
                 },
@@ -174,7 +174,7 @@ fun PriceListTab(
         }
 
         // Lista de items existentes
-        if (state.item_unit_types?.isNotEmpty() == true) {
+        if (state.item_unit_types.isNotEmpty() == true) {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -235,7 +235,7 @@ fun PriceListTab(
         // Dialog para editar precio
         editingItemId?.let { id ->
             //val itemToEdit = state.item_unit_types.find { it.id == id }
-            val itemToEdit = state.item_unit_types?.find { it.id == id }
+            val itemToEdit = state.item_unit_types.find { it.id == id }
             if (itemToEdit != null) {
                 EditPriceDialog(
                     item = itemToEdit,
@@ -273,8 +273,8 @@ fun EditPriceDialog(
     // Estado local independiente para cada diálogo
     var item_id by remember(item.id) { mutableStateOf(item.item_id) }
     //var unit_type_id  by remember(item.id) { mutableStateOf(item.unit_type_id ) }
-    var unit_type_id by remember { mutableStateOf(if (item.unit_type_id.isNullOrEmpty()) "NIU" else item.unit_type_id) }
-    var warehouse_id by remember { mutableStateOf(if (item.warehouse_id.isNullOrEmpty()) "1" else item.warehouse_id) }
+    var unit_type_id by remember { mutableStateOf(if (item.unit_type_id.isEmpty()) "NIU" else item.unit_type_id) }
+    var warehouse_id by remember { mutableStateOf(if (item.warehouse_id.isEmpty()) "1" else item.warehouse_id) }
     var quantity_unit  by remember(item.id) { mutableStateOf(item.quantity_unit ) }
     var description by remember(item.id) { mutableStateOf(item.description) }
     var price1 by remember(item.id) { mutableStateOf(item.price1) }

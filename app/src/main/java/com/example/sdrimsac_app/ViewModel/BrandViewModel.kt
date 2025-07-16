@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.sdrimsac_app.interfaces.ApiService
 import com.example.sdrimsac_app.interfaces.DynamicRetrofit
 import com.example.sdrimsac_app.models.Brands
-import com.example.sdrimsac_app.models.Category
 import kotlinx.coroutines.launch
 
 

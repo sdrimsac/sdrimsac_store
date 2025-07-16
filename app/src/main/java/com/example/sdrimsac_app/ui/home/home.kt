@@ -84,8 +84,7 @@ fun HomeScreen(username: String = "Juan", navController: NavController) {
         MenuItem("Reportes", iconVector = Icons.Default.BarChart),
         MenuItem("Inventario", iconVector = Icons.Default.Inventory),
         MenuItem("Mantenimiento", iconVector = Icons.Default.Build),
-        MenuItem("Configuración", iconVector = Icons.Default.Settings),
-        MenuItem("Soporte",  iconType = IconType.DrawableResource(R.drawable.whatsapp)),
+        MenuItem("Impresora", iconVector = Icons.Default.Print),
         MenuItem("Cerrar Sesión", iconVector = Icons.Default.PowerSettingsNew, isLogout = true)
     )
 
@@ -277,25 +276,7 @@ fun MenuGrid(menuItems: List<MenuItem>, navController: NavController, modifier: 
                 "Reportes" -> navController.navigate("reports")
                 "Inventario" -> navController.navigate("items")
                 "Mantenimiento" -> navController.navigate("maintences")
-                "Configuración" -> navController.navigate("configurations")
-                "Soporte" -> {
-                    // Mensaje codificado para URL
-                    val message = URLEncoder.encode("Necesito soporte y ayuda", "UTF-8")
-                    val url = "https://wa.me/51995764963?text=$message"
-
-                    val intent = Intent(Intent.ACTION_VIEW).apply {
-                        data = Uri.parse(url)
-                        `package` = "com.whatsapp" // Intenta abrir directamente la app
-                    }
-
-                    // Verificar si WhatsApp está instalado
-                    if (intent.resolveActivity(context.packageManager) != null) {
-                        context.startActivity(intent)
-                    } else {
-                        // Abrir en navegador si WhatsApp no está instalado
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    }
-                }
+                "Impresora" -> navController.navigate("print")
                 "Cerrar Sesión" -> navController.navigate("loginScreen") { popUpTo(0) }
             }
             // Resetear después de navegar

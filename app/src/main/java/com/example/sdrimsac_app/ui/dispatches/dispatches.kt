@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.AlertDialog
@@ -29,6 +31,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,12 +70,13 @@ import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Dispatches
+import com.example.sdrimsac_app.ui.components.ActionButtonsSection
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
+import com.example.sdrimsac_app.ui.components.PrintErrorDialog
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
-import com.example.sdrimsac_app.ui.invoice.receipts_invoices.PrintErrorDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -80,7 +84,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ResponseBody
 import java.io.File
-
 
 @Composable
 fun DispatchesScreen(navController: NavHostController, DispatchesViewModel: DispatchesViewModel) {
@@ -166,10 +169,7 @@ fun DispatchesScreen(navController: NavHostController, DispatchesViewModel: Disp
 fun DispatchesCardScreen (
     DispatchesViewModel: DispatchesViewModel, navController: NavController
 ) {
-    var serarchText by remember { mutableStateOf("") }
     val context = LocalContext.current
-    var openForm by remember { mutableStateOf(false) }
-    var formKey by remember { mutableStateOf(0) }
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
 
@@ -393,7 +393,6 @@ fun DispatchesCard(
     token: String? = null,
     onPrintClick: () -> Unit
 ) {
-
     var showOptionsDialog by remember { mutableStateOf(false) }
     var isProcessing by remember { mutableStateOf(false) }
 
@@ -424,7 +423,7 @@ fun DispatchesCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                StatusChip(status = doc.state_type_description ?: "Desconocido")
+                StatusChip(status = doc.state_type_description)
 
                 Text(
                     text = doc.number,
@@ -434,30 +433,20 @@ fun DispatchesCard(
                     )
                 )
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
+            Spacer(modifier = Modifier.height(7.dp))
             // Row principal: Información a la izquierda, Iconos a la derecha
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
                 // Información completa (lado izquierdo)
-                Column(
+                Box(
                     modifier = Modifier.weight(1f)
                 ) {
                     // Información del cliente
                     CustomerInfoSection(doc = doc)
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Información del documento
-                    DocumentInfoSection(doc = doc)
                 }
-
-                Spacer(modifier = Modifier.width(10.dp))
-
+                Spacer(modifier = Modifier.width(8.dp))
                 // Acciones (lado derecho)
                 ActionButtonsSection(
                     onPdfClick = {
@@ -476,7 +465,6 @@ fun DispatchesCard(
             }
         }
     }
-
     //Mostrar diálogo de opciones
     if (showOptionsDialog) {
         OptionsDialog(
@@ -526,107 +514,95 @@ private fun StatusChip(status: String) {
 
 @Composable
 private fun CustomerInfoSection(doc: Dispatches) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(
                 color = Color(0xFFf0f6ff),
                 shape = RoundedCornerShape(12.dp)
             )
-            .padding(16.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            AutoScrollingTextSimple(
-                text = doc.customer_name ?: "Cliente no especificado",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        if (!doc.customer_number.isNullOrEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = Icons.Default.Badge,
+                    imageVector = Icons.Default.Person,
                     contentDescription = null,
-                    tint = Color(0xFF6a6a6a),
-                    modifier = Modifier.size(16.dp)
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "${doc.customer_number}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF6a6a6a), // Color azul oscuro
+                AutoScrollingTextSimple(
+                    text = doc.customer_name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        }
-    }
-}
 
-@Composable
-private fun DocumentInfoSection(doc: Dispatches) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = Color(0xFFf8fbff),
-                shape = RoundedCornerShape(12.dp)
+            if (!doc.customer_number.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Badge,
+                        contentDescription = null,
+                        tint = Color(0xFF6a6a6a),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "${doc.customer_number}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF6a6a6a), // Color azul oscuro
+                    )
+                }
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                thickness = 1.dp,
+                color = Color(0xFF003366).copy(alpha = 0.2f)
             )
-            .padding(12.dp)
-    ) {
-        // Total y Fecha en la misma fila
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Total (lado izquierdo)
-            /*InfoItem(
-                icon = ImageVector.vectorResource(id = R.drawable.sol), // Asegúrate de tener este icono en tu proyecto
-                label = "Total",
-                value = "${doc.total ?: "0.00"} ",
-                isHighlighted = true
-            )*/
+            // Total y Fecha en la misma fila
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Fecha (lado derecho)
+                InfoItem(
+                    icon = Icons.Default.Schedule,
+                    label = "Fecha de Emisión",
+                    value = doc.created_at?.take(16) ?: ""
+                )
 
-            // Fecha (lado derecho)
-            InfoItem(
-                icon = Icons.Default.Schedule,
-                label = "Fecha de Emisión",
-                value = doc.created_at?.take(16) ?: ""
-            )
+                // Fecha (lado derecho)
+                InfoItem(
+                    icon = Icons.Default.Schedule,
+                    label = "Fecha de Envío",
+                    value = "${doc.date_of_shipping ?: ""}"
+                )
+            }
 
-            // Fecha (lado derecho)
-            InfoItem(
-                icon = Icons.Default.Schedule,
-                label = "Fecha de Envío",
-                value = "${doc.date_of_shipping ?: ""}"
-            )
-        }
+            Spacer(modifier = Modifier.height(10.dp))
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Vendedor (fila separada)
-            InfoItem(
-                icon = Icons.Default.Person,
-                label = "Usuario",
-                value = doc.user_name ?: "No especificado"
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Vendedor (fila separada)
+                InfoItem(
+                    icon = Icons.Default.Person,
+                    label = "Usuario",
+                    value = doc.user_name ?: "No especificado"
+                )
+            }
         }
     }
 }
@@ -663,47 +639,6 @@ private fun InfoItem(
                 else MaterialTheme.colorScheme.onSurface
             )
         }
-    }
-}
-
-@Composable
-private fun ActionButtonsSection(
-    onPdfClick: () -> Unit,
-    onOptionsClick : () -> Unit,
-    onWhatsAppClick: () -> Unit,
-    onPrintClick: () -> Unit
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        ActionButton(
-            icon = Icons.Default.PictureAsPdf,
-            contentDescription = "PDF",
-            tint = Color(0xFFE53E3E),
-            onClick = onPdfClick
-        )
-
-        ActionButton(
-            icon = ImageVector.vectorResource(id = R.drawable.whatsapp), // Asegúrate de tener este icono en tu proyecto
-            contentDescription = "WhatsApp",
-            tint = Color(0xFF25D366),
-            onClick = onWhatsAppClick
-        )
-
-        ActionButton(
-            icon = Icons.Default.Print,
-            contentDescription = "Imprimir",
-            tint = Color(0xFF848484),
-            onClick = onPrintClick // Usar el callback aquí
-        )
-
-        ActionButton(
-            icon = ImageVector.vectorResource(id = R.drawable.puntos), // Asegúrate de tener este icono en tu proyecto
-            contentDescription = "Puntos",
-            tint = Color(0xFF003366),
-            onClick = onOptionsClick
-        )
     }
 }
 
@@ -803,32 +738,4 @@ private fun OptionsDialog(
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.wrapContentHeight()
     )
-}
-
-@Composable
-private fun ActionButton(
-    icon: ImageVector,
-    contentDescription: String,
-    tint: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = CircleShape,
-        color = tint.copy(alpha = 0.1f),
-        modifier = Modifier
-            .size(44.dp)
-            .clickable { onClick() }
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-    }
 }

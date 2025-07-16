@@ -6,9 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -20,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -32,6 +29,7 @@ import com.example.sdrimsac_app.ViewModel.CategoryFormEditViewModel
 import com.example.sdrimsac_app.ViewModel.FormCategoryViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.CategoryForm
+import com.example.sdrimsac_app.ui.components.StyledTextFieldWithCounter
 import kotlinx.coroutines.delay
 
 @Composable
@@ -42,7 +40,6 @@ fun FormCategoryEdit(
     onCancel: () -> Unit,
     onSave: (CategoryForm) -> Unit = {},
     onRecargar: () -> Unit = {},
-    onCancelarWithReset: () -> Unit = {}
 ) {
     // Observar los datos de la categoría seleccionada
     val selectedCategory by categoryEditViewModel.selectedCategory.observeAsState()
@@ -101,7 +98,6 @@ fun FormCategoryEdit(
             }
         }
     }
-
     // Limpiar al salir
     DisposableEffect(Unit) {
         onDispose {
@@ -109,7 +105,6 @@ fun FormCategoryEdit(
             dataInitialized = false
         }
     }
-
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -173,7 +168,6 @@ fun FormCategoryEdit(
                         }
                     }
                 }
-
                 // Contenido
                 Box(
                     modifier = Modifier.fillMaxSize()
@@ -201,7 +195,6 @@ fun FormCategoryEdit(
                                 }
                             }
                         }
-
                         error != null -> {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -249,7 +242,6 @@ fun FormCategoryEdit(
                                 }
                             }
                         }
-
                         selectedCategory != null && dataInitialized -> {
                             val scrollState = rememberScrollState()
                             Column(
@@ -259,15 +251,14 @@ fun FormCategoryEdit(
                                     .padding(24.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                    StyledTextField(
+                                StyledTextFieldWithCounter(
                                         value = name,
                                         onValueChange = { name = it },
                                         label = "Nombre de la Categoría",
                                         icon = Icons.Default.Category,
                                         maxLength = 20
-                                    )
+                                )
                                 Spacer(modifier = Modifier.height(8.dp))
-
                                 // Botones de acción
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -301,14 +292,12 @@ fun FormCategoryEdit(
                                             )
                                         }
                                     }
-
                                     Button(
                                         onClick = {
                                             if (!formCategoryViewModel.isApiInitialized) {
                                                 Log.e("FormCategory", "API no inicializada")
                                                 return@Button
                                             }
-
                                             // Validar campos antes de guardar
                                             if (name.isEmpty()) {
                                                 showAlertDialog = true
@@ -365,7 +354,6 @@ fun FormCategoryEdit(
                                 }
                             }
                         }
-
                         else -> {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -391,14 +379,12 @@ fun FormCategoryEdit(
                 }
             }
         }
-
         // AlertDialog estilizado para campos vacíos
         if (showAlertDialog) {
             LaunchedEffect(showAlertDialog) {
                 delay(2000)
                 showAlertDialog = false
             }
-
             Dialog(
                 onDismissRequest = { showAlertDialog = false },
                 properties = DialogProperties(
@@ -446,7 +432,6 @@ fun FormCategoryEdit(
                 }
             }
         }
-
         // AlertDialog estilizado para éxito
         if (successDialog) {
             LaunchedEffect(successDialog) {
@@ -454,7 +439,6 @@ fun FormCategoryEdit(
                 successDialog = false
                 onCancel()
             }
-
             Dialog(
                 onDismissRequest = {
                     successDialog = false

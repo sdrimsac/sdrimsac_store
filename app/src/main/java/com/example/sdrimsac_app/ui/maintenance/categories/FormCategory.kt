@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -29,8 +28,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,11 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.CategoryViewModel
 import com.example.sdrimsac_app.ViewModel.FormCategoryViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.CategoryForm
@@ -57,12 +52,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.example.sdrimsac_app.ui.components.StyledTextFieldWithCounter
 import kotlinx.coroutines.delay
 
 
 @Composable
 fun CategoryForm(
-    name: String,
     SaveCategory: (CategoryForm) -> Unit,
     onCancelar: () -> Unit,
     token: String,
@@ -72,7 +67,6 @@ fun CategoryForm(
     // State to manage the success dialog visibility
     var successDialog by remember { mutableStateOf(false) }
     var showAlertDialog by remember { mutableStateOf(false) }
-
     key(formKey) {
         Dialog(
             onDismissRequest = onCancelar,
@@ -90,20 +84,15 @@ fun CategoryForm(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     val formCategoryViewModel: FormCategoryViewModel = viewModel()
-
                     var name by remember { mutableStateOf("") }
                     var icono by remember { mutableStateOf("") }
-
-                    val categoryViewModel: CategoryViewModel = viewModel()
                     val context = LocalContext.current
-
 
                     LaunchedEffect(Unit) {
                         //val context = LocalContext.current
                         val fqdn = getSavedFqdn(context) ?: ""
                         formCategoryViewModel.initializeApiService(fqdn)
                     }
-
                     // Header
                     Box(
                         modifier = Modifier
@@ -136,7 +125,6 @@ fun CategoryForm(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-
                             IconButton(
                                 onClick = onCancelar
                             ) {
@@ -149,7 +137,6 @@ fun CategoryForm(
                             }
                         }
                     }
-
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -157,26 +144,18 @@ fun CategoryForm(
                             .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(15.dp)
                     ) {
-
-                        // Styled TextField for Name
-                        StyledTextField(
+                        StyledTextFieldWithCounter(
                             value = name,
                             onValueChange = { name = it },
                             label = "Nombre de la Categoría",
                             icon = Icons.Default.Category,
                             maxLength = 20
                         )
-
                         Button(
                             onClick = {
                                 if (name.isBlank()) {
                                     showAlertDialog = true
                                 } else {
-                                    val categoryForm = CategoryForm(
-                                        name = name,
-                                        icono = icono,
-                                        id = 0,
-                                    )
                                     formCategoryViewModel.saveCategory(
                                         token,
                                         name,
@@ -220,28 +199,15 @@ fun CategoryForm(
                                 )
                             }
                         }
-
                         Spacer(modifier = Modifier.height(16.dp))
                     }
-
-//                    OutlinedTextField(
-//                        value = name,
-//                        onValueChange = { name = it },
-//                        label = { Text("Nombre") },
-//                        modifier = Modifier.fillMaxWidth(),
-//                        shape = MaterialTheme.shapes.small // Esquina redondeada
-//                    )
-                    //OutlinedTextField(value = icono, onValueChange = { icono = it }, label = { Text("icono") }, modifier = Modifier.fillMaxWidth())
-
                 }
-
                 // AlertDialog estilizado para campos vacíos
                 if (showAlertDialog) {
                     LaunchedEffect(showAlertDialog) {
                         delay(2000)
                         showAlertDialog = false
                     }
-
                     Dialog(
                         onDismissRequest = { showAlertDialog = false },
                         properties = DialogProperties(
@@ -289,7 +255,6 @@ fun CategoryForm(
                         }
                     }
                 }
-
                 // AlertDialog estilizado para éxito
                 if (successDialog) {
                     LaunchedEffect(successDialog) {
@@ -297,7 +262,6 @@ fun CategoryForm(
                         successDialog = false
                         onCancelar()
                     }
-
                     Dialog(
                         onDismissRequest = {
                             successDialog = false
@@ -350,58 +314,5 @@ fun CategoryForm(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun StyledTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    icon: ImageVector,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    maxLength: Int = Int.MAX_VALUE
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = {
-            if (it.length <= maxLength) onValueChange(it)
-        },
-        label = { Text(label) },
-        leadingIcon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color(0xFF073f68).copy(alpha = 0.7f),
-                modifier = Modifier.size(20.dp)
-            )
-        },
-        trailingIcon = {
-            Text(
-                text = "${value.length}/$maxLength",
-                color = if (value.length == maxLength) Color.Red
-                else Color(0xFF073f68).copy(alpha = 0.7f),
-                style = MaterialTheme.typography.labelSmall
-            )
-        },
-        modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = keyboardOptions,
-        shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color(0xFF073f68),
-            focusedLabelColor = Color(0xFF073f68),
-            cursorColor = Color(0xFF073f68),
-            unfocusedBorderColor = Color(0xFF073f68),
-            unfocusedLabelColor = Color(0xFF073f68)
-        ),
-        singleLine = true
-    )
-    if (value.length == maxLength) {
-        Text(
-            text = "¡Has alcanzado el máximo de 20 caracteres!",
-            color = Color.Red,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-        )
     }
 }

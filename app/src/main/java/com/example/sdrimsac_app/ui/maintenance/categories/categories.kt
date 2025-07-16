@@ -3,7 +3,6 @@ package com.example.sdrimsac_app.ui.maintenance.categories
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.compose.runtime.Composable
@@ -51,27 +48,20 @@ import com.example.sdrimsac_app.getSavedFqdn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import coil.compose.rememberImagePainter
 import com.example.sdrimsac_app.ViewModel.CategoryFormEditViewModel
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
@@ -133,19 +123,16 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
     LaunchedEffect(retryTrigger) {
         isLoading = true
         isDataLoaded = false
-
         try {
             token?.let { t ->
                 CategoryViewModel.RecordCategories(t, fqdn)
             }
-
             // Esperar mientras la lista esté vacía (hasta 3 segundos)
             withTimeoutOrNull(3000) {
                 while(categories.isEmpty()) {
                     delay(100)
                 }
             }
-
             // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
             isDataLoaded = true
         } catch (e: Exception) {
@@ -179,7 +166,6 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
                     modifier = Modifier.size(24.dp)
                 )
             }
-
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
@@ -199,9 +185,7 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
                 )
             }
         }
-
         Spacer(modifier = Modifier.height(16.dp))
-
         // Fila de búsqueda y botón
         Row(
             modifier = Modifier
@@ -258,9 +242,7 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
                     onSearch = { /* Acción al presionar buscar */ }
                 )
             )
-
             Spacer(modifier = Modifier.width(8.dp))
-
             Box(
                 modifier = Modifier
                     .size(50.dp)
@@ -277,9 +259,7 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
                 )
             }
         }
-
         Spacer(modifier = Modifier.height(16.dp))
-
         if (isLoading) {
             LoadingDataCard()
         } else {
@@ -345,15 +325,6 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        // Aquí se muestra la imagen en lugar del texto
-//                                if (category.icono != null) {
-//                                    Image(
-//                                        painter = rememberImagePainter(category.icono),
-//                                        contentDescription = null,
-//                                        modifier = Modifier.size(24.dp), // Ajusta el tamaño según sea necesario
-//                                        contentScale = ContentScale.Crop // Ajusta la escala de la imagen
-//                                    )
-//                                }
                                         Text(
                                             text = category.name?.firstOrNull()?.uppercase() ?: "?",
                                             fontSize = 16.sp,
@@ -368,24 +339,19 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
                                             )
                                         )
                                     }
-
                                     Spacer(modifier = Modifier.width(16.dp))
-
                                     // Contenido de texto
                                     Column(
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
-                                            text = category.name ?: "Sin nombre",
+                                            text = category.name,
                                             fontSize = 16.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = Color(0xFF003366),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-
-                                        //Text(category.icono ?: "", fontSize = 12.sp)
-
                                         Text(
                                             text = "Toca para explorar",
                                             fontSize = 12.sp,
@@ -393,7 +359,6 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
                                             modifier = Modifier.padding(top = 2.dp)
                                         )
                                     }
-
                                     // Flecha más estilizada
                                     Box(
                                         modifier = Modifier
@@ -426,10 +391,8 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
             }
         }
     }
-
     if (openForm ) {
         CategoryForm(
-            name = "",
             token = token ?: "",
             SaveCategory = { newCategory ->
                 openForm = false
@@ -439,7 +402,6 @@ fun CategoryScreen(navController: NavHostController, CategoryViewModel: Category
             onRecargar = { recargarCategory() }
         )
     }
-
     if (showEditModal) {
         FormCategoryEdit(
             categoryId = selectedCategoryId,

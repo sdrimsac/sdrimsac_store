@@ -3,12 +3,9 @@ package com.example.sdrimsac_app.ui.invoice.receipts_invoices
 import android.content.Context
 import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Assignment
@@ -37,7 +35,6 @@ import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
@@ -47,6 +44,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,15 +64,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -87,6 +82,7 @@ import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Documents
+import com.example.sdrimsac_app.ui.components.ActionButtonsSection
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
@@ -98,6 +94,7 @@ import okhttp3.ResponseBody
 import java.io.File
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
+import com.example.sdrimsac_app.ui.components.PrintErrorDialog
 import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
@@ -156,10 +153,7 @@ fun ReceiptsInvoicesScreen(navController: NavController, DocumentViewModel: Docu
 fun InvoicesReceiptsScreen (
     DocumentViewModel: DocumentViewModel, navController: NavController
 ) {
-    var searchText by remember { mutableStateOf("") }
     val context = LocalContext.current
-    var openForm by remember { mutableStateOf(false) }
-    var formKey by remember { mutableStateOf(0) }
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
 
@@ -419,7 +413,7 @@ fun DocumentCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                StatusChip(status = doc.state_type_description ?: "Desconocido")
+                StatusChip(status = doc.state_type_description)
 
                 Text(
                     text = doc.full_number,
@@ -430,30 +424,23 @@ fun DocumentCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(7.dp))
 
-            // Row principal: Información a la izquierda, Iconos a la derecha
+            // Row principal
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                // Información completa (lado izquierdo)
-                Column(
+                // Información del cliente
+                Box(
                     modifier = Modifier.weight(1f)
                 ) {
-                    // Información del cliente
                     CustomerInfoSection(doc = doc)
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Información del documento
-                    DocumentInfoSection(doc = doc)
                 }
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
-                // Acciones (lado derecho)
+                // Acciones - Ahora con altura definida
                 ActionButtonsSection(
                     onPdfClick = {
                         if (!isProcessing) {
@@ -461,9 +448,9 @@ fun DocumentCard(
                             DocumentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
                         }
                     },
-                    onOptionsClick  = { showOptionsDialog = true },
+                    onOptionsClick = { showOptionsDialog = true },
                     onWhatsAppClick = { /* Implementar */ },
-                    onPrintClick = onPrintClick // Pasamos el callback
+                    onPrintClick = onPrintClick
                 )
             }
         }
@@ -477,7 +464,6 @@ fun DocumentCard(
             onOptionSelected = { option ->
                 // Manejar la opción seleccionada
                 when (option) {
-                    "Volver a Recrear" -> { /* ... */ }
                     "Guía de Remisión" -> { /* ... */ }
                     "Nota de Crédito CPE" -> { /* ... */ }
                     "Validar CPE" -> { /* ... */ }
@@ -518,96 +504,92 @@ private fun StatusChip(status: String) {
 
 @Composable
 private fun CustomerInfoSection(doc: Documents) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(
                 color = Color(0xFFf0f6ff),
                 shape = RoundedCornerShape(12.dp)
             )
-            .padding(16.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            AutoScrollingTextSimple(
-                text = doc.customer_name ?: "Cliente no especificado",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        if (!doc.customer_number.isNullOrEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = Icons.Default.Badge,
+                    imageVector = Icons.Default.Person,
                     contentDescription = null,
-                    tint = Color(0xFF6a6a6a),
-                    modifier = Modifier.size(16.dp)
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "${doc.customer_number}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF6a6a6a), // Color azul oscuro
+                AutoScrollingTextSimple(
+                    text = doc.customer_name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        }
-    }
-}
 
-@Composable
-private fun DocumentInfoSection(doc: Documents) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = Color(0xFFf8fbff),
-                shape = RoundedCornerShape(12.dp)
+            if (!doc.customer_number.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Badge,
+                        contentDescription = null,
+                        tint = Color(0xFF6a6a6a),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = doc.customer_number,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF6a6a6a), // Color azul oscuro
+                    )
+                }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                thickness = 1.dp,
+                color = Color(0xFF003366).copy(alpha = 0.2f)
             )
-            .padding(12.dp)
-    ) {
-        // Total y Fecha en la misma fila
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Total (lado izquierdo)
+            // Total y Fecha en la misma fila
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Total (lado izquierdo)
+                InfoItem(
+                    icon = ImageVector.vectorResource(id = R.drawable.sol), // Asegúrate de tener este icono en tu proyecto
+                    label = "Total",
+                    value = "${doc.total} ",
+                )
+
+                // Fecha (lado derecho)
+                InfoItem(
+                    icon = Icons.Default.Schedule,
+                    label = "Fecha",
+                    value = "${doc.date_of_issue} ${doc.time_of_issue}"
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Vendedor (fila separada)
             InfoItem(
-                icon = ImageVector.vectorResource(id = R.drawable.sol), // Asegúrate de tener este icono en tu proyecto
-                label = "Total",
-                value = "${doc.total ?: "0.00"} ",
-                isHighlighted = true
-            )
-
-            // Fecha (lado derecho)
-            InfoItem(
-                icon = Icons.Default.Schedule,
-                label = "Fecha",
-                value = "${doc.date_of_issue ?: ""} ${doc.time_of_issue ?: ""}"
+                icon = Icons.Default.Person,
+                label = "Usuario",
+                value = doc.user_name
             )
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Vendedor (fila separada)
-        InfoItem(
-            icon = Icons.Default.Person,
-            label = "Usuario",
-            value = doc.user_name ?: "No especificado"
-        )
     }
 }
 
@@ -647,54 +629,12 @@ private fun InfoItem(
 }
 
 @Composable
-private fun ActionButtonsSection(
-    onPdfClick: () -> Unit,
-    onOptionsClick : () -> Unit,
-    onWhatsAppClick: () -> Unit,
-    onPrintClick: () -> Unit
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        ActionButton(
-            icon = Icons.Default.PictureAsPdf,
-            contentDescription = "PDF",
-            tint = Color(0xFFE53E3E),
-            onClick = onPdfClick
-        )
-
-        ActionButton(
-            icon = ImageVector.vectorResource(id = R.drawable.whatsapp), // Asegúrate de tener este icono en tu proyecto
-            contentDescription = "WhatsApp",
-            tint = Color(0xFF25D366),
-            onClick = onWhatsAppClick
-        )
-
-        ActionButton(
-            icon = Icons.Default.Print,
-            contentDescription = "Imprimir",
-            tint = Color(0xFF848484),
-            onClick = onPrintClick // Usar el callback aquí
-        )
-
-        ActionButton(
-            icon = ImageVector.vectorResource(id = R.drawable.puntos), // Asegúrate de tener este icono en tu proyecto
-            contentDescription = "Puntos",
-            tint = Color(0xFF003366),
-            onClick = onOptionsClick
-        )
-    }
-}
-
-@Composable
 private fun OptionsDialog(
     doc: Documents,
     onDismiss: () -> Unit,
     onOptionSelected: (String) -> Unit
 ) {
     val baseOptions = listOf(
-        Pair("Volver a Recrear", Icons.Default.Refresh),
         Pair("Guía de Remisión", Icons.Default.Assignment),
         Pair("Nota de Crédito CPE", Icons.Default.MonetizationOn),
         Pair("Validar CPE", Icons.Default.Verified)
@@ -782,125 +722,5 @@ private fun OptionsDialog(
         containerColor = Color.White,
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.wrapContentHeight()
-    )
-}
-
-@Composable
-private fun ActionButton(
-    icon: ImageVector,
-    contentDescription: String,
-    tint: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = CircleShape,
-        color = tint.copy(alpha = 0.1f),
-        modifier = Modifier
-            .size(44.dp)
-            .clickable { onClick() }
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun PrintErrorDialog(
-    message: String,
-    onDismiss: () -> Unit,
-    onConfigure: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .background(
-                            color = Color(0xFFD32F2F).copy(alpha = 0.1f),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ErrorOutline,
-                        contentDescription = "Error",
-                        tint = Color(0xFFD32F2F),
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Error de Impresión",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFD32F2F)
-                    ),
-                    textAlign = TextAlign.Center
-                )
-            }
-        },
-        text = {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = Color(0xFF666666),
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfigure,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF003366)
-                ),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Configurar",
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Reconfigurar",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Cancelar",
-                    color = Color(0xFF003366),
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        },
-        containerColor = Color.White,
-        shape = RoundedCornerShape(16.dp)
     )
 }

@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -145,7 +144,6 @@ fun GeneralTab(state: ItemsForm,
     val selectedBrands = brands.find { it.id == brand_id.toIntOrNull() }
     val selectedAffectation = affectation_igv_types.find { it.id == sale_affectation_igv_type_id }
     val selectedCurrency = currency_types.find { it.id == currency_type_id }
-    //val selectedArea = areas.find { it.id == area_id.toIntOrNull() }
     val selectedArea = areas.find { it.id == area_id.value.toIntOrNull() }
     val selectedUnitType = unit_types.find { it.id == unit_type_id }
 
@@ -154,7 +152,6 @@ fun GeneralTab(state: ItemsForm,
     var isProcessingImage by remember { mutableStateOf(false) }
     var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
-    //var has_igv by remember { mutableStateOf(state.has_igv) }
     var has_igv by remember { mutableStateOf(state.has_igv ?: false) }
 
     //var image_url by remember { mutableStateOf(null) }
@@ -187,7 +184,7 @@ fun GeneralTab(state: ItemsForm,
             }
 
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -1052,15 +1049,4 @@ fun GeneralTab(state: ItemsForm,
         // Espacio final para permitir desplazamiento
         Spacer(modifier = Modifier.height(24.dp))
     }
-}
-
-// Función para validar números con decimales
-fun filterDecimalInput(currentValue: String, newValue: String): String {
-    return newValue.filter { char ->
-        char.isDigit() || (char == '.' && !currentValue.contains('.'))
-    }
-}
-// Función para validar solo números enteros
-fun filterIntegerInput(newValue: String): String {
-    return newValue.filter { it.isDigit() }
 }

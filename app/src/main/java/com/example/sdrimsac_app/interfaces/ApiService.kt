@@ -1,5 +1,7 @@
 package com.example.sdrimsac_app.interfaces
 
+import com.example.sdrimsac_app.models.BanksForm
+import com.example.sdrimsac_app.models.BanksResponse
 import com.example.sdrimsac_app.models.BrandForm
 import com.example.sdrimsac_app.models.BrandFormEdit
 import com.example.sdrimsac_app.models.BrandsResponse
@@ -8,6 +10,7 @@ import com.example.sdrimsac_app.models.CategoryForm
 import com.example.sdrimsac_app.models.CustomersResponse
 import com.example.sdrimsac_app.models.DispatchesResponse
 import com.example.sdrimsac_app.models.DocumentResponse
+import com.example.sdrimsac_app.models.EditBanksResponse
 import com.example.sdrimsac_app.models.EditBrandsResponse
 import com.example.sdrimsac_app.models.EditCategoryResponse
 import com.example.sdrimsac_app.models.EditCustomersResponse
@@ -100,10 +103,8 @@ interface ApiService {
     @GET("documents/records")
     suspend fun getDocuments(@Header("Authorization") token: String): Response<DocumentResponse>
 
-
     @GET("quotations/recordsMobile")
     suspend fun getQotations(@Header("Authorization") token: String): Response<QotationsResponse>
-
 
     @GET("sale-notes/records")
     suspend fun getSaleNotes(@Header("Authorization") token: String): Response<SaleNoteResponse>
@@ -111,12 +112,21 @@ interface ApiService {
     @GET("dispatches/records")
     suspend fun getDispatches(@Header("Authorization") token: String): Response<DispatchesResponse>
 
-
     @GET("purchases/recordsMobile")
     suspend fun getPurchases(@Header("Authorization") token: String): Response<PurchaseResponse>
 
     @GET("caja/pos/series")
     suspend fun getSeries(@Header("Authorization") token: String): Response<SeriesResponse>
+
+    @GET("banks/records")
+    suspend fun getBanks(@Header("Authorization") token: String): Response<BanksResponse>
+
+    @POST("banks")
+    suspend fun SaveBanks(@Header("Authorization") token: String, @Body bank: BanksForm): Response<Void>
+
+    @GET("banks/record/{bank}")
+    suspend fun getBanksEdit(@Header("Authorization") token: String, @Path("bank") banks: String): Response<EditBanksResponse>
+
 
     //@POST("caja/worker/pos/last_number_documents")
     //suspend fun getLastNumberDocuments(@Header("Authorization") token: String, @Body body: Map<String, String>): Response<JsonObject>

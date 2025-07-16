@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -25,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -61,8 +63,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -203,12 +208,19 @@ fun StyledTextFieldWithCounter(
     icon: ImageVector,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     enabled: Boolean = true,
-    maxLength: Int = 20 // Valor por defecto
+    maxLength: Int = 20
 ) {
     Column {
         OutlinedTextField(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = { newText ->
+                // Recorta el texto si excede el límite
+                if (newText.length <= maxLength) {
+                    onValueChange(newText)
+                } else {
+                    onValueChange(newText.take(maxLength))
+                }
+            },
             label = { Text(label) },
             leadingIcon = {
                 Icon(
@@ -221,8 +233,10 @@ fun StyledTextFieldWithCounter(
             trailingIcon = {
                 Text(
                     text = "${value.length}/$maxLength",
-                    color = if (value.length == maxLength) Color.Red
-                    else Color(0xFF073f68).copy(alpha = 0.7f),
+                    color = when {
+                        value.length == maxLength -> Color.Red
+                        else -> Color(0xFF073f68).copy(alpha = 0.7f)
+                    },
                     style = MaterialTheme.typography.labelSmall
                 )
             },
@@ -240,7 +254,6 @@ fun StyledTextFieldWithCounter(
             singleLine = true
         )
 
-        // Muestra mensaje cuando se alcanza el límite
         if (value.length == maxLength) {
             Text(
                 text = "Máximo de caracteres alcanzado",
@@ -630,5 +643,52 @@ fun SwitchTarjeta(
                 )
             )
         }
+    }
+}
+
+@Composable
+fun CompactTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String = "Pequeño"
+) {
+    val focusManager = LocalFocusManager.current
+    var isFocused by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp) // Campo más pequeño
+            .border(
+                width = 1.dp,
+                color = if (isFocused) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                shape = RoundedCornerShape(4.dp)
+            )
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        // Label simulada (solo si no hay texto y no está enfocado)
+        if (value.isEmpty() && !isFocused) {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = TextStyle(
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { isFocused = it.isFocused }
+        )
     }
 }

@@ -122,9 +122,9 @@ fun BankAccountScreen(navController: NavController) {
                         Spacer(modifier = Modifier.height(8.dp))
 
                         // Totales por moneda
-                        CurrencySummary("Soles", 90500.0, Color(0xFF4CAF50))
+                        CurrencySummary("Soles", 90500.0)
                         Spacer(modifier = Modifier.height(4.dp))
-                        CurrencySummary("Dólares", 15500.0, Color(0xFF2196F3))
+                        CurrencySummary("Dólares", 15500.0)
                     }
                 }
             }
@@ -139,7 +139,7 @@ fun BankAccountScreen(navController: NavController) {
 }
 
 @Composable
-fun CurrencySummary(currency: String, total: Double, color: Color) {
+fun CurrencySummary(currency: String, total: Double) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

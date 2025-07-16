@@ -7,8 +7,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -33,11 +30,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -47,12 +42,9 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -65,13 +57,12 @@ import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
-import com.example.sdrimsac_app.ui.maintenance.categories.CategoryForm
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 
 @Composable
-fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewModel = viewModel()) {
+fun BrandsScreen(navController: NavHostController, BrandViewModel: BrandViewModel = viewModel()) {
 
     var showEditModal by remember { mutableStateOf(false) }
     var selectedBrandId by remember { mutableStateOf("") }
@@ -95,7 +86,7 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
     val brands by BrandViewModel.brands.observeAsState(emptyList())
 
     val filteredCategory = brands.filter {
-        it.name?.contains(searchText, ignoreCase = true) == true
+        it.name.contains(searchText, ignoreCase = true) == true
 
     }
 
@@ -336,7 +327,7 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = category.name?.firstOrNull()?.uppercase() ?: "?",
+                                            text = category.name.firstOrNull()?.uppercase() ?: "?",
                                             fontSize = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
@@ -357,7 +348,7 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
-                                            text = category.name ?: "Sin nombre",
+                                            text = category.name,
                                             fontSize = 16.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = Color(0xFF003366),
@@ -407,7 +398,6 @@ fun brandsScreen(navController: NavHostController, BrandViewModel: BrandViewMode
     }
     if (openForm ) {
         BrandsForm(
-            name = "",
             token = token ?: "",
             SaveBrands = { newBrands ->
                 openForm = false

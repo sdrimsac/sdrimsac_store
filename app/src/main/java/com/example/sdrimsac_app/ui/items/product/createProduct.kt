@@ -45,9 +45,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.text.input.KeyboardType
@@ -91,23 +88,6 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
 
 
     var selectedTab by remember { mutableStateOf("General") }
-
-    // Determina las pestañas a mostrar dinámicamente
-    /*val tabs = remember(formState.value) {
-        val baseTabs = listOf(
-            "General",
-            "Almacenes",
-            "Rangos",
-            "Políticas de Precios",
-            "Compras"
-        )
-
-        if (formState.value.item_unit_types.isNotEmpty() == true) {
-            baseTabs + "Precios por Política"
-        } else {
-            baseTabs
-        }
-    }*/
 
     val tabs = remember(formState.value.item_unit_types) {
         val baseTabs = mutableListOf(
@@ -226,7 +206,6 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
                         unit_types = unit_types,
                         warehouses = warehouses,
                         areas = areas,
-                        //configuration = configuration
                         configuration = configuration ?: Configuration()
                     )
 
@@ -516,87 +495,5 @@ fun TextFieldWithLabelNumber(
                 keyboardType = KeyboardType.Number
             )
         )
-    }
-}
-
-// 4. COMPONENTE SELECT CON OBJETOS COMPLEJOS - Para cuando necesitas mostrar un texto pero guardar un ID
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> SelectFieldWithLabelGeneric(
-    value: T?,
-    onValueChange: (T) -> Unit,
-    label: String,
-    placeholder: String,
-    options: List<T>,
-    displayText: (T) -> String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            color = Color(0xFF1a1a1a),
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { if (enabled) expanded = it },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedTextField(
-                value = value?.let { displayText(it) } ?: "",
-                onValueChange = {},
-                readOnly = true,
-                placeholder = {
-                    Text(
-                        text = placeholder,
-                        fontSize = 14.sp,
-                        color = Color.Gray
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .menuAnchor(),
-                enabled = enabled,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color(0xFF003366),
-                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
-                    disabledBorderColor = Color.Gray.copy(alpha = 0.3f),
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    disabledContainerColor = Color.Gray.copy(alpha = 0.1f)
-                ),
-                shape = RoundedCornerShape(8.dp),
-                trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                }
-            )
-
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = displayText(option),
-                                fontSize = 14.sp
-                            )
-                        },
-                        onClick = {
-                            onValueChange(option)
-                            expanded = false
-                        },
-                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
-                    )
-                }
-            }
-        }
     }
 }

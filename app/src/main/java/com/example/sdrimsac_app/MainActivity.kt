@@ -119,7 +119,7 @@ import com.example.sdrimsac_app.ui.items.warranty.WarrantyScreen
 import com.example.sdrimsac_app.ui.maintenance.attributes.AttributesScreen
 import com.example.sdrimsac_app.ui.maintenance.bank_account.BankAccountScreen
 import com.example.sdrimsac_app.ui.maintenance.banks.BanksScreen
-import com.example.sdrimsac_app.ui.maintenance.brands.brandsScreen
+import com.example.sdrimsac_app.ui.maintenance.brands.BrandsScreen
 import com.example.sdrimsac_app.ui.maintenance.categories.CategoryScreen
 import com.example.sdrimsac_app.ui.maintenance.drivers.DriversScreen
 import com.example.sdrimsac_app.ui.maintenance.sellers.SellerScreen
@@ -254,7 +254,7 @@ class MainActivity : ComponentActivity() {
                                 SellerScreen(navController = navController)
                             }
                             composable("brands"){
-                                brandsScreen(navController = navController)
+                                BrandsScreen(navController = navController)
                             }
                             composable("categories"){
                                 CategoryScreen(navController = navController)

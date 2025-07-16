@@ -153,8 +153,6 @@ fun PurchasesTab(state: ItemsForm,
             )
         }
 
-        // Mostrar precio calculado si hay valores válidos
-
         // Precio de venta sugerido
         Column(
             modifier = Modifier

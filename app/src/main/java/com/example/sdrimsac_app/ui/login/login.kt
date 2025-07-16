@@ -45,7 +45,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
@@ -53,8 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
+import androidx.core.net.toUri
 
 
 @Composable
@@ -275,22 +274,6 @@ fun LoginScreen(navController: NavController) {
                                                             val api = retrofit.create(ApiService::class.java)
                                                             val response = api.login(mapOf("pin" to pinState.value))
                                                             Log.d("API", "Respuesta del login: ${response.body()}")
-                                                            //if (response.isSuccessful && (response.body()?.get("success") as? Boolean == true)) {
-                                                            //    val token = response.body()?.get("token") as? String
-                                                            //    if (token != null) {
-                                                            //        Log.d("API", "Token recibido y listo para guardar: $token")
-                                                            //        val editor = prefs.edit()
-                                                            //        editor.putString("token", token)
-                                                            //        editor.apply()
-                                                            //    }
-
-                                                            //    showSuccessDialog = true
-                                                            //} else {
-                                                            //    errorMessage = "PIN incorrecto"
-                                                            //    showErrorDialog = true
-                                                            //    resultado.value = "PIN incorrecto"
-                                                            //    pinState.value = ""
-                                                            //}
                                                             if (response.isSuccessful && (response.body()?.get("success") as? Boolean == true)) {
                                                                 val user = response.body()?.get("user") as? Map<*, *>
                                                                 val token = user?.get("api_token") as? String
@@ -368,7 +351,8 @@ fun LoginScreen(navController: NavController) {
                     IconButton(
                         onClick = {
                             // Abrir enlace whatsapp
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/51995764963"))
+                            val intent = Intent(Intent.ACTION_VIEW,
+                                "https://wa.me/51995764963".toUri())
                             contexto.startActivity(intent)
                         },
                         modifier = Modifier.background(Color.White, CircleShape)
@@ -385,7 +369,8 @@ fun LoginScreen(navController: NavController) {
                     IconButton(
                         onClick = {
                             // Abrir enlace facebook
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.facebook.com/sdrimsac"))
+                            val intent = Intent(Intent.ACTION_VIEW,
+                                "https://www.facebook.com/sdrimsac".toUri())
                             contexto.startActivity(intent)
                         },
                         modifier = Modifier.background(Color.White, CircleShape)
@@ -402,7 +387,8 @@ fun LoginScreen(navController: NavController) {
                     IconButton(
                         onClick = {
                             // Abrir enlace instagram
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/sdrimsac"))
+                            val intent = Intent(Intent.ACTION_VIEW,
+                                "https://www.instagram.com/sdrimsac".toUri())
                             contexto.startActivity(intent)
                         },
                         modifier = Modifier.background(Color.White, CircleShape)
@@ -419,7 +405,8 @@ fun LoginScreen(navController: NavController) {
                     IconButton(
                         onClick = {
                             // Abrir enlace web
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.sdrimsac.com"))
+                            val intent = Intent(Intent.ACTION_VIEW,
+                                "https://www.sdrimsac.com".toUri())
                             contexto.startActivity(intent)
                         },
                         modifier = Modifier.background(Color.White, CircleShape)
