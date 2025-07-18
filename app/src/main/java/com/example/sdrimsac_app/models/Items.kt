@@ -5,6 +5,7 @@ data class Items (
     val id: String,
     val description: String,
     val internal_id: String,
-    val sale_unit_price: Double = 0.0,
-    val image_url: String? = null,
+    val sale_unit_price: Double,
+    val image_url: String? = null
+
 )

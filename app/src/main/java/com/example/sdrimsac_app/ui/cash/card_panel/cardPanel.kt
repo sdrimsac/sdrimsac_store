@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.sdrimsac_app.ViewModel.ConfigurationViewModel
 import com.example.sdrimsac_app.ViewModel.ItemCashViewModel
 import com.example.sdrimsac_app.ViewModel.ItemViewModel
 import com.example.sdrimsac_app.getSavedFqdn
@@ -46,6 +47,12 @@ import com.example.sdrimsac_app.models.Items
 import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.CaptureActivity
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import com.example.sdrimsac_app.ViewModel.ItemSearchViewModel
+import kotlinx.coroutines.flow.*
+
+
 
 @Composable
 fun CartPanel(
@@ -53,6 +60,7 @@ fun CartPanel(
     onClose: () -> Unit,
     onProductSelected: (ItemCash) -> Unit,
     ItemCashViewModel: ItemCashViewModel = viewModel(),
+    configurationViewModel: ConfigurationViewModel = viewModel()
 
 ) {
     var searchText by remember { mutableStateOf("") }
@@ -60,6 +68,7 @@ fun CartPanel(
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
 
     val items by ItemCashViewModel.items.observeAsState(emptyList())
+    val configurations by configurationViewModel.configurations
     var snackbarHostState = remember { SnackbarHostState() } // Estado para el Snackbar
     val scope = rememberCoroutineScope() // CoroutineScope para el Snackbar
 
@@ -74,6 +83,17 @@ fun CartPanel(
             Log.e("CardPanel", "Token o FQDN no encontrado o vacío en LaunchedEffect")
         }
     }
+
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(context)
+
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            configurationViewModel.fetchConfigurations(token, fqdn)
+        }
+    }
+
 
     val filteredItems = items.filter {
         it.description?.contains(searchText, ignoreCase = true) == true ||
@@ -204,14 +224,16 @@ fun CartPanel(
                             searchText = barcode
                         },
                         items = items,
-                        onProductSelected = { item->
+                        onProductSelected = { item ->
                             onProductSelected(item)
                             scope.launch {
                                 snackbarHostState.currentSnackbarData?.dismiss()
                                 snackbarHostState.showSnackbar(
-                                    message = "${item.description?.take(30)?.let {
-                                        if (it.length == 30) "$it..." else it
-                                    } ?: "Producto"} agregado ✓",
+                                    message = "${
+                                        item.description?.take(30)?.let {
+                                            if (it.length == 30) "$it..." else it
+                                        } ?: "Producto"
+                                    } agregado ✓",
                                     duration = SnackbarDuration.Short,
                                     withDismissAction = false
                                 )
@@ -234,9 +256,11 @@ fun CartPanel(
                                 scope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     snackbarHostState.showSnackbar(
-                                        message = "${item.description?.take(30)?.let {
-                                            if (it.length == 30) "$it..." else it
-                                        } ?: "Producto"} agregado ✓",
+                                        message = "${
+                                            item.description?.take(30)?.let {
+                                                if (it.length == 30) "$it..." else it
+                                            } ?: "Producto"
+                                        } agregado ✓",
                                         duration = SnackbarDuration.Short,
                                         withDismissAction = false
                                     )
@@ -255,39 +279,66 @@ fun SearchProduct(
     searchText: String,
     onSearchTextChange: (String) -> Unit,
     onScanBarcode: (String) -> Unit,
-    items: List<ItemCash>, // Nueva lista de productos
-    onProductSelected: (ItemCash) -> Unit // Nuevo callback para selección automática
+    items: List<ItemCash>,
+    onProductSelected: (ItemCash) -> Unit,
+    viewModel: ItemSearchViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val items by viewModel.items.collectAsState()
+    //val isLoading by viewModel.isLoading.collectAsState()
+    val searchItems by viewModel.items.collectAsState() // Resultados de búsqueda
+    val isLoading by viewModel.isLoading.collectAsState()
+    //var internalSearchText by remember { mutableStateOf(searchText) }
 
-    // Lanzador para el escáner
+    // Estado interno editable
+    var internalSearchText by remember { mutableStateOf("") }
+
+
+    // Inicializar API
+    LaunchedEffect(Unit) {
+        val fqdn = getSavedFqdn(context)
+        if (!fqdn.isNullOrEmpty()) {
+            viewModel.initializeApiService(fqdn)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+
+        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)  // Obtiene el token de las preferencias
+
+        snapshotFlow { internalSearchText }
+            .debounce(500)
+            .distinctUntilChanged()
+            .collect { query ->
+                if (query.length >= 3 && !token.isNullOrEmpty()) {
+                    viewModel.searchItems(token, query)
+                } else {
+                    viewModel.clearItems()
+                }
+            }
+    }
+
     val barcodeLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val barcode = result.data?.getStringExtra(Intents.Scan.RESULT)
             barcode?.let {
-                // Actualizar texto de búsqueda
                 onSearchTextChange(it)
-
-                // Buscar producto por código de barras
                 val product = items.find { item ->
                     item.internal_id.equals(it, ignoreCase = true)
                 }
 
-                // Si se encuentra, seleccionar automáticamente
-                product?.let { foundProduct ->
-                    onProductSelected(foundProduct)
-                } ?: run {
+                product?.let(onProductSelected) ?: run {
                     Toast.makeText(context, "Producto no encontrado", Toast.LENGTH_SHORT).show()
                 }
             }
-        } else if (result.resultCode == Activity.RESULT_CANCELED) {
+        } else {
             Toast.makeText(context, "Escaneo cancelado", Toast.LENGTH_SHORT).show()
         }
     }
 
-    // Lanzador para permisos de cámara
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -297,7 +348,7 @@ fun SearchProduct(
             Toast.makeText(context, "Se requiere permiso de cámara", Toast.LENGTH_SHORT).show()
         }
     }
-
+    // UI del buscador
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -305,8 +356,11 @@ fun SearchProduct(
         verticalAlignment = Alignment.CenterVertically
     ) {
         OutlinedTextField(
-            value = searchText,
-            onValueChange = { onSearchTextChange(it) },
+            value = internalSearchText,
+            onValueChange = {
+                internalSearchText = it
+                onSearchTextChange(it)
+            },
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(16.dp),
             placeholder = { Text("Buscar producto...") },
@@ -318,8 +372,11 @@ fun SearchProduct(
                 )
             },
             trailingIcon = {
-                if (searchText.isNotEmpty()) {
-                    IconButton(onClick = { onSearchTextChange("") }) {
+                if (internalSearchText.isNotEmpty()) {
+                    IconButton(onClick = {
+                        internalSearchText = ""
+                        onSearchTextChange("")
+                    }) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Limpiar",
@@ -346,7 +403,6 @@ fun SearchProduct(
             )
         )
 
-        // Botón de escáner de código de barras
         Spacer(modifier = Modifier.width(8.dp))
         Box(
             modifier = Modifier
@@ -376,7 +432,14 @@ fun SearchProduct(
             )
         }
     }
+    if (searchItems.isNotEmpty()) {
+        ProductList(
+            items = searchItems, // Usar los resultados de búsqueda
+            onProductSelected = onProductSelected
+        )
+    }
 }
+
 
 // Función para iniciar el escáner
 private fun launchBarcodeScanner(
@@ -386,13 +449,16 @@ private fun launchBarcodeScanner(
     val intent = Intent(context, CaptureActivity::class.java).apply {
         putExtra(Intents.Scan.PROMPT_MESSAGE, "Enfoca un código de barras o QR")
         putExtra(Intents.Scan.MODE, Intents.Scan.QR_CODE_MODE) // Modo para QR
-        putExtra(Intents.Scan.FORMATS, "QR_CODE,CODE_128,CODE_39,EAN_13,UPC_A") // Formatos soportados
+        putExtra(
+            Intents.Scan.FORMATS,
+            "QR_CODE,CODE_128,CODE_39,EAN_13,UPC_A"
+        ) // Formatos soportados
     }
     launcher.launch(intent)
 }
 
 @Composable
-fun ProductList (
+fun ProductList(
     items: List<ItemCash>,
     onProductSelected: (ItemCash) -> Unit // Nuevo parámetro
 ) {
@@ -454,15 +520,52 @@ fun ProductList (
 @Composable
 fun ProductListItem(
     item: ItemCash,
-    onProductSelected: (ItemCash) -> Unit // Nuevo parámetro
+    onProductSelected: (ItemCash) -> Unit,
+    configurationViewModel: ConfigurationViewModel = viewModel()
 ) {
+
+    val configurations by configurationViewModel.configurations
+
+    val canAddProduct = configurations?.let { config ->
+        if (config.sales_stock) {
+            item.stock.toDouble() > 0
+        } else {
+            true
+        }
+    } ?: true
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                // Llamar al callback con el item seleccionado
-                onProductSelected(item)
+            //.then(
+            //    if (canAddProduct) {
+            //        Modifier.clickable { onProductSelected(item) }
+            //    } else {
+            //        Modifier
+            //    }
+            //),
+
+            .let { baseModifier ->
+                if (canAddProduct) {
+                    baseModifier.clickable { onProductSelected(item) }
+                } else {
+                    baseModifier
+                }
             },
+
+        //{
+
+        //enabled = canAddProduct,
+        //onProductSelected(item)
+        // enabled = canAddProduct,
+        // onClick = { onProductSelected(item) }
+
+        //if (canAddProduct) {
+        //    Modifier.clickable { onProductSelected(item) }
+        //} else {
+        //   Modifier
+        //}
+        //},
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         shape = RoundedCornerShape(12.dp)
@@ -553,6 +656,39 @@ fun ProductListItem(
                         color = Color(0xFF003366),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                val stockText = if (item.stock.toDouble().toInt() > 0) {
+                    "En stock: ${item.stock.toDouble().toInt()}"
+                } else {
+                    "Agotado"
+                }
+
+                Text(
+                    text = stockText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (item.stock.toDouble().toInt() > 0) Color(0xFF28A745) else Color(
+                        0xFFDC3545
+                    )
+                )
+
+                if (!canAddProduct) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFFDC3545).copy(alpha = 0.1f))
+                            .padding(8.dp)
+                    ) {
+                        Text(
+                            text = "No disponible por falta de stock",
+                            color = Color(0xFFDC3545),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }

@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AllInbox
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.getValue
@@ -61,7 +65,9 @@ import com.example.sdrimsac_app.ViewModel.ItemViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.runtime.mutableIntStateOf
+import coil.compose.rememberAsyncImagePainter
 
 
 @Composable
@@ -311,7 +317,7 @@ fun SearchProduct(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.QrCodeScanner,
+                imageVector = Icons.Default.CameraAlt,
                 contentDescription = "Escanear código de barras",
                 tint = Color.White,
                 modifier = Modifier.size(24.dp)

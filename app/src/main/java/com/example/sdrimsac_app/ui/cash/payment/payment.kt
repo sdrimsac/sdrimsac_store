@@ -1,7 +1,6 @@
 package com.example.sdrimsac_app.ui.cash.payment
 
 import android.content.Context
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,8 +36,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,8 +45,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
@@ -61,35 +60,29 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
-import androidx.compose.ui.zIndex
 import com.example.sdrimsac_app.R
 import com.example.sdrimsac_app.models.PaymentBox
 import com.example.sdrimsac_app.models.PaymentMethodTypes
 import com.example.sdrimsac_app.ui.maintenance.persons.FormPerson
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.ExperimentalComposeUiApi
+import com.example.sdrimsac_app.ViewModel.SearchCustomerViewModel
+import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.ItemCash
 import com.example.sdrimsac_app.models.LocalOrden
 import com.example.sdrimsac_app.models.SaleItem
@@ -106,7 +99,6 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
 
     val cajaViewModel: CashViewModel = viewModel()
     val localOrden = cajaViewModel.localOrden
-
     val context = LocalContext.current
     fun getSavedFqdn(context: Context): String? {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
@@ -120,7 +112,6 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
     var searchText by remember { mutableStateOf("") }
     var observation by remember { mutableStateOf("") }
 
-    //val cajaViewModel: CashViewModel = viewModel()
 
     var whatsapp by remember { mutableStateOf("") }
     var vendedor by remember { mutableStateOf("") }
@@ -134,13 +125,14 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
     var showAddClientModal by remember { mutableStateOf(false) }
     var formKey by remember { mutableStateOf(0) }
 
-    // ViewModel para tablas de datos (países, departamentos, etc.)
     val personTablesViewModel: PersonTablesViewModel = viewModel()
     val tables by personTablesViewModel.personTables.observeAsState()
 
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
     val fqdn = getSavedFqdn(context)
+
+
 
     LaunchedEffect(Unit) {
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
@@ -237,7 +229,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
         formatter.format(Date())
     }
 
-    val actions = Actions(format_pdf = "A4")
+    val actions = Actions(format_pdf = "a4")
     val charges = emptyList<Any>()
     val establishment_id = 1
     val guides = emptyList<Any>()
@@ -246,6 +238,8 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
         val fqdn = com.example.sdrimsac_app.getSavedFqdn(context) ?: ""
         sendPaymentViewModel.initializeApiService(fqdn)
     }
+
+    var search by remember { mutableStateOf("") }
 
     val ShopViewModel: ShopViewModel = viewModel(LocalContext.current as ComponentActivity)
     val productos = ShopViewModel.getProducts()
@@ -315,6 +309,10 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
 
     val totalPagado = paymentBoxes.sumOf { it.amount }
     val saldoPendiente = (total - totalPagado).coerceAtLeast(0.0)
+
+    var additional_information by remember { mutableStateOf("") }
+
+    var purchase_order by remember { mutableStateOf("") }
 
 
     val itemsFormat = itemsCash.map { item ->
@@ -387,7 +385,6 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
             }
 
             // Kotlin
-            //val tipoAfectacionIgv = item.sale_affectation_igv_type_id ?: "10"
             val affectationIgvType = AffectationIgvType(
                 id = tipoAfectacionIgv,
                 active = 1,
@@ -476,7 +473,18 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                 total_value = valorTotal,
                 unit_price = precioUnitario,
                 unit_value = valorUnitario,
-                warehouse_id = almacenId
+                warehouse_id = almacenId,
+                name_product_pdf = item.name ?: null,
+                record_id = null,
+                data_item_lot_group = null,
+                amount_plastic_bag_taxes = item.amount_plastic_bag_taxes,
+                purchase_has_igv = item.has_igv,
+                total_base_igv_without_rounding = totalGravado,
+                total_igv_without_rounding = totalIgv,
+                total_taxes_without_rounding = totalIgv,
+                total_value_without_rounding = valorTotal,
+                total_without_rounding = valorTotal + totalIgv,
+                system_isc_type_id = null,
             )
         }
     }
@@ -645,19 +653,11 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                 // Campo Cliente
                 // Selector de cliente mejorado
                 Box(modifier = Modifier.weight(1f)) {
-                    ClienteSelector(
+                    SearchableDropdownClientes(
+                        token = token ?: "",
                         clientes = filteredClientes,
-                        clienteSeleccionado = clienteSeleccionado,
-                        expanded = expanded,
-                        searchText = searchText,
-                        onSearchChange = { searchText = it },
-                        onExpandedChange = { expanded = it },
-                        onClienteSelected = { cliente ->
-                            clienteSeleccionado = cliente
-                            expanded = false
-                            // Actualizar campo de WhatsApp si está disponible
-                            whatsapp = cliente.telephone ?: ""
-                        }
+                        selectedCliente = clienteSeleccionado,
+                        onClienteSelected = { clienteSeleccionado = it }
                     )
                 }
 
@@ -1383,20 +1383,13 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                         // Primero formatear los ítems correctamente
                         val itemsFormateados = formatearItems(itemsCash)
 
-                        //val totalExonerado = itemsFormateados.sumOf {
-                        //    if (it["affectation_igv_type_id"] == "20") it["total_value"] as Double else 0.0
-                        //}
                         val totalExonerado = itemsFormateados.sumOf {
                             if (it.affectation_igv_type_id == "20") it.total_value else 0.0
                         }
-                        //val totalGravado = itemsFormateados.sumOf {
-                        //    if (it["affectation_igv_type_id"] == "10") it["total_value"] as Double else 0.0
-                        //}
+
                         val totalGravado = itemsFormateados.sumOf {
                             if (it.affectation_igv_type_id == "10") it.total_value else 0.0
                         }
-                        //val totalIgv = itemsFormateados.sumOf { it["total_igv"] as Double }
-                        //val total = itemsFormateados.sumOf { it["total"] as Double }
 
                         val totalIgv = itemsFormateados.sumOf { it.total_igv }
                         val total = itemsFormateados.sumOf { it.total }
@@ -1440,82 +1433,155 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                             else -> Pair(0, "")
                         }
 
-                        sendPaymentViewModel.savePayment(
-                            token = token ?: "",
-                            actions = actions,
-                            attributes = emptyList(),
-                            boxes = paymentBoxes,
-                            charges = charges,
-                            currency_type_id = "PEN",
-                            customer_id = clienteSeleccionado?.id ?: 1,
-                            date_of_issue = date_of_issue,
-                            discounts = emptyList(),
-                            establishment_id = establishment_id,
-                            exchange_rate_sale = 0.0,
-                            guides = guides,
-                            afectar_caja = true,
-                            difference = 0.0,
-                            items = itemsFormateados,
-                            method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
-                            operation_type_id = "",
-                            payments = emptyList(),
-                            restaurant = false,
-                            observation = observation,
-                            series_id = when (serieSeleccionada) {
-                                "F001" -> 1
-                                "B001" -> 2
-                                "NV01" -> 10
-                                else -> 0
-                            },
-                            time_of_issue = currentTime,
-                            total = total,
-                            total_advances = 0.0,
-                            total_base_isc = 0.0,
-                            total_base_other_taxes = 0.0,
-                            total_charge = 0.0,
-                            total_discount = 0.0,
-                            total_exonerated = totalExonerado,
-                            total_exportation = 0.0,
-                            total_free = 0.0,
-                            total_igv = totalIgv,
-                            total_isc = 0.0,
-                            total_other_taxes = 0.0,
-                            total_payment = 0.0,
-                            total_prepayment = total,
-                            total_rounded = 0.0,
-                            total_taxed = totalGravado,
-                            total_taxes = totalIgv,
-                            total_unaffected = 0.0,
-                            total_value = total,
-                            generate = false,
-                            prefix = when (selectedOption) {
-                                "01" -> "F"  // Factura
-                                "03" -> "B"  // Boleta
-                                "80" -> "NV" // Nota de Venta
-                                else -> ""
-                            },
-                            total_balance = 0.0,
-                            tasadefault = 0.0,
-                            month = 0,
-                            user_id = 2,
-                            type_payment = "",
-                            ) {success ->
-                            if (success) {
-                                // Limpiar los datos de pago
-                                paymentBoxes = emptyList()
-                                cashViewModel.clearAll()
-                                // Navegar a la pantalla de cashes
-                                navController.navigate("cashes") {
-                                    popUpTo("payment") { inclusive = true }
-                                }
-                            } else {
-                                // Manejar error si lo deseas
-                            }
-                            showDialog = false
-                        }
+                        if (selectedOption == "80") {
 
-                        //cashViewModel.clearAll()
-                        //navController.popBackStack()
+                            sendPaymentViewModel.savePayment(
+                                token = token ?: "",
+                                actions = actions,
+                                attributes = emptyList(),
+                                boxes = paymentBoxes,
+                                charges = charges,
+                                currency_type_id = "PEN",
+                                customer_id = clienteSeleccionado?.id ?: 1,
+                                date_of_issue = date_of_issue,
+                                discounts = emptyList(),
+                                establishment_id = establishment_id,
+                                exchange_rate_sale = 0.0,
+                                guides = guides,
+                                afectar_caja = true,
+                                difference = 0.0,
+                                items = itemsFormateados,
+                                method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
+                                operation_type_id = "0101",
+                                payments = emptyList(),
+                                restaurant = false,
+                                observation = observation,
+                                series_id = when (serieSeleccionada) {
+                                    "F001" -> 1
+                                    "B001" -> 2
+                                    "NV01" -> 10
+                                    else -> 0
+                                },
+                                time_of_issue = currentTime,
+                                total = total,
+                                total_advances = 0.0,
+                                total_base_isc = 0.0,
+                                total_base_other_taxes = 0.0,
+                                total_charge = 0.0,
+                                total_discount = 0.0,
+                                total_exonerated = totalExonerado,
+                                total_exportation = 0.0,
+                                total_free = 0.0,
+                                total_igv = totalIgv,
+                                total_isc = 0.0,
+                                total_other_taxes = 0.0,
+                                total_payment = 0.0,
+                                total_prepayment = total,
+                                total_rounded = 0.0,
+                                total_taxed = totalGravado,
+                                total_taxes = totalIgv,
+                                total_unaffected = 0.0,
+                                total_value = total,
+                                generate = false,
+                                prefix = when (selectedOption) {
+                                    "01" -> "F"
+                                    "03" -> "B"
+                                    "80" -> "NV"
+                                    else -> ""
+                                },
+                                total_balance = 0.0,
+                                tasadefault = 0.0,
+                                month = 0,
+                                user_id = 2,
+                                type_payment = "",
+                            ) { success ->
+                                if (success) {
+                                    // Limpiar los datos de pago
+                                    paymentBoxes = emptyList()
+                                    cashViewModel.clearAll()
+                                    // Navegar a la pantalla de cashes
+                                    navController.navigate("cashes") {
+                                        popUpTo("payment") { inclusive = true }
+                                    }
+                                } else {
+                                    // Manejar error si lo deseas
+                                }
+                                showDialog = false
+                            }
+                        } else {
+                            sendPaymentViewModel.saveDocument(
+                                token = token ?: "",
+                                actions = actions,
+                                attributes = emptyList(),
+                                boxes = paymentBoxes,
+                                charges = charges,
+                                currency_type_id = "PEN",
+                                customer_id = clienteSeleccionado?.id ?: 1,
+                                date_of_issue = date_of_issue,
+                                discounts = emptyList(),
+                                establishment_id = establishment_id,
+                                exchange_rate_sale = 0.0,
+                                guides = guides,
+                                afectar_caja = true,
+                                items = itemsFormateados,
+                                method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
+                                operation_type_id = "",
+                                payments = emptyList(),
+                                restaurant = false,
+                                observation = observation,
+                                series_id = when (serieSeleccionada) {
+                                    "F001" -> 1
+                                    "B001" -> 2
+                                    "NV01" -> 10
+                                    else -> 0
+                                },
+                                time_of_issue = currentTime,
+                                total = total,
+                                total_base_isc = 0.0,
+                                total_base_other_taxes = 0.0,
+                                total_charge = 0.0,
+                                total_discount = 0.0,
+                                total_exonerated = totalExonerado,
+                                total_exportation = 0.0,
+                                total_free = 0.0,
+                                total_igv = totalIgv,
+                                total_isc = 0.0,
+                                total_other_taxes = 0.0,
+                                total_payment = 0.0,
+                                total_prepayment = total,
+                                total_rounded = 0.0,
+                                total_taxed = totalGravado,
+                                total_taxes = totalIgv,
+                                total_unaffected = 0.0,
+                                total_value = total,
+                                user_id = 2,
+                                document_type_id = when (selectedOption) {
+                                    "01" -> "01"
+                                    "03" -> "03"
+                                    else -> null
+                                },
+                                number = "#",
+                                payment_condition_id = "01",
+                                total_base_igv = totalGravado,
+                                generar_document = "Si",
+                                additional_information = additional_information,
+                                purchase_order = purchase_order
+
+
+                            ) { success ->
+                                if (success) {
+                                    // Limpiar los datos de pago
+                                    paymentBoxes = emptyList()
+                                    cashViewModel.clearAll()
+                                    // Navegar a la pantalla de cashes
+                                    navController.navigate("cashes") {
+                                        popUpTo("payment") { inclusive = true }
+                                    }
+                                } else {
+                                    // Manejar error si lo deseas
+                                }
+                            }
+                        }
                         showDialog = false
                     }
                 }
@@ -1912,223 +1978,140 @@ fun SelectableButton(
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun ClienteSelector(
-    clientes: List<Persons>,
-    clienteSeleccionado: Persons?,
-    expanded: Boolean,
-    searchText: String,
-    onSearchChange: (String) -> Unit,
-    onExpandedChange: (Boolean) -> Unit,
-    onClienteSelected: (Persons) -> Unit
+fun SearchableDropdownClientes(
+    token: String,
+    clientes : List<Persons>,
+    selectedCliente: Persons?,
+    onClienteSelected: (Persons?) -> Unit,
+    viewModel: SearchCustomerViewModel = viewModel()
 ) {
-    var dropdownWidth by remember { mutableStateOf(0) }
-    val density = LocalDensity.current
+    var expanded by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { coordinates ->
-                dropdownWidth = coordinates.size.width
-            }
-    ) {
-        // Campo principal (solo muestra selección)
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onExpandedChange(true) },
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(
-                width = 1.dp,
-                color = if (expanded) Color(0xFF003366) else Color(0xFF003366).copy(alpha = 0.2f)
-            )
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = "Cliente",
-                        tint = if (clienteSeleccionado != null) Color(0xFF003366) else Color(
-                            0xFF999999
-                        ),
-                        modifier = Modifier.size(24.dp)
-                    )
+    val clientes by viewModel.clientes.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
 
-                    Column(
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        if (clienteSeleccionado != null) {
-                            Text(
-                                text = clienteSeleccionado.name,
-                                color = Color(0xFF003366),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = clienteSeleccionado.number,
-                                color = Color(0xFF666666),
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        } else {
-                            Text(
-                                text = "Seleccionar cliente",
-                                color = Color(0xFF003366).copy(alpha = 0.6f),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Normal,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
+    val context = LocalContext.current
 
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = "Expandir",
-                    tint = Color(0xFF003366).copy(alpha = 0.6f),
-                    modifier = Modifier.size(24.dp)
-                )
+    // Inicializar API
+    LaunchedEffect(Unit) {
+        val fqdn = getSavedFqdn(context)
+        if (!fqdn.isNullOrEmpty()) {
+            viewModel.initializeApiService(fqdn)
+        }
+    }
+
+    // Buscar en el servidor cuando cambia el texto
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.length >= 3) {
+            viewModel.searchClientes(token, searchQuery)
+            expanded = true
+        } else {
+            viewModel.clearClientes()
+        }
+    }
+
+    // Autoselección si hay 1 resultado exacto
+    LaunchedEffect(clientes) {
+        if (clientes.size == 1 && searchQuery.length >= 3) {
+            val unico = clientes.first()
+            if (searchQuery == unico.number || searchQuery.equals(unico.name, ignoreCase = true)) {
+                onClienteSelected(unico)
+                searchQuery = "${unico.number} - ${unico.name}"
+                expanded = false
+                viewModel.clearClientes()
             }
         }
+    }
 
-        // Dropdown flotante con búsqueda interna
-        if (expanded) {
-            Popup(
-                alignment = Alignment.TopCenter,
-                offset = IntOffset(0, 60),
-                onDismissRequest = { onExpandedChange(false) },
-                properties = PopupProperties(
-                    focusable = true,
-                    dismissOnBackPress = true,
-                    dismissOnClickOutside = true
-                )
-            ) {
-                Card(
-                    modifier = Modifier
-                        .width(with(density) { dropdownWidth.toDp() })
-                        .heightIn(max = 300.dp)
-                        .padding(8.dp)
-                        .zIndex(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    elevation = CardDefaults.cardElevation(8.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp)
-                    ) {
-                        // Campo de búsqueda dentro del dropdown
-                        TextField(
-                            value = searchText,
-                            onValueChange = onSearchChange,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = "Buscar",
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            placeholder = { Text("Buscar cliente...") },
+    Box {
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = {
+                searchQuery = it
+                if (it.isBlank()) {
+                    onClienteSelected(null)
+                    viewModel.clearClientes()
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Buscar cliente") },
+            trailingIcon = {
+                Row {
+                    if (searchQuery.isNotBlank()) {
+                        Icon(
+                            imageVector = Icons.Default.Clear,
+                            contentDescription = "Limpiar",
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(8.dp),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color(0xFFF5F5F5),
-                                unfocusedContainerColor = Color(0xFFF5F5F5),
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            singleLine = true
-                        )
-
-                        // Lista de clientes limitada a 5
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 250.dp)
-                        ) {
-                            // Limitar a máximo 5 clientes
-                            itemsIndexed(clientes.take(5)) { _, cliente ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            onClienteSelected(cliente)
-                                            onExpandedChange(false)
-                                        }
-                                        .padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    // Avatar/Iniciales
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .background(Color(0xFF073f68), CircleShape)
-                                            .clip(CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = cliente.name.firstOrNull()?.toString()
-                                                ?.uppercase() ?: "?",
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 16.sp
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column(
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = cliente.name,
-                                            color = Color(0xFF333333),
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = cliente.number,
-                                            color = Color(0xFF666666),
-                                            fontSize = 14.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-
-                                    // Indicador de selección actual
-                                    if (cliente.id == clienteSeleccionado?.id) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = "Seleccionado",
-                                            tint = Color(0xFF003366),
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
+                                .clickable {
+                                    searchQuery = ""
+                                    onClienteSelected(null)
+                                    viewModel.clearClientes()
+                                    expanded = false
                                 }
-                            }
+                                .padding(end = 4.dp)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = "Abrir",
+                        modifier = Modifier.clickable {
+                            if (clientes.isNotEmpty()) expanded = !expanded
                         }
+                    )
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(8.dp)
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 250.dp)
+                .background(Color.White)
+        ) {
+            when {
+                isLoading -> {
+                    DropdownMenuItem(
+                        text = { Text("Buscando...") },
+                        onClick = {},
+                        enabled = false
+                    )
+                }
+
+                clientes.isEmpty() && searchQuery.length >= 3 -> {
+                    DropdownMenuItem(
+                        text = { Text("Sin resultados") },
+                        onClick = {},
+                        enabled = false
+                    )
+                }
+
+                else -> {
+                    clientes.take(5).forEach { cliente ->
+                        DropdownMenuItem(
+                            text = { Text("${cliente.number} - ${cliente.name}") },
+                            onClick = {
+                                onClienteSelected(cliente)
+                                searchQuery = "${cliente.number} - ${cliente.name}"
+                                expanded = false
+                                viewModel.clearClientes()
+                            }
+                        )
                     }
                 }
             }
         }
     }
 }
+
+
+
+
+
+
+

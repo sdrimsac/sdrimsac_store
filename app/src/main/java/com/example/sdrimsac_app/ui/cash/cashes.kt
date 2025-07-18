@@ -218,6 +218,19 @@ fun CajaScreen(navController: NavHostController) {
                                 }
                             }
                         )
+
+                        // Botón 3 - Configuración
+                        ActionButton(
+                            icon = ImageVector.vectorResource(id = R.drawable.bill_money),
+                            label = "Cotizar",
+                            onClick = {
+                                if (localOrden.isEmpty()) {
+                                    showEmptyListDialog = true // Mostrar diálogo en lugar de Toast
+                                } else {
+                                    navController.navigate("paymentQotation")
+                                }
+                            }
+                        )
                     }
 
                     // Línea divisoria
@@ -899,59 +912,6 @@ fun ActionButton(
     }
 }
 
-//fun FacturaItem() {
-//    Column(
-//        modifier = Modifier
-//            .fillMaxWidth()
-//            .padding(16.dp)
-//            .border(1.dp, Color.Gray)
-//            .padding(16.dp)
-//    ) {
-//        // Descripción del producto
-//        Row(
-//            modifier = Modifier.fillMaxWidth(),
-//            verticalAlignment = Alignment.CenterVertically
-//        ) {
-//            Column(modifier = Modifier.weight(3f)) {
-//                Text(
-//                    text = "CABLE UTP CAT 5E DE METRO",
-//                    fontSize = 16.sp,
-//                    fontWeight = FontWeight.Bold
-//                )
-//                Text(
-//                    text = "Código: cable-utp",
-//                    fontSize = 14.sp,
-//                    color = Color.Gray
-//                )
-//            }
-//        }
-//
-//        Spacer(modifier = Modifier.height(16.dp))
-//
-//        // Precios y cantidades
-//        Row(
-//            modifier = Modifier.fillMaxWidth(),
-//            horizontalArrangement = Arrangement.SpaceBetween
-//        ) {
-//            Column {
-//                Text("Precio Unitario", fontSize = 14.sp)
-//                Text("S/", fontSize = 14.sp)
-//                Text("1,00", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-//            }
-//
-//            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-//                Text("Cantidad", fontSize = 14.sp)
-//                Text("1", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-//            }
-//
-//            Column(horizontalAlignment = Alignment.End) {
-//                Text("Subtotal", fontSize = 14.sp)
-//                Text("S/ 1,00", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-//            }
-//        }
-//    }
-//}
-
 @Composable
 fun SelectedProductItem(
     selectedProduct: LocalOrden,
@@ -970,9 +930,7 @@ fun SelectedProductItem(
             } ?: "-"
         )
     }
-
-    val unitPriceString = unitPrice as? String
-    val subtotal = quantity.toDouble() * (unitPriceString?.toDoubleOrNull() ?: 0.0)
+    val subtotal = quantity * unitPrice
 
 
     Card(

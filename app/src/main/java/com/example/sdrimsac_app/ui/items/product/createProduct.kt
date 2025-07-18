@@ -61,16 +61,15 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.sdrimsac_app.ViewModel.ItemsSaveViewModel
 import com.example.sdrimsac_app.models.Configuration
-import com.google.accompanist.pager.ExperimentalPagerApi
 import kotlinx.coroutines.launch
 
 
 // Estados para todas las pestañas
-@OptIn(ExperimentalPagerApi::class)
 @Composable
 fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTablesViewModel = viewModel(), token: String) {
 
     val formState = remember { mutableStateOf(ItemsForm(
+        id = 0,
         description = "",
         internal_id = "",
         sale_unit_price = "",
@@ -88,6 +87,7 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
 
 
     var selectedTab by remember { mutableStateOf("General") }
+
 
     val tabs = remember(formState.value.item_unit_types) {
         val baseTabs = mutableListOf(
@@ -248,61 +248,61 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
                     all_establishment = datos.all_establishment,
                     area_id = datos.area_id,
                     attributes = datos.attributes,
-                brand_id = datos.brand_id,
-                barcode = datos.barcode,
-                calculate_quantity = datos.calculate_quantity,
-                category_id = datos.category_id,
-                color_sizes = datos.color_sizes,
-                commercial_treatments = datos.commercial_treatments,
-                commission = datos.commission,
-                currency_type_id = datos.currency_type_id,
-                date_of_due = datos.date_of_due,
-                has_igv = datos.has_igv,
-                has_isc = datos.has_isc,
-                has_perception = datos.has_perception,
-                image = datos.image,
-                image_url = datos.image_url,
-                init_report = datos.init_report,
+                    brand_id = datos.brand_id,
+                    barcode = datos.barcode,
+                    calculate_quantity = datos.calculate_quantity,
+                    category_id = datos.category_id,
+                    color_sizes = datos.color_sizes,
+                    commercial_treatments = datos.commercial_treatments,
+                    commission = datos.commission,
+                    currency_type_id = datos.currency_type_id,
+                    date_of_due = datos.date_of_due,
+                    has_igv = datos.has_igv,
+                    has_isc = datos.has_isc,
+                    has_perception = datos.has_perception,
+                    image = datos.image,
+                    image_url = datos.image_url,
+                    init_report = datos.init_report,
                     internal_id = datos.internal_id,
-                is_manufactured = datos.is_manufactured,
-                is_set = datos.is_set,
-                item_code = datos.item_code,
-                item_code_gs1 = datos.item_code_gs1,
-                item_codes = datos.item_codes,
-                item_price_ranges = datos.item_price_ranges,
-                item_type_id = datos.item_type_id,
+                    is_manufactured = datos.is_manufactured,
+                    is_set = datos.is_set,
+                    item_code = datos.item_code,
+                    item_code_gs1 = datos.item_code_gs1,
+                    item_codes = datos.item_codes,
+                    item_price_ranges = datos.item_price_ranges,
+                    item_type_id = datos.item_type_id,
                     item_unit_types = datos.item_unit_types,
-                //item_warehouses = datos.item_warehouses,
-                //warehouse_prices = datos.warehouse_prices,
+                    //item_warehouses = datos.item_warehouses,
+                    //warehouse_prices = datos.warehouse_prices,
 
-                location = datos.location,
+                    location = datos.location,
                     lot_code = datos.lot_code,
-                lots = datos.lots,
-                lots_enabled = datos.lots_enabled,
-                model = datos.model,
+                    lots = datos.lots,
+                    lots_enabled = datos.lots_enabled,
+                    model = datos.model,
                     month_day = datos.month_day,
-                name = datos.name,
-                origin = datos.origin,
-                percentage_isc = datos.percentage_isc,
-                percentage_of_profit = datos.percentage_of_profit,
+                    name = datos.name,
+                    origin = datos.origin,
+                    percentage_isc = datos.percentage_isc,
+                    percentage_of_profit = datos.percentage_of_profit,
                     percentage_perception = datos.percentage_perception,
-                purchase_affectation_igv_type_id = datos.purchase_affectation_igv_type_id,
+                    purchase_affectation_igv_type_id = datos.purchase_affectation_igv_type_id,
                     purchase_unit_price =  datos.purchase_unit_price,
-                quality = datos.quality,
-                sale_affectation_igv_type_id = datos.sale_affectation_igv_type_id,
-                sale_unit_price = datos.sale_unit_price,
-                second_name = datos.second_name,
-                series_enabled = datos.series_enabled,
-                stock = datos.stock,
-                stock_min = datos.stock_min,
-                subject_to_detraction = datos.subject_to_detraction,
-                suggested_price = datos.suggested_price,
-                system_isc_type_id = datos.system_isc_type_id,
-                temp_path = datos.temp_path,
-                unit_type_id = datos.unit_type_id,
-                warehouse_id = datos.warehouse_id,
-                delivery_cost = datos.delivery_cost,
-                categoria_madera = datos.categoria_madera,
+                    quality = datos.quality,
+                    sale_affectation_igv_type_id = datos.sale_affectation_igv_type_id,
+                    sale_unit_price = datos.sale_unit_price,
+                    second_name = datos.second_name,
+                    series_enabled = datos.series_enabled,
+                    stock = datos.stock,
+                    stock_min = datos.stock_min,
+                    subject_to_detraction = datos.subject_to_detraction,
+                    suggested_price = datos.suggested_price,
+                    system_isc_type_id = datos.system_isc_type_id,
+                    temp_path = datos.temp_path,
+                    unit_type_id = datos.unit_type_id,
+                    warehouse_id = datos.warehouse_id,
+                    delivery_cost = datos.delivery_cost,
+                    categoria_madera = datos.categoria_madera,
                     token = token ?: "",
                 ) { success ->
                     if (success == true) {
@@ -380,7 +380,6 @@ fun CreateProductHeader(navController: NavController) {
     }
 }
 
-@OptIn(ExperimentalPagerApi::class)
 @Composable
 fun ProductCreationTabs(
     tabs: List<String>,

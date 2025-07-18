@@ -7,6 +7,8 @@ import com.example.sdrimsac_app.models.BrandFormEdit
 import com.example.sdrimsac_app.models.BrandsResponse
 import com.example.sdrimsac_app.models.CategoriesResponse
 import com.example.sdrimsac_app.models.CategoryForm
+import com.example.sdrimsac_app.models.ConfigurationsResponse
+import com.example.sdrimsac_app.models.CustomerSearchResponse
 import com.example.sdrimsac_app.models.CustomersResponse
 import com.example.sdrimsac_app.models.DispatchesResponse
 import com.example.sdrimsac_app.models.DocumentResponse
@@ -15,9 +17,10 @@ import com.example.sdrimsac_app.models.EditBrandsResponse
 import com.example.sdrimsac_app.models.EditCategoryResponse
 import com.example.sdrimsac_app.models.EditCustomersResponse
 import com.example.sdrimsac_app.models.Hostnames
-import com.example.sdrimsac_app.models.ItemsForm
+import com.example.sdrimsac_app.models.ItemSearchResponse
 import com.example.sdrimsac_app.models.ItemsResponse
 import com.example.sdrimsac_app.models.ItemsTables
+import com.example.sdrimsac_app.models.ItemsForm
 import com.example.sdrimsac_app.models.LastNumberDocumentsRequest
 import com.example.sdrimsac_app.models.PersonTables
 import com.google.gson.JsonObject
@@ -32,10 +35,11 @@ import retrofit2.http.Headers
 import com.example.sdrimsac_app.models.PersonForm
 import com.example.sdrimsac_app.models.PurchaseResponse
 import com.example.sdrimsac_app.models.QotationsResponse
+import com.example.sdrimsac_app.models.QuotationRequest
 import com.example.sdrimsac_app.models.ResponseItemsTables
+import com.example.sdrimsac_app.models.SaleDocumentRequest
 import com.example.sdrimsac_app.models.SaleNoteRequest
 import com.example.sdrimsac_app.models.SaleNoteResponse
-import com.example.sdrimsac_app.models.SaleRequest
 import com.example.sdrimsac_app.models.SeriesResponse
 import com.example.sdrimsac_app.models.UnitForm
 import com.example.sdrimsac_app.models.UnitResponse
@@ -52,12 +56,12 @@ interface ApiService {
     @GET("persons/{type}/records")
     suspend fun getCustomers(@Header("Authorization") token: String, @Path("type") type: String): Response<CustomersResponse>
 
+    @GET("persons/record/{person}")
+    suspend fun getPersonEdit(@Header("Authorization") token: String, @Path("person") person: String): Response<EditCustomersResponse>
+
     // para obtener datos de pais departemento y provincia
     @GET("persons/tablesMobile")
     suspend fun getTables(@Header("Authorization") token: String): Response<PersonTables>
-
-    @GET("persons/record/{person}")
-    suspend fun getPersonEdit(@Header("Authorization") token: String, @Path("person") person: String): Response<EditCustomersResponse>
 
     // para obtener datos de dni y ruc
     @GET("service/{type}/{number}")
@@ -97,6 +101,9 @@ interface ApiService {
 
     @GET("items/tables")
     suspend fun getItemTables(@Header("Authorization") token: String): Response<ItemsTables>
+
+    @GET("configurations")
+    suspend fun getConfiguration(@Header("Authorization") token: String): Response<ConfigurationsResponse>
 
     @POST("items") suspend fun SaveItems(@Header("Authorization") token: String, @Body item: ItemsForm): Response<ResponseBody>
 
@@ -144,8 +151,13 @@ interface ApiService {
     @POST("sale-note")
     suspend fun SavePayment(@Header("Authorization") token: String, @Body SaleNote: SaleNoteRequest): Response<ResponseBody>
 
+    @Headers("Accept: application/json")
+    @POST("documents")
+    suspend fun SaveDocument(@Header("Authorization") token: String, @Body SaleDocument: SaleDocumentRequest): Response<ResponseBody>
+
     @GET("document/tables")
     suspend fun getDocumentTables(@Header("Authorization") token: String): Response<ResponseItemsTables>
+
 
     @GET("downloads/{model}/{type}/{external_id}/{format}")
     suspend fun downloadFile(
@@ -169,4 +181,25 @@ interface ApiService {
         @Path("external_id") externalId: String,
         @Path("format") format: String
     ): Response<ResponseBody>
+
+    @GET("document/search-customers")
+    suspend fun searchCustomers(
+        @Header("Authorization") token: String,
+        @Query("input") input: String
+    ): Response<CustomerSearchResponse>
+
+
+    @GET("document/search-items")
+    suspend fun searchItems(
+        @Header("Authorization") token: String,
+        @Query("input") input: String
+    ): Response<ItemSearchResponse>
+
+
+    @Headers("Accept: application/json")
+    @POST("quotations")
+    suspend fun SaveQotations(@Header("Authorization") token: String, @Body Qotations: QuotationRequest): Response<ResponseBody>
+
+
+
 }

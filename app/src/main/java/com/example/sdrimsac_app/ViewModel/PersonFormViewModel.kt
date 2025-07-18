@@ -40,7 +40,6 @@ class PersonFormViewModel : ViewModel() {
         id : Int, // Asumiendo que el ID es 0 para una nueva persona
         onResult: (Boolean) -> Unit
     ) {
-        //Log.d("PersonFormViewModel", "savePerson llamado con: number=$number, name=$name, identityDocumentTypeId=$identityDocumentTypeId, countryId=$countryId, departmentId=$departmentId, provinceId=$provinceId, districtId=$districtId, address=$address")
         if (apiService == null) {
             Log.e("PersonFormViewModel", "Error: apiService no está inicializado")
             onResult(false)

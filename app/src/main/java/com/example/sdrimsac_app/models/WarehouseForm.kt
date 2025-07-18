@@ -5,6 +5,5 @@ data class WarehouseForm (
     val id: Int,
     val description: String,
     val price: String,
-    val stock: String,
-
+    val stock: String
 )

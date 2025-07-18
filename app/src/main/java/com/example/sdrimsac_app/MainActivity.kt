@@ -82,6 +82,7 @@ import com.example.sdrimsac_app.ViewModel.DocumentViewModel
 import com.example.sdrimsac_app.ViewModel.PurchaseViewModel
 import com.example.sdrimsac_app.ViewModel.QotationsViewModel
 import com.example.sdrimsac_app.ViewModel.SaleNoteViewModel
+import com.example.sdrimsac_app.ui.cash.PaymentQotation.QuotationForm
 import com.example.sdrimsac_app.ui.cash.payment.PaymentScreen
 import com.example.sdrimsac_app.ui.configurations.company.CompanyScreen
 import com.example.sdrimsac_app.ui.configurations.customization.CustomizationScreen
@@ -426,6 +427,10 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("createDispatches") {
                                 CreateDispatchesScreen(navController = navController)
+                            }
+                            composable("paymentQotation")
+                            {
+                                QuotationForm(navController = navController)
                             }
                         }
                     }

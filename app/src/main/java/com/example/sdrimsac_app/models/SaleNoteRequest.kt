@@ -76,7 +76,8 @@ data class PaymentBox(
 )
 
 data class Actions(
-    val format_pdf: String = "A4"
+    val format_pdf: String = "a4"
+
 )
 
 
@@ -109,49 +110,20 @@ data class SaleItem(
     val total_value: Double,
     val unit_price: Double,
     val unit_value: Double,
-    val warehouse_id: Int
-)
-
-data class ItemInfo(
-    val max_quantity: Double?,
-    val max_quantity_description: String?,
-    val id: Int,
-    val full_description: String,
-    val brand: String?,
-    val category: String,
-    val stock: String,
-    val internal_id: String,
-    val description: String,
-    val currency_type_id: String,
-    val currency_type_symbol: String,
-    val sale_unit_price: Double,
-    val purchase_unit_price: String,
-    val unit_type_id: String,
-    val sale_affectation_igv_type_id: String,
-    val purchase_affectation_igv_type_id: String,
-    val calculate_quantity: Boolean,
-    val has_igv: Boolean,
-    val is_set: Boolean,
-    val is_stock: String,
-    val amount_plastic_bag_taxes: String,
-    val item_unit_types: List<Any>,
-    val warehouses: List<ItemWarehouse>,
-    val attributes: List<Any>,
-    val lots_group: List<Any>,
-    val lots: List<Any>,
-    val lots_enabled: Boolean,
-    val series_enabled: Boolean,
-    val origin: String?,
-    val unit_price: Double,
-    val presentation: Any
-)
-
-data class WarehouseStock(
-    val warehouse_description: String,
-    val stock: String,
     val warehouse_id: Int,
-    val checked: Boolean
+    val name_product_pdf: String?,
+    val record_id: String?,
+    val data_item_lot_group: String? = null,
+    val amount_plastic_bag_taxes: String,
+    val purchase_has_igv: Boolean,
+    val total_base_igv_without_rounding: Double,
+    val total_igv_without_rounding: Double,
+    val total_taxes_without_rounding: Double,
+    val total_value_without_rounding: Double,
+    val total_without_rounding: Double,
+    val system_isc_type_id: String? = null
 )
+
 
 data class AffectationIgvType(
     val id: String,

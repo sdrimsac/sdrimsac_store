@@ -60,8 +60,8 @@ fun FormPerson(
     token: String,
     formKey: Int,
     onRecargar: () -> Unit,
-    onClientCreated: (Persons) -> Unit = {}, // Nuevo parámetro
-    tipoComprobante: String? = null, // Nuevo parámetro
+    onClientCreated: (Persons) -> Unit = {},
+    tipoComprobante: String? = null,
 ) {
     key(formKey) {
         // Estados iniciales vacíos
