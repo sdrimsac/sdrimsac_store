@@ -9,11 +9,11 @@ import com.example.sdrimsac_app.models.CategoriesResponse
 import com.example.sdrimsac_app.models.CategoryForm
 import com.example.sdrimsac_app.models.ConfigurationsResponse
 import com.example.sdrimsac_app.models.CustomerSearchResponse
+import com.example.sdrimsac_app.models.CompaniesResponse
 import com.example.sdrimsac_app.models.CustomersResponse
 import com.example.sdrimsac_app.models.DispatchesResponse
 import com.example.sdrimsac_app.models.DocumentResponse
 import com.example.sdrimsac_app.models.EditBanksResponse
-import com.example.sdrimsac_app.models.EditBrandsResponse
 import com.example.sdrimsac_app.models.EditCategoryResponse
 import com.example.sdrimsac_app.models.EditCustomersResponse
 import com.example.sdrimsac_app.models.Hostnames
@@ -134,6 +134,8 @@ interface ApiService {
     @GET("banks/record/{bank}")
     suspend fun getBanksEdit(@Header("Authorization") token: String, @Path("bank") banks: String): Response<EditBanksResponse>
 
+    @GET("companies/record")
+    suspend fun getCompany(@Header("Authorization") token: String): Response<CompaniesResponse>
 
     //@POST("caja/worker/pos/last_number_documents")
     //suspend fun getLastNumberDocuments(@Header("Authorization") token: String, @Body body: Map<String, String>): Response<JsonObject>

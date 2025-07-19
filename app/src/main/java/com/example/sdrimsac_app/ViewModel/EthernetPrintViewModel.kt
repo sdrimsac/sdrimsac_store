@@ -1,4 +1,4 @@
-package com.example.sdrimsac_app.ViewModel
+package com.example.sdrimsac_app.viewModel
 
 import android.content.Context
 import android.util.Log
@@ -10,7 +10,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.sdrimsac_app.repository.printRepository.PrinterRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -18,7 +17,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import com.dantsu.escposprinter.EscPosPrinter
 import com.dantsu.escposprinter.connection.tcp.TcpConnection
-import com.example.sdrimsac_app.ui.configurations.print.pdf.PdfPrintHelper
+import com.example.sdrimsac_app.ui.print.pdf.PdfPrintHelper
 import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date

@@ -1,4 +1,4 @@
-package com.example.sdrimsac_app.ViewModel
+package com.example.sdrimsac_app.viewModel
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -15,10 +15,16 @@ import android.util.Log
 class PersonViewModel : ViewModel() {
     private val _clientes = MutableLiveData<List<Persons>>()
     val clientes: LiveData<List<Persons>> get() = _clientes
+    private val _isLoading = MutableLiveData<Boolean>()
+    val isLoading: LiveData<Boolean> get() = _isLoading
+    private val _error = MutableLiveData<String?>()
+    val error: LiveData<String?> get() = _error
 
     fun RecordsClients(token: String, fqdn: String) {
         Log.d("PersonViewModel", "Token recibido: $token")
-        Log.d("PersonViewModel", "Subdominio usado: $fqdn")//
+        Log.d("PersonViewModel", "Subdominio usado: $fqdn")
+        _isLoading.value = true
+        _error.value = null
         val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
         viewModelScope.launch {
             try {
@@ -28,10 +34,14 @@ class PersonViewModel : ViewModel() {
                     _clientes.value = response.body()?.data ?: emptyList()
                     Log.d("PersonViewModel", "Respuesta exitosa: ${response.body()}")
                 } else {
+                    _error.value = "Error al cargar clientes: ${response.code()}"
                     Log.e("PersonViewModel", "Error HTTP: ${response.code()} - ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
+                _error.value = "Error de conexion: ${e.message}"
                 Log.e("PersonViewModel", "Excepción al llamar API: ${e.message}", e)
+            } finally {
+                _isLoading.value = false
             }
         }
     }

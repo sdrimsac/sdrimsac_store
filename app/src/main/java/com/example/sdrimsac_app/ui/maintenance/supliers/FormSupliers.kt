@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
@@ -24,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
-import com.example.sdrimsac_app.ViewModel.SupliersFormViewModel
+import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.viewModel.SupliersFormViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Country
 import com.example.sdrimsac_app.models.Department
@@ -38,7 +37,6 @@ import java.text.Normalizer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.example.sdrimsac_app.ui.components.DropdownSelector
 import com.example.sdrimsac_app.ui.components.SimpleDropdown
@@ -46,7 +44,6 @@ import com.example.sdrimsac_app.ui.components.StyledTextField
 import com.example.sdrimsac_app.ui.components.StyledTextFieldWithCounter
 import com.example.sdrimsac_app.ui.components.SuccessDialog
 import com.example.sdrimsac_app.ui.components.WarningDialog
-import kotlinx.coroutines.delay
 
 fun String.normalizeText(): String {
     return Normalizer.normalize(this, Normalizer.Form.NFD)

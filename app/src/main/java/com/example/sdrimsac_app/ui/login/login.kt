@@ -53,11 +53,16 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.core.net.toUri
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import com.example.sdrimsac_app.getSavedFqdn
+import com.example.sdrimsac_app.viewModel.CompaniesViewModel
 
 
 @Composable
-fun LoginScreen(navController: NavController) {
+fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewModel = viewModel()) {
     val pinState = remember { mutableStateOf("") }
 
     val contexto = LocalContext.current
@@ -68,6 +73,23 @@ fun LoginScreen(navController: NavController) {
     var showErrorDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
 
+    val company by companiesViewModel.company.observeAsState()
+    val isLoading = companiesViewModel.isLoading.observeAsState(false)
+    val error = companiesViewModel.error.observeAsState(null)
+
+    LaunchedEffect(Unit) {
+        val prefs = contexto.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)
+        val fqdn = getSavedFqdn(contexto)
+        Log.d("Companies", "Token recuperado: $token")
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            companiesViewModel.recordCompanies(token, fqdn)
+        } else {
+            Log.e("LoginScreen", "Token o subdominio no configurados")
+        }
+    }
+
+    val saveDomin = getSavedFqdn(contexto)
     // Efecto para cerrar automáticamente los diálogos
     LaunchedEffect(showErrorDialog) {
         if (showErrorDialog) {
@@ -75,7 +97,6 @@ fun LoginScreen(navController: NavController) {
             showErrorDialog = false
         }
     }
-
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Imagen de fondo
@@ -113,11 +134,12 @@ fun LoginScreen(navController: NavController) {
                             .padding(8.dp), // Espacio interior
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.logo_empresa),
+                        AsyncImage(
+                            model = "https://${saveDomin}/storage/uploads/logos/${company?.logo}",
                             contentDescription = "Logo de la empresa",
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit // Ajusta la imagen manteniendo relación
+                            contentScale = ContentScale.Fit, // Ajusta la imagen manteniendo relación
+
                         )
                     }
 
@@ -125,7 +147,7 @@ fun LoginScreen(navController: NavController) {
 
                     // Nombre de la empresa
                     Text(
-                        text = "SDRIMSAC",
+                        text = company?.trade_name ?: "Sin nombre",
                         style = TextStyle(
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,

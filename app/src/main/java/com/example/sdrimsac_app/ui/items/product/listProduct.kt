@@ -61,7 +61,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.ItemViewModel
+import com.example.sdrimsac_app.viewModel.ItemViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Items
 import androidx.compose.foundation.lazy.items

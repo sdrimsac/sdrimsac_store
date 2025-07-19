@@ -1,4 +1,4 @@
-package com.example.sdrimsac_app.ViewModel
+package com.example.sdrimsac_app.viewModel
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.sdrimsac_app.interfaces.ApiService
 import com.example.sdrimsac_app.interfaces.DynamicRetrofit
 import com.example.sdrimsac_app.models.CategoryForm
-import com.example.sdrimsac_app.models.PersonForm
 import kotlinx.coroutines.launch
 import retrofit2.Response
 

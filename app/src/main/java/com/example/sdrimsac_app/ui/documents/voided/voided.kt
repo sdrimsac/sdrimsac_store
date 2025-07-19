@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.R
+import com.example.sdrimsac_app.ui.components.AppHeader
 
 @Composable
 fun VoidedScreen(navController: NavController) {
@@ -34,45 +36,10 @@ fun VoidedScreen(navController: NavController) {
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
     ) {
-        // Encabezado
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            // Contenedor para título e icono juntos
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Anulados SUNAT",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp)) // Espacio reducido entre texto e icono
-                Icon(
-                    imageVector = Icons.Default.RestoreFromTrash, // Asegúrate de tener un recurso vectorial para el icono
-                    contentDescription = "Anulados SUNAT",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
+        AppHeader(
+            title = "Anulado Sunat",
+            icon = Icons.Default.Delete,
+            navController = navController
+        )
     }
 }

@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,20 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -50,137 +44,75 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
-import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.ViewModel.BluetoothPrintViewModel
-import com.example.sdrimsac_app.ViewModel.DispatchesViewModel
-import com.example.sdrimsac_app.ViewModel.EthernetPrintViewModel
+import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
+import com.example.sdrimsac_app.viewModel.DispatchesViewModel
+import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
 import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Dispatches
 import com.example.sdrimsac_app.ui.components.ActionButtonsSection
+import com.example.sdrimsac_app.ui.components.AppHeaderWithAction
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
-import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
+import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.PrintErrorDialog
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ResponseBody
 import java.io.File
 
 @Composable
-fun DispatchesScreen(navController: NavHostController, DispatchesViewModel: DispatchesViewModel) {
+fun DispatchesScreen(navController: NavHostController, dispatchesViewModel: DispatchesViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
     ) {
-        // Encabezado
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            // Contenedor para título e icono juntos
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Guía de Remisión",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Default.LocalShipping,
-                    contentDescription = "guias de remision",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-            // Espacio para alinear el icono a la derecha
-            Spacer(modifier = Modifier.width(4.dp))
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(25.dp))
-                    .background(Color.White)
-                    .weight(0.2f)
-                    .padding(2.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                IconButton(
-                    onClick = {
-                        navController.navigate("createDispatches") // Navegar a la pantalla de creación de guías de remisión
-                    },
-                    modifier = Modifier.size(30.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "dispatches",
-                        tint = Color(0xFF003366),
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-            }
-        }
+        AppHeaderWithAction(
+            title = "Guías de Remisión",
+            titleIcon = Icons.Default.LocalShipping,
+            actionIcon = Icons.Default.Add,
+            navController = navController,
+            onActionClick = { navController.navigate("createDispatches")}
+        )
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        DispatchesCardScreen(DispatchesViewModel = DispatchesViewModel, navController = navController)
+        DispatchesCardScreen(dispatchesViewModel = dispatchesViewModel, navController = navController)
     }
 
 }
 
 @Composable
 fun DispatchesCardScreen (
-    DispatchesViewModel: DispatchesViewModel, navController: NavController
+    dispatchesViewModel: DispatchesViewModel, navController: NavController
 ) {
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
 
-    val pdfResponse by DispatchesViewModel.pdfResponse.observeAsState()
+    val pdfResponse by dispatchesViewModel.pdfResponse.observeAsState()
+    val isLoadings by dispatchesViewModel.isLoading.observeAsState(false)
+    val error by dispatchesViewModel.error.observeAsState()
     var showPdfDialog by remember { mutableStateOf(false) }
     var pdfFilePath by remember { mutableStateOf<String?>(null) }
     var printAfterDownload by remember { mutableStateOf(false) }
     var lastProcessedPdf by remember { mutableStateOf<ResponseBody?>(null) }
 
-    val dispatches by DispatchesViewModel.dispatches.observeAsState(emptyList())
-
+    val dispatches by dispatchesViewModel.dispatches.observeAsState(emptyList())
     //Obtener ViewModel de impresión
     val activity = context as ComponentActivity
     val printViewModel: BluetoothPrintViewModel = viewModel(
@@ -190,12 +122,10 @@ fun DispatchesCardScreen (
 
     val selectedDevice by printViewModel.selectedDevice.collectAsState()
     val isBluetoothConnected = selectedDevice?.isConnected == true
-
     //Obtener ViewModel de impresión Ethernet
     val ethernetViewModel: EthernetPrintViewModel = viewModel(
         factory = EthernetPrintViewModelFactory(context)
     )
-
     //Verificar si Ethernet está conectado
     val isEthernetConfigured = ethernetViewModel.ipAddress.isNotBlank() &&
             ethernetViewModel.port.isNotBlank()
@@ -205,7 +135,6 @@ fun DispatchesCardScreen (
 
     val fqdn = getSavedFqdn(context) ?: ""
     val coroutineScope = rememberCoroutineScope()
-
     //Diálogo de error de impresión
     if (showPrintErrorDialog) {
         PrintErrorDialog(
@@ -217,14 +146,12 @@ fun DispatchesCardScreen (
             }
         )
     }
-
     //Función para manejar la impresión
     fun handlePrint(doc: Dispatches) {
-        DispatchesViewModel.resetPdfState()
+        dispatchesViewModel.resetPdfState()
         printAfterDownload = true
-
         if (isBluetoothConnected) {
-            DispatchesViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+            dispatchesViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
         } else if (isEthernetConfigured) {
             // Llamar dentro de una corrutina
             coroutineScope.launch {
@@ -232,9 +159,8 @@ fun DispatchesCardScreen (
                     val isReachable = withContext(Dispatchers.IO) {
                         ethernetViewModel.testBasicConnection()
                     }
-
                     if (isReachable) {
-                        DispatchesViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                        dispatchesViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
                     } else {
                         printErrorMessage = "No se puede conectar a la impresora Ethernet. Verifica la configuración."
                         showPrintErrorDialog = true
@@ -254,7 +180,7 @@ fun DispatchesCardScreen (
         val fqdn = getSavedFqdn(context)
         Log.d("dispatches", "Token obtenido en LaunchedEffect: $token")
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            DispatchesViewModel.RecordDispatches(token, fqdn)
+            dispatchesViewModel.RecordDispatches(token, fqdn)
         } else {
             Log.e("DispatchesScreen", "Token o FQDN no disponibles")
         }
@@ -269,7 +195,6 @@ fun DispatchesCardScreen (
                     pdfResponse!!.byteStream().copyTo(output)
                 }
                 pdfFilePath = file.absolutePath
-
                 if (printAfterDownload) {
                     if (isBluetoothConnected) {
                         printViewModel.printPdfContent(file.absolutePath)
@@ -284,11 +209,10 @@ fun DispatchesCardScreen (
                 Log.e("DispatchesCardScreen", "Error al guardar el PDF: ${e.message}")
             } finally {
                 //Resetear el estado del PDF despues de procesarlo
-                DispatchesViewModel.resetPdfState()
+                dispatchesViewModel.resetPdfState()
             }
         }
     }
-
     //Resetear al cerrar el diálogo
     if (showPdfDialog && pdfFilePath != null) {
         PdfTicketDialog(
@@ -296,55 +220,21 @@ fun DispatchesCardScreen (
             onDismiss = {
                 showPdfDialog = false
                 pdfFilePath = null
-                DispatchesViewModel.resetPdfState()
+                dispatchesViewModel.resetPdfState()
             }
         )
     }
-
     //Estado para rastrear si estamos en esta pantalla
     var isScreenActive by remember { mutableStateOf(true) }
-
     //Limpiar estado cuando el composable sale de la composición
     DisposableEffect(Unit) {
         isScreenActive = true
         onDispose {
             isScreenActive = false
             //Resetear el estado del ViewModel al salir de la pantalla
-            DispatchesViewModel.resetPdfState()
+            dispatchesViewModel.resetPdfState()
         }
     }
-
-    // Nuevo estado para controlar el tiempo de carga
-    var isLoading by remember { mutableStateOf(true) }
-    var isDataLoaded by remember { mutableStateOf(false) }
-    var retryTrigger by remember { mutableStateOf(0) }
-
-    // Efecto para manejar la carga y reintentos
-    LaunchedEffect(retryTrigger) {
-        isLoading = true
-        isDataLoaded = false
-
-        try {
-            token?.let { t ->
-                DispatchesViewModel.RecordDispatches(t, fqdn)
-            }
-
-            // Esperar mientras la lista esté vacía (hasta 3 segundos)
-            withTimeoutOrNull(3000) {
-                while(dispatches.isEmpty()) {
-                    delay(100)
-                }
-            }
-
-            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
-            isDataLoaded = true
-        } catch (e: Exception) {
-            Log.e("DispatchesScreen", "Error: ${e.message}")
-        } finally {
-            isLoading = false
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -352,33 +242,29 @@ fun DispatchesCardScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (isLoading) {
-            LoadingDataCard()
-        } else {
-            when {
-                // 1. Si hay datos: mostrar lista
-                dispatches.isNotEmpty() -> {
-                    LazyColumn {
-                        items(dispatches) { doc ->
-                            DispatchesCard(
-                                doc = doc,
-                                DispatchesViewModel = DispatchesViewModel,
-                                fqdn = fqdn,
-                                token = token,
-                                onPrintClick = { handlePrint(doc) }
-                            )
-                        }
+        when {
+            isLoadings -> {
+                LoadingDataCard()
+            }
+            error != null -> {
+                ErrorViewSin(
+                    errorMessage = error,
+                )
+            }
+            dispatches.isEmpty() -> {
+                EmptyListMessage(itemName = "Guía de Remisión")
+            }
+            else -> {
+                LazyColumn {
+                    items(dispatches) { doc ->
+                        DispatchesCard(
+                            doc = doc,
+                            dispatchesViewModel = dispatchesViewModel,
+                            fqdn = fqdn,
+                            token = token,
+                            onPrintClick = { handlePrint(doc) }
+                        )
                     }
-                }
-
-                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
-                isDataLoaded && dispatches.isEmpty() -> {
-                    EmptyListMessage(itemName = "Guía de Remisión")
-                }
-
-                // 3. Si hubo error o timeout: mostrar opción de reintento
-                else -> {
-                    LoadingTimeoutCard(onRetry = { retryTrigger++ })
                 }
             }
         }
@@ -388,7 +274,7 @@ fun DispatchesCardScreen (
 @Composable
 fun DispatchesCard(
     doc: Dispatches,
-    DispatchesViewModel: DispatchesViewModel,
+    dispatchesViewModel: DispatchesViewModel,
     fqdn: String,
     token: String? = null,
     onPrintClick: () -> Unit
@@ -397,7 +283,7 @@ fun DispatchesCard(
     var isProcessing by remember { mutableStateOf(false) }
 
     // Observar el estado de pdfResponse para resetear isProcessing
-    val pdfResponse by DispatchesViewModel.pdfResponse.observeAsState()
+    val pdfResponse by dispatchesViewModel.pdfResponse.observeAsState()
     LaunchedEffect(pdfResponse) {
         isProcessing = false
     }
@@ -452,7 +338,7 @@ fun DispatchesCard(
                     onPdfClick = {
                         if (!isProcessing) {
                             isProcessing = true
-                            DispatchesViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                            dispatchesViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
                         }
                     },
                     onOptionsClick  = { showOptionsDialog = true },
@@ -546,7 +432,7 @@ private fun CustomerInfoSection(doc: Dispatches) {
                 )
             }
 
-            if (!doc.customer_number.isNullOrEmpty()) {
+            if (doc.customer_number.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically
@@ -559,7 +445,7 @@ private fun CustomerInfoSection(doc: Dispatches) {
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "${doc.customer_number}",
+                        text = doc.customer_number,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFF6a6a6a), // Color azul oscuro
                     )
@@ -579,14 +465,14 @@ private fun CustomerInfoSection(doc: Dispatches) {
                 InfoItem(
                     icon = Icons.Default.Schedule,
                     label = "Fecha de Emisión",
-                    value = doc.created_at?.take(16) ?: ""
+                    value = doc.created_at.take(16)
                 )
 
                 // Fecha (lado derecho)
                 InfoItem(
                     icon = Icons.Default.Schedule,
                     label = "Fecha de Envío",
-                    value = "${doc.date_of_shipping ?: ""}"
+                    value = doc.date_of_shipping
                 )
             }
 
@@ -600,7 +486,7 @@ private fun CustomerInfoSection(doc: Dispatches) {
                 InfoItem(
                     icon = Icons.Default.Person,
                     label = "Usuario",
-                    value = doc.user_name ?: "No especificado"
+                    value = doc.user_name
                 )
             }
         }

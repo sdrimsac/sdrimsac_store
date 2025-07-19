@@ -7,21 +7,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesomeMotion
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.example.sdrimsac_app.ViewModel.DocumentViewModel
+import com.example.sdrimsac_app.viewModel.DocumentViewModel
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CardDefaults
@@ -46,132 +40,143 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
-import com.example.sdrimsac_app.ViewModel.DispatchesViewModel
-import com.example.sdrimsac_app.ViewModel.QotationsViewModel
-import com.example.sdrimsac_app.ViewModel.SaleNoteViewModel
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import com.example.sdrimsac_app.ui.components.AppHeader
+import com.example.sdrimsac_app.viewModel.DispatchesViewModel
+import com.example.sdrimsac_app.viewModel.QotationsViewModel
+import com.example.sdrimsac_app.viewModel.SaleNoteViewModel
 import com.example.sdrimsac_app.ui.dispatches.DispatchesCardScreen
 import com.example.sdrimsac_app.ui.invoice.receipts_invoices.InvoicesReceiptsScreen
 import com.example.sdrimsac_app.ui.invoice.sales_note.SalesNoteCardScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsCardScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun InvoiceScreen(navController: NavHostController, DocumentViewModel: DocumentViewModel, QotationsViewModel: QotationsViewModel, DispatchesViewModel: DispatchesViewModel, SaleNoteViewModel: SaleNoteViewModel) {
+fun InvoiceScreen(
+    navController: NavHostController,
+    documentViewModel: DocumentViewModel,
+    qotationsViewModel: QotationsViewModel,
+    dispatchesViewModel: DispatchesViewModel,
+    saleNoteViewModel: SaleNoteViewModel
+) {
+    val tabList = listOf("CP", "NV", "COT", "GR", "GT")
+    val pagerState = rememberPagerState(initialPage = 0) { tabList.size }
+    val coroutineScope = rememberCoroutineScope()
 
-    // Estado para la pestaña seleccionada
-    var selectedTab by remember { mutableStateOf("CP") }
+    // Estado para sincronizar la pestaña seleccionada
+    var selectedTab by remember { mutableStateOf(tabList[0]) }
 
-    // Definir las pantallas para cada pestaña
-    val tabScreens = mapOf(
-        "CP" to @Composable {
-            InvoicesReceiptsScreen(
-                DocumentViewModel = DocumentViewModel, navController = navController,
-            )
-        },
-        "NV" to @Composable {
-            SalesNoteCardScreen(SaleNoteViewModel = SaleNoteViewModel, navController = navController)
-        },
-        "COT" to @Composable{
-            QotationsCardScreen(
-                QotationsViewModel = QotationsViewModel, navController = navController,
-            )
-        },
-        "GR" to @Composable {
-            DispatchesCardScreen(
-                DispatchesViewModel = DispatchesViewModel, navController = navController,
-            )
-        },
-    )
+    // Sincronización entre pager y tabs
+    LaunchedEffect(pagerState.currentPage) {
+        selectedTab = tabList[pagerState.currentPage]
+    }
+
+    LaunchedEffect(selectedTab) {
+        val index = tabList.indexOf(selectedTab)
+        if (index != -1 && index != pagerState.currentPage) {
+            pagerState.animateScrollToPage(index)
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFC4C3B9)) // Espacio alrededor del contenido principal
+            .background(Color(0xFFC4C3B9))
     ) {
-        // Encabezado mejorado
-        Row(
+        AppHeader(
+            title = "Listado de CPE",
+            icon = Icons.Default.AutoAwesomeMotion,
+            navController = navController
+        )
+
+        // Header con tabs
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 0.dp, vertical = 0.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF003366)),
+            shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
         ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            // Contenedor para título e icono juntos
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "LISTADO CPE",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp)) // Espacio reducido entre texto e icono
-                Icon(
-                    imageVector = Icons.Default.AutoAwesomeMotion,
-                    contentDescription = "Listado CPE",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+            TabsRow(
+                tabList = tabList,
+                selectedTab = selectedTab,
+                onTabSelected = { tab -> selectedTab = tab },
+                pagerState = pagerState,
+                coroutineScope = coroutineScope
+            )
         }
 
-        // Contenido principal
-        Column(
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Contenido con gestos horizontales
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(vertical = 0.dp, horizontal = 0.dp),
-            verticalArrangement = Arrangement.Top,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Header con tabs mejorado
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 0.dp, vertical = 0.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF003366)),
-                shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+                .weight(1f)
+        ) { pageIndex ->
+            Box(
+                modifier = Modifier.fillMaxSize()
             ) {
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp)
-                ) {
-                    items(listOf("CP", "NV", "COT", "GR", "GT")) { tab ->
-                        ModernTabButton(
-                            text = tab,
-                            isSelected = tab == selectedTab,
-                            onClick = { selectedTab = tab }
+                when (tabList[pageIndex]) {
+                    "CP" -> InvoicesReceiptsScreen(documentViewModel, navController)
+                    "NV" -> SalesNoteCardScreen(saleNoteViewModel, navController)
+                    "COT" -> QotationsCardScreen(qotationsViewModel, navController)
+                    "GR" -> DispatchesCardScreen(dispatchesViewModel, navController)
+                    "GT" -> Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Guías de Traslado",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Color(0xFF003366)
                         )
                     }
                 }
             }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Mostrar la pantalla correspondiente a la pestaña seleccionada
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .weight(1f)
-            ) {
-                tabScreens[selectedTab]?.invoke()
-            }
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TabsRow(
+    tabList: List<String>,
+    selectedTab: String,
+    onTabSelected: (String) -> Unit,
+    pagerState: PagerState,
+    coroutineScope: CoroutineScope
+) {
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp)
+    ) {
+        items(tabList) { tab ->
+            val index = tabList.indexOf(tab)
+            ModernTabButton(
+                text = tab,
+                isSelected = tab == selectedTab,
+                onClick = {
+                    onTabSelected(tab)
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(index)
+                    }
+                }
+            )
         }
     }
 }

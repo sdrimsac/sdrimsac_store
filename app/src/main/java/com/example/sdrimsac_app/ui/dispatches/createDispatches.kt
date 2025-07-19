@@ -1,7 +1,6 @@
 package com.example.sdrimsac_app.ui.dispatches
 
 import android.Manifest
-import android.R.attr.translationX
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -10,12 +9,8 @@ import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -38,13 +33,17 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,8 +56,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.draw.clip
@@ -71,7 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.sdrimsac_app.ViewModel.ItemViewModel
+import com.example.sdrimsac_app.viewModel.ItemViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Items
 import com.google.zxing.client.android.Intents
@@ -84,32 +81,29 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
-import com.example.sdrimsac_app.ViewModel.PersonViewModel
-import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.viewModel.PersonViewModel
+import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
 import com.example.sdrimsac_app.models.Persons
 import com.example.sdrimsac_app.ui.maintenance.persons.FormPerson
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextPainter
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.DatePickerModal
 import com.example.sdrimsac_app.ui.components.SelectorTarjeta
 import com.example.sdrimsac_app.ui.components.TextFieldTarjeta
-import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.*
 
 // Clase para almacenar el producto y su cantidad
 data class SelectedItem(
@@ -142,7 +136,7 @@ fun CreateDispatchesScreen(navController: NavController) {
     var expanded by remember { mutableStateOf(false) }
     var customer_id by remember { mutableStateOf("") }
     var showAddClientModal by remember { mutableStateOf(false) }
-    var formKey by remember { mutableStateOf(0) }
+    var formKey by remember { mutableIntStateOf(0) }
 
     // ViewModel para tablas de datos
     val personTablesViewModel: PersonTablesViewModel = viewModel()
@@ -174,10 +168,9 @@ fun CreateDispatchesScreen(navController: NavController) {
 
     // Filtrar clientes basado en la búsqueda
     val filteredClientes = clientes.filter {
-        it.name?.contains(customer_id, ignoreCase = true) == true ||
-                it.number?.contains(customer_id, ignoreCase = true) == true
+        it.name.contains(customer_id, ignoreCase = true) == true ||
+                it.number.contains(customer_id, ignoreCase = true) == true
     }
-
     // Abrir el formOriginAddresse
     var showOriginAddressForm by remember { mutableStateOf(false) }
 
@@ -246,53 +239,16 @@ fun CreateDispatchesScreen(navController: NavController) {
 
         return missing
     }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.White)
     ) {
-        // Encabezado
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            // Contenedor para título e icono juntos
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Crear",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Default.AddCircle,
-                    contentDescription = "guias de remision",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
-
+        AppHeader(
+            title = "Crear",
+            icon = Icons.Default.Add,
+            navController = navController
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -373,7 +329,6 @@ fun CreateDispatchesScreen(navController: NavController) {
                         .weight(1f)
                         .padding(end = 8.dp)
                 )
-
                 TextFieldTarjeta(
                     value = date_of_issue,
                     onValueChange = { }, // No permitir edición manual
@@ -596,14 +551,13 @@ fun CreateDispatchesScreen(navController: NavController) {
                 Spacer(modifier = Modifier.width(8.dp))
 
                 // Columna para alinear el botón con el campo
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF003366))
-                            .clickable {
-                                showDeliveryAddressForm = true
-                            },
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF003366))
+                        .clickable {
+                            showDeliveryAddressForm = true },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -664,24 +618,23 @@ fun CreateDispatchesScreen(navController: NavController) {
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF003366))
-                            .clickable {
-                                showTransportForm = true
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Añadir vehículo",
-                            tint = Color.White,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF003366))
+                        .clickable {
+                            showTransportForm = true
+                                   },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Añadir vehículo",
+                        tint = Color.White,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
             }
             Row(
                 modifier = Modifier
@@ -1019,7 +972,6 @@ fun CreateDispatchesScreen(navController: NavController) {
         // Mover la variable quantity aquí, al nivel del diálogo
         var quantity by remember { mutableStateOf(editingItem?.quantity?.toString() ?: "1") }
         var isError by remember { mutableStateOf(false) }
-
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
             containerColor = Color.White,
@@ -1344,7 +1296,7 @@ fun CreateDispatchesScreen(navController: NavController) {
 //                        Toast.makeText(context, "Conductor guardado: ${driver}", Toast.LENGTH_SHORT).show()
 //                    }
                     identityDocumentTypes = identityDocumentTypes,
-                    token = token ?: "",
+                    token = token,
                 )
             }
         }
@@ -1385,7 +1337,7 @@ fun CreateDispatchesScreen(navController: NavController) {
             ) {
                 FormDispatcher(
                     onCancel = { showDispatcherForm = false },
-                    token = token ?: "",
+                    token = token,
                     identityDocumentTypes = identityDocumentTypes,
                 )
             }
@@ -1455,7 +1407,6 @@ fun ClienteSelector(
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true
             )
-
             // Overlay transparente para capturar clics
             Box(
                 modifier = Modifier
@@ -1519,7 +1470,6 @@ fun ClienteSelector(
                                 shape = RoundedCornerShape(12.dp),
                                 singleLine = true
                             )
-
                             // Lista de clientes (máx. 5)
                             LazyColumn(
                                 modifier = Modifier
@@ -1546,19 +1496,17 @@ fun ClienteSelector(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = cliente.name?.firstOrNull()?.uppercase() ?: "?",
+                                                text = cliente.name.firstOrNull()?.uppercase() ?: "?",
                                                 color = Color.White,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 16.sp
                                             )
                                         }
-
                                         Spacer(modifier = Modifier.width(12.dp))
-
                                         // Datos del cliente
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = cliente.name ?: "Sin nombre",
+                                                text = cliente.name,
                                                 color = Color(0xFF333333),
                                                 fontSize = 16.sp,
                                                 fontWeight = FontWeight.Medium,
@@ -1566,14 +1514,13 @@ fun ClienteSelector(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = cliente.number ?: "Sin número",
+                                                text = cliente.number,
                                                 color = Color(0xFF666666),
                                                 fontSize = 14.sp,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
-
                                         // Check de selección
                                         if (cliente.id == clienteSeleccionado?.id) {
                                             Icon(
@@ -1634,21 +1581,18 @@ fun SelectedProductItem(
                     )
                 }
             }
-
             Spacer(modifier = Modifier.width(16.dp))
-
             // Información del producto y cantidad
             Column(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = item.product.description ?: "Sin descripción",
+                    text = item.product.description,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1664,14 +1608,12 @@ fun SelectedProductItem(
                         fontWeight = FontWeight.Bold
                     )
                 }
-
                 Text(
-                    text = "Código: ${item.product.internal_id ?: "N/A"}",
+                    text = "Código: ${item.product.internal_id}",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.Gray
                 )
             }
-
             // Botón para eliminar
             IconButton(onClick = onRemove) {
                 Icon(
@@ -1695,7 +1637,6 @@ fun ProductSelectionPanel(
     // Estado para mostrar feedback instantáneo
     var showAddedFeedback by remember { mutableStateOf(false) }
     var addedProductName by remember { mutableStateOf("") }
-
     // Mostrar toast temporal en lugar de snackbar
     LaunchedEffect(showAddedFeedback) {
         if (showAddedFeedback) {
@@ -1703,7 +1644,6 @@ fun ProductSelectionPanel(
             showAddedFeedback = false
         }
     }
-
     // Agregar manejo de errores en LaunchedEffect
     LaunchedEffect(Unit) {
         try {
@@ -1721,15 +1661,14 @@ fun ProductSelectionPanel(
     val filteredItems = remember(items, searchText) {
         try {
             items.filter { item ->
-                item.description?.contains(searchText, ignoreCase = true) == true ||
-                        item.internal_id?.contains(searchText, ignoreCase = true) == true
+                item.description.contains(searchText, ignoreCase = true) == true ||
+                        item.internal_id.contains(searchText, ignoreCase = true) == true
             }
         } catch (e: Exception) {
             Log.e("ProductSelection", "Error filtering items", e)
             emptyList()
         }
     }
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1748,17 +1687,16 @@ fun ProductSelectionPanel(
                 items = items,
                 onProductSelected = { item ->
                     onProductSelected(item)
-                    addedProductName = item.description?.take(15) ?: "Producto"
+                    addedProductName = item.description.take(15)
                     showAddedFeedback = true // Activa el toast
                 }
             )
-
             // Lista de productos optimizada
             ProductListCompact(
                 items = filteredItems,
                 onProductSelected = { item ->
                     onProductSelected(item)
-                    addedProductName = item.description?.take(15) ?: "Producto"
+                    addedProductName = item.description.take(15)
                     showAddedFeedback = true // Activa el toast
                 }
             )
@@ -1776,7 +1714,6 @@ fun SearchProduct(
     onProductSelected: (Items) -> Unit
 ) {
     val context = LocalContext.current
-
     // Lanzador para el escáner
     val barcodeLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -1803,7 +1740,6 @@ fun SearchProduct(
             Toast.makeText(context, "Escaneo cancelado", Toast.LENGTH_SHORT).show()
         }
     }
-
     // Lanzador para permisos de cámara
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -1814,7 +1750,6 @@ fun SearchProduct(
             Toast.makeText(context, "Se requiere permiso de cámara", Toast.LENGTH_SHORT).show()
         }
     }
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1862,7 +1797,6 @@ fun SearchProduct(
                 onSearch = { /* Acción al presionar buscar */ }
             )
         )
-
         // Botón de escáner de código de barras
         Spacer(modifier = Modifier.width(8.dp))
         Box(
@@ -1894,7 +1828,6 @@ fun SearchProduct(
         }
     }
 }
-
 // Función para iniciar el escáner
 private fun launchBarcodeScanner(
     context: Context,
@@ -1926,7 +1859,6 @@ fun ProductListCompact (
                 onProductSelected = onProductSelected
             )
         }
-
         // Mensaje si no hay productos
         if (items.isEmpty()) {
             item {
@@ -2004,7 +1936,7 @@ fun ProductListItemCompact(
                     if (!item.image_url.isNullOrEmpty()) {
                         AsyncImage(
                             model = item.image_url,
-                            contentDescription = "Imagen de ${item.description ?: "producto"}",
+                            contentDescription = "Imagen de ${item.description}",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -2018,15 +1950,13 @@ fun ProductListItemCompact(
                     }
                 }
             }
-
             Spacer(modifier = Modifier.width(8.dp))
-
             // Información compacta
             Column(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = item.description ?: "Sin descripción",
+                    text = item.description,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -2038,7 +1968,7 @@ fun ProductListItemCompact(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Código: ${item.internal_id ?: "N/A"}",
+                        text = "Código: ${item.internal_id}",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.Gray,
                         maxLines = 1,
@@ -2046,12 +1976,10 @@ fun ProductListItemCompact(
                     )
                 }
             }
-
             Spacer(modifier = Modifier.width(8.dp))
-
             // Precio compacto
             Text(
-                text = "S/ ${"%.2f".format(item.sale_unit_price ?: 0.0)}",
+                text = "S/ ${"%.2f".format(item.sale_unit_price)}",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF003366)

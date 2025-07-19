@@ -46,7 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
 import com.example.sdrimsac_app.models.IdentityDocumentType
 import com.example.sdrimsac_app.ui.components.SimpleDropdown
 import com.example.sdrimsac_app.ui.components.StyledTextField

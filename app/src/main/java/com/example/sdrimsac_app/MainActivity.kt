@@ -49,19 +49,23 @@ import com.example.sdrimsac_app.ui.cash.CajaScreen
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Error
 import com.example.sdrimsac_app.ui.accounting.AcountingScreen
-import com.example.sdrimsac_app.ui.configurations.ConfigurationScreen
 import com.example.sdrimsac_app.ui.credits.CreditsScreen
 import com.example.sdrimsac_app.ui.dispatches.DispatchesScreen
 import com.example.sdrimsac_app.ui.documents.DocumentsScreen
@@ -75,26 +79,23 @@ import com.example.sdrimsac_app.ui.purchases.PurchasesScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.CashViewModel
-import com.example.sdrimsac_app.ViewModel.DispatchesViewModel
-import com.example.sdrimsac_app.ViewModel.DocumentViewModel
-import com.example.sdrimsac_app.ViewModel.PurchaseViewModel
-import com.example.sdrimsac_app.ViewModel.QotationsViewModel
-import com.example.sdrimsac_app.ViewModel.SaleNoteViewModel
+import coil.compose.AsyncImage
 import com.example.sdrimsac_app.ui.cash.PaymentQotation.QuotationForm
+import com.example.sdrimsac_app.viewModel.CashViewModel
+import com.example.sdrimsac_app.viewModel.DispatchesViewModel
+import com.example.sdrimsac_app.viewModel.DocumentViewModel
+import com.example.sdrimsac_app.viewModel.PurchaseViewModel
+import com.example.sdrimsac_app.viewModel.QotationsViewModel
+import com.example.sdrimsac_app.viewModel.SaleNoteViewModel
 import com.example.sdrimsac_app.ui.cash.payment.PaymentScreen
-import com.example.sdrimsac_app.ui.configurations.company.CompanyScreen
-import com.example.sdrimsac_app.ui.configurations.customization.CustomizationScreen
-import com.example.sdrimsac_app.ui.configurations.downloadcpe.DownloadCpeScreen
-import com.example.sdrimsac_app.ui.configurations.numeration.NumerationScreen
-import com.example.sdrimsac_app.ui.configurations.print.PrintScreen
-import com.example.sdrimsac_app.ui.configurations.scheduled.ScheduledScreen
-import com.example.sdrimsac_app.ui.configurations.template.TemplateScreen
-import com.example.sdrimsac_app.ui.configurations.testing_tool.TestingToolScreen
-import com.example.sdrimsac_app.ui.configurations.user.UserScreen
-import com.example.sdrimsac_app.ui.configurations.user_type.UserTypeScreen
-import com.example.sdrimsac_app.ui.configurations.work_area.WorkAreaScreen
+import com.example.sdrimsac_app.ui.components.extractBaseDomain
+import com.example.sdrimsac_app.ui.print.PrintScreen
 import com.example.sdrimsac_app.ui.dispatches.CreateDispatchesScreen
 import com.example.sdrimsac_app.ui.documents.credit_debit_note.CreditDebitNoteScreen
 import com.example.sdrimsac_app.ui.documents.detractions.DetractionsScreen
@@ -103,7 +104,6 @@ import com.example.sdrimsac_app.ui.invoice.receipts_invoices.ReceiptsInvoicesScr
 import com.example.sdrimsac_app.ui.invoice.sales_note.SalesNoteScreen
 import com.example.sdrimsac_app.ui.documents.summary.SummaryScreen
 import com.example.sdrimsac_app.ui.documents.voided.VoidedScreen
-import com.example.sdrimsac_app.ui.invoice.receipts_invoices.InvoicesReceiptsScreen
 import com.example.sdrimsac_app.ui.items.catalog.CatalogScreen
 import com.example.sdrimsac_app.ui.items.color_size.ColorSizeScreen
 import com.example.sdrimsac_app.ui.items.composite.CompositeScreen
@@ -124,7 +124,7 @@ import com.example.sdrimsac_app.ui.maintenance.brands.BrandsScreen
 import com.example.sdrimsac_app.ui.maintenance.categories.CategoryScreen
 import com.example.sdrimsac_app.ui.maintenance.drivers.DriversScreen
 import com.example.sdrimsac_app.ui.maintenance.sellers.SellerScreen
-import com.example.sdrimsac_app.ui.maintenance.unit_types.unitsScreen
+import com.example.sdrimsac_app.ui.maintenance.unit_types.UnitsScreen
 import com.example.sdrimsac_app.ui.maintenance.supliers.SuplierScreen
 import com.example.sdrimsac_app.ui.maintenance.transport_vehicle.TransportVehicleScreen
 import com.example.sdrimsac_app.ui.maintenance.type_transactions.TypeTransactionsScreen
@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity() {
                             startDestination = "splashScreen",
                             modifier = Modifier
                                 .padding(innerPadding)
-                                .background(MaterialTheme.colorScheme.background)
+                                .background(Color.White)
                         ) {
                             composable("splashScreen") {
                                 SplashScreen(navController)
@@ -196,8 +196,6 @@ class MainActivity : ComponentActivity() {
                             composable("payment") {
                                 //val cajaViewModel: CashViewModel = viewModel()
                                 PaymentScreen(navController = navController, cashViewModel = cashViewModel)
-
-
                             }
                             composable("maintences") {
                                 MaintencesScreen(navController = navController)
@@ -205,15 +203,12 @@ class MainActivity : ComponentActivity() {
                             composable("acountings") {
                                 AcountingScreen(navController = navController)
                             }
-                            composable( "configurations") {
-                                ConfigurationScreen(navController = navController)
-                            }
                             composable("credits") {
                                 CreditsScreen(navController = navController)
                             }
                             composable("dispatches"){
-                                val DispatchesViewModel: DispatchesViewModel = viewModel()
-                                DispatchesScreen(navController = navController, DispatchesViewModel = DispatchesViewModel)
+                                val dispatchesViewModel: DispatchesViewModel = viewModel()
+                                DispatchesScreen(navController = navController, dispatchesViewModel = dispatchesViewModel)
                             }
                             composable("documents") {
                                 DocumentsScreen(navController = navController)
@@ -223,21 +218,21 @@ class MainActivity : ComponentActivity() {
                                 val qotationsViewModel: QotationsViewModel = viewModel()
                                 val dispatchesViewModel: DispatchesViewModel = viewModel()
                                 val saleNoteViewModel: SaleNoteViewModel = viewModel()
-                                InvoiceScreen(navController = navController, DocumentViewModel = documentViewModel, QotationsViewModel = qotationsViewModel, DispatchesViewModel = dispatchesViewModel, SaleNoteViewModel = saleNoteViewModel )
+                                InvoiceScreen(navController = navController, documentViewModel = documentViewModel, qotationsViewModel = qotationsViewModel, dispatchesViewModel = dispatchesViewModel, saleNoteViewModel = saleNoteViewModel )
                             }
                             composable("items") {
                                 ItemsScreen(navController = navController)
                             }
                             composable("purchases"){
-                                val PurchaseViewModel: PurchaseViewModel = viewModel()
-                                PurchasesScreen(navController = navController, PurchaseViewModel = PurchaseViewModel)
+                                val purchaseViewModel: PurchaseViewModel = viewModel()
+                                PurchasesScreen(navController = navController, purcharseViewModel = purchaseViewModel)
                             }
                             composable("createPurchases") {
                                 CreatePurchasesScreen(navController = navController)
                             }
                             composable("qotations"){
-                                val QotationsViewModel: QotationsViewModel = viewModel()
-                                QotationsScreen(navController = navController, QotationsViewModel = QotationsViewModel)
+                                val qotationsViewModel: QotationsViewModel = viewModel()
+                                QotationsScreen(navController = navController, qotationsViewModel = qotationsViewModel)
                             }
                             composable("reports"){
                                 ReportsScreen(navController = navController)
@@ -261,40 +256,10 @@ class MainActivity : ComponentActivity() {
                                 CategoryScreen(navController = navController)
                             }
                             composable("units"){
-                                unitsScreen(navController = navController)
+                                UnitsScreen(navController = navController)
                             }
                             composable("supliers") {
                                 SuplierScreen(navController = navController)
-                            }
-                            composable("workArea") {
-                                WorkAreaScreen(navController = navController)
-                            }
-                            composable("company") {
-                                CompanyScreen(navController = navController)
-                            }
-                            composable("customization") {
-                                CustomizationScreen(navController = navController)
-                            }
-                            composable("donwloadCpe") {
-                                DownloadCpeScreen(navController = navController)
-                            }
-                            composable("numeration") {
-                                NumerationScreen(navController = navController)
-                            }
-                            composable("schedule"){
-                                ScheduledScreen(navController = navController)
-                            }
-                            composable("template"){
-                                TemplateScreen(navController = navController)
-                            }
-                            composable("testingTool") {
-                                TestingToolScreen(navController = navController)
-                            }
-                            composable("user"){
-                                UserScreen(navController = navController)
-                            }
-                            composable("userType"){
-                                UserTypeScreen(navController = navController)
                             }
                             composable("consolidateCredits") {
                                 ConsolidatedCreditsScreen(navController = navController)
@@ -353,11 +318,11 @@ class MainActivity : ComponentActivity() {
                             composable("receiptsInvocies") {
                                 val documentViewModel: DocumentViewModel = viewModel()
                                 ReceiptsInvoicesScreen(navController = navController,
-                                    DocumentViewModel = documentViewModel)
+                                    documentViewModel = documentViewModel)
                             }
                             composable("salesNote") {
                                 val saleNoteViewModel: SaleNoteViewModel = viewModel()
-                                SalesNoteScreen(navController = navController, SaleNoteViewModel = saleNoteViewModel)
+                                SalesNoteScreen(navController = navController, saleNoteViewModel = saleNoteViewModel)
                             }
                             composable("summary") {
                                 SummaryScreen(navController = navController)
@@ -443,6 +408,7 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
+    val dominio = ".sdrclientes.site" // Dominio por defecto
     val textState = remember { mutableStateOf("") }
     val contexto = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -525,158 +491,214 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
             shape = RoundedCornerShape(16.dp)
         )
     }
-
+    val fullDomain = dominio // "demo.sdrclientes.site"
+    val baseDomain = extractBaseDomain(fullDomain) // "sdrclientes.site"
     Column(
         modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
+            .fillMaxSize(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Título
-        Text(
-            text = "Verificador",
-            style = TextStyle(
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            ),
-            modifier = Modifier.padding(bottom = 32.dp)
-        )
-
-        // Campo personalizado con sufijo visible
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(
-                width = 1.dp,
-                color = if (textState.value.isEmpty())
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                else
-                    MaterialTheme.colorScheme.primary
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
+        Column(
+            modifier = modifier
+                .weight(1f)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.White)
-                    .padding(horizontal = 16.dp)
+                    .size(200.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                        shape = CircleShape
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                        shape = CircleShape
+                    )
+                    .padding(16.dp)
+                    .padding(bottom = 14.dp),
+                contentAlignment = Alignment.BottomCenter
             ) {
-                BasicTextField(
-                    value = textState.value,
-                    onValueChange = { textState.value = it },
-                    textStyle = TextStyle(
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = 16.sp
-                    ),
+                AsyncImage(
+                    model = "https://${baseDomain}/acorn/img/profile/favicon.png",
+                    contentDescription = "Logo Sdrimsac",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(180.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            // Título
+            Text(
+                text = "Registro de Empresa",
+                style = TextStyle(
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier.padding(bottom = 32.dp)
+            )
+
+            // Campo personalizado con sufijo visible
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (textState.value.isEmpty())
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                    else
+                        MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp),
-                    decorationBox = { innerTextField ->
-                        if (textState.value.isEmpty()) {
-                            Text(
-                                "Ingrese su dominio",
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                fontSize = 16.sp
-                            )
+                        .fillMaxSize()
+                        .background(Color.White)
+                        .padding(horizontal = 16.dp)
+                ) {
+                    BasicTextField(
+                        value = textState.value,
+                        onValueChange = { textState.value = it },
+                        textStyle = TextStyle(
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontSize = 16.sp
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
+                        decorationBox = { innerTextField ->
+                            if (textState.value.isEmpty()) {
+                                Text(
+                                    "Ingrese su dominio",
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                    fontSize = 16.sp
+                                )
+                            }
+                            innerTextField()
                         }
-                        innerTextField()
+                    )
+                    Text(
+                        text = dominio,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Button(
+                onClick = {
+
+                    if (textState.value.isEmpty()) {
+                        errorMessage.value = "Por favor ingrese un dominio"
+                        showErrorDialog.value = true
+                        return@Button
                     }
-                )
-                Text(
-                    text = ".sdrclientes.site",
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
+
+                    Log.d("BOTON", "Botón presionado")
+                    isLoading.value = true
+
+                    scope.launch {
+                        val fqdn = textState.value + dominio
+                        Log.d("API", "Lanzando request con fqdn: $fqdn")
+
+                        try {
+                            val response = RetrofitInstance.api.verificarSubdominio(fqdn)
+
+                            Log.d("API", "Response: ${response.code()}")
+
+
+                            if (response.isSuccessful && response.body() != null) {
+                                val hostname = response.body()!!.fqdn
+                                Log.d("API", "Subdominio encontrado: $hostname")
+                                resultado.value = "¡Subdominio existe!"
+                                saveDomain(contexto, hostname)
+                                showSuccessDialog.value = true
+                            } else {
+                                // Manejo específico de códigos de error
+                                errorMessage.value = when (response.code()) {
+                                    404 -> "Subdominio no encontrado"
+                                    400 -> "Solicitud incorrecta"
+                                    500 -> "Error en el servidor"
+                                    else -> "Error desconocido (${response.code()})"
+                                }
+                                showErrorDialog.value = true
+                                resultado.value = "Subdominio no encontrado"
+                                Log.d("API", "Respuesta no exitosa: ${response.errorBody()?.string()}")
+                            }
+                        } catch (e: Exception) {
+                            errorMessage.value = "Error de conexión. Intente nuevamente"
+                            showErrorDialog.value = true
+                            resultado.value = "Error de conexión: ${e.message}"
+                            Log.e("API", "Excepción lanzada", e)
+                        } finally {
+                            isLoading.value = false
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 8.dp,
+                    pressedElevation = 4.dp
+                ),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                enabled = !isLoading.value
+            ) {
+                if (isLoading.value) {
+                    // Indicador de carga
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(24.dp)
+                    )
+                } else {
+                    Text(
+                        "CONFIRMAR",
+                        style = TextStyle(
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
             }
         }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Button(
-            onClick = {
-
-                if (textState.value.isEmpty()) {
-                    errorMessage.value = "Por favor ingrese un dominio"
-                    showErrorDialog.value = true
-                    return@Button
-                }
-
-                Log.d("BOTON", "Botón presionado")
-                isLoading.value = true
-
-                scope.launch {
-                    val fqdn = textState.value + ".sdrclientes.site"
-                    Log.d("API", "Lanzando request con fqdn: $fqdn")
-
-                    try {
-                        val response = RetrofitInstance.api.verificarSubdominio(fqdn)
-
-                        Log.d("API", "Response: ${response.code()}")
-
-
-                        if (response.isSuccessful && response.body() != null) {
-                            val hostname = response.body()!!.fqdn
-                            Log.d("API", "Subdominio encontrado: $hostname")
-                            resultado.value = "¡Subdominio existe!"
-                            saveDomain(contexto, hostname)
-                            showSuccessDialog.value = true
-                        } else {
-                            // Manejo específico de códigos de error
-                            errorMessage.value = when (response.code()) {
-                                404 -> "Subdominio no encontrado"
-                                400 -> "Solicitud incorrecta"
-                                500 -> "Error en el servidor"
-                                else -> "Error desconocido (${response.code()})"
-                            }
-                            showErrorDialog.value = true
-                            resultado.value = "Subdominio no encontrado"
-                            Log.d("API", "Respuesta no exitosa: ${response.errorBody()?.string()}")
-                        }
-                    } catch (e: Exception) {
-                        errorMessage.value = "Error de conexión. Intente nuevamente"
-                        showErrorDialog.value = true
-                        resultado.value = "Error de conexión: ${e.message}"
-                        Log.e("API", "Excepción lanzada", e)
-                    } finally {
-                        isLoading.value = false
-                    }
-                }
-            },
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(12.dp),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 8.dp,
-                pressedElevation = 4.dp
-            ),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            enabled = !isLoading.value
-        ) {
-            if (isLoading.value) {
-                // Indicador de carga
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(24.dp)
-                )
-            } else {
-                Text(
-                    "VERIFICAR AHORA",
-                    style = TextStyle(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                .height(150.dp)
+                .background(
+                    color = Color(0xFF002F5D),
+                    shape = RoundedCornerShape(
+                        topStart = 230.dp,
+                        topEnd = 210.dp,
+                        bottomStart = 0.dp,
+                        bottomEnd = 0.dp
                     )
                 )
-            }
+        ) {
+            AsyncImage(
+                model = "https://${baseDomain}/acorn/img/profile/store.png",
+                contentDescription = "Logo Sdrimsac",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(140.dp)
+                    .align(Alignment.BottomCenter)
+                    .offset(y = (-20).dp)
+            )
         }
     }
 }
@@ -724,17 +746,6 @@ fun MainScreenPreview() {
             MainScreen(navController = navController)
         }
     }
-}
-
-
-fun getRetrofitInstance(context: Context): Retrofit {
-    val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-    val fqdn = prefs.getString("fqdn", null)
-    val baseUrl = if (fqdn != null) "https://$fqdn/api/" else "https://sdrclientes.site/api/"
-    return Retrofit.Builder()
-        .baseUrl(baseUrl)
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
 }
 
 fun saveDomain(context: Context, fqdn: String) {

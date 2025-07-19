@@ -45,11 +45,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.ViewModel.PurchaseViewModel
+import com.example.sdrimsac_app.viewModel.PurchaseViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Purchases
+import com.example.sdrimsac_app.ui.components.AppHeaderWithAction
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
+import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
 import kotlinx.coroutines.delay
@@ -57,78 +59,19 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 
 @Composable
-fun PurchasesScreen(navController: NavController, PurchaseViewModel: PurchaseViewModel) {
+fun PurchasesScreen(navController: NavController, purcharseViewModel: PurchaseViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
     ) {
-        // Encabezado
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            // Contenedor para título e icono juntos
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "COMPRAS",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp)) // Espacio reducido entre texto e icono
-                Icon(
-                    imageVector = Icons.Default.PointOfSale,
-                    contentDescription = "Caja",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-            // Icono a la derecha
-            Spacer(modifier = Modifier.width(4.dp))
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(25.dp))
-                    .background(Color.White)
-                    .weight(0.2f)
-                    .padding(2.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                IconButton(
-                    onClick = {
-                        navController.navigate("createPurchases") // Navegar a la pantalla de creación de guías de remisión
-                    },
-                    modifier = Modifier.size(30.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "purchase",
-                        tint = Color(0xFF003366),
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-            }
-        }
-
+        AppHeaderWithAction(
+            title = "COMPRAS",
+            titleIcon = Icons.Default.PointOfSale,
+            actionIcon = Icons.Default.Add,
+            navController = navController,
+            onActionClick = { navController.navigate("createPurchases") }
+        )
         // Contenido principal
         Column(
             modifier = Modifier
@@ -139,20 +82,22 @@ fun PurchasesScreen(navController: NavController, PurchaseViewModel: PurchaseVie
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 
-            PurcharseCardScreen(PurcharseViewModel = PurchaseViewModel)
+            PurcharseCardScreen(purcharseViewModel = purcharseViewModel)
         }
     }
 }
 
 @Composable
 fun PurcharseCardScreen (
-    PurcharseViewModel: PurchaseViewModel
+    purcharseViewModel: PurchaseViewModel
 ) {
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
 
-    val purchases by PurcharseViewModel.purchases.observeAsState(emptyList())
+    val purchases by purcharseViewModel.purchases.observeAsState(emptyList())
+    val isLoadings by purcharseViewModel.isLoading.observeAsState(false)
+    val error by purcharseViewModel.error.observeAsState()
 
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
@@ -160,45 +105,12 @@ fun PurcharseCardScreen (
         val fqdn = getSavedFqdn(context)
         Log.d("PurchasesScreen", "Token obtenido en LaunchedEffect: $token")
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            PurcharseViewModel.RecordPurchases(token, fqdn)
+            purcharseViewModel.RecordPurchases(token, fqdn)
         } else {
             Log.e("PurchasesScreen", "Token o fqdn no disponibles")
         }
     }
-
     val fqdn = getSavedFqdn(context) ?: ""
-
-    // Nuevo estado para controlar el tiempo de carga
-    var isLoading by remember { mutableStateOf(true) }
-    var isDataLoaded by remember { mutableStateOf(false) }
-    var retryTrigger by remember { mutableStateOf(0) }
-
-    // Efecto para manejar la carga y reintentos
-    LaunchedEffect(retryTrigger) {
-        isLoading = true
-        isDataLoaded = false
-
-        try {
-            token?.let { t ->
-                PurcharseViewModel.RecordPurchases(t, fqdn)
-            }
-
-            // Esperar mientras la lista esté vacía (hasta 3 segundos)
-            withTimeoutOrNull(3000) {
-                while(purchases.isEmpty()) {
-                    delay(100)
-                }
-            }
-
-            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
-            isDataLoaded = true
-        } catch (e: Exception) {
-            Log.e("PurchasesScreen", "Error al cargar datos: ${e.message}")
-        } finally {
-            isLoading = false
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -206,33 +118,31 @@ fun PurcharseCardScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-
-        if (isLoading) {
-            LoadingDataCard()
-        } else {
-            when {
-                // 1. Si hay datos: mostrar lista
-                purchases.isNotEmpty() -> {
-                    LazyColumn {
-                        items(purchases) { doc ->
-                            PurcharseCard(
-                                doc = doc,
-                                PurcharseViewModel = PurcharseViewModel,
-                                fqdn = fqdn,
-                                token = token,
-                            )
-                        }
+        when {
+            isLoadings -> {
+                LoadingDataCard()
+            }
+            error != null -> {
+                ErrorViewSin(
+                    errorMessage = error
+                )
+            }
+            purchases.isEmpty() -> {
+                EmptyListMessage(itemName = "Compra")
+            }
+            else -> {
+                LazyColumn {
+                    items(purchases) { doc ->
+                        PurcharseCard(
+                            doc = doc,
+                            purcharseViewModel = purcharseViewModel,
+                            fqdn = fqdn,
+                            token = token,
+                        )
                     }
                 }
-                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
-                isDataLoaded && purchases.isEmpty() -> {
-                    EmptyListMessage(itemName = "Compra")
-                }
-                // 3. Si hugo error o timeout: mostrar opción de reintento
-                else -> {
-                    LoadingTimeoutCard(onRetry = { retryTrigger++ })
-                }
             }
+
         }
     }
 }
@@ -240,7 +150,7 @@ fun PurcharseCardScreen (
 @Composable
 fun PurcharseCard(
     doc: Purchases,
-    PurcharseViewModel: PurchaseViewModel,
+    purcharseViewModel: PurchaseViewModel,
     fqdn: String,
     token: String? = null
 ) {

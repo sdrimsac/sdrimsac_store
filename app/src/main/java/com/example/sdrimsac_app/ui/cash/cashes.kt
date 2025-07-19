@@ -44,9 +44,9 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
-import com.example.sdrimsac_app.ViewModel.CashViewModel
+import com.example.sdrimsac_app.viewModel.CashViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.ShopViewModel
+import com.example.sdrimsac_app.viewModel.ShopViewModel
 import androidx.activity.ComponentActivity
 
 

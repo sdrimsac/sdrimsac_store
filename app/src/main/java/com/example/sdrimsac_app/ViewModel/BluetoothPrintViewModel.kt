@@ -1,4 +1,4 @@
-    package com.example.sdrimsac_app.ViewModel
+    package com.example.sdrimsac_app.viewModel
 
     import android.Manifest
     import android.bluetooth.BluetoothAdapter
@@ -26,8 +26,8 @@
     import java.util.*
     import java.io.ByteArrayOutputStream
     import kotlinx.coroutines.delay
-    import com.example.sdrimsac_app.ui.configurations.print.pdf.PdfPrintHelper
-    import com.example.sdrimsac_app.ui.configurations.print.pdf.PdfPrintHelper.PaperWidth as PdfPaperWidth
+    import com.example.sdrimsac_app.ui.print.pdf.PdfPrintHelper
+    import com.example.sdrimsac_app.ui.print.pdf.PdfPrintHelper.PaperWidth as PdfPaperWidth
 
     data class PrinterDevice(
         val name: String,

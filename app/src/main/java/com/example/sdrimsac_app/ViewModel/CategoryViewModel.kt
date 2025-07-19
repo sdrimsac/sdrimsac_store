@@ -1,4 +1,4 @@
-package com.example.sdrimsac_app.ViewModel
+package com.example.sdrimsac_app.viewModel
 
 import android.util.Log
 import androidx.lifecycle.LiveData
@@ -13,10 +13,16 @@ import kotlinx.coroutines.launch
 class CategoryViewModel : ViewModel() {
     private val _categories = MutableLiveData<List<Category>>()
     val categories: LiveData<List<Category>> get() = _categories
+    private val _isLoading = MutableLiveData<Boolean>()
+    val isLoading: LiveData<Boolean> get() = _isLoading
+    private val _error = MutableLiveData<String?>()
+    val error: LiveData<String?> get() = _error
 
     fun RecordCategories(token: String, fqdn: String) {
         Log.d("CategoryViewModel", "Token recibido: $token")
-        Log.d("CategoryViewModel", "Subdominio usado: $fqdn")//
+        Log.d("CategoryViewModel", "Subdominio usado: $fqdn")
+        _isLoading.value = true
+        _error.value = null
         val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
         viewModelScope.launch {
             try {
@@ -26,10 +32,14 @@ class CategoryViewModel : ViewModel() {
                     _categories.value = response.body()?.data ?: emptyList()
                     Log.d("PersonViewModel", "Respuesta exitosa: ${response.body()}")
                 } else {
+                    _error.value = "Error al cargar Categoria: ${response.code()}"
                     Log.e("PersonViewModel", "Error HTTP: ${response.code()} - ${response.errorBody()?.string()}")
                 }
             } catch (e: Exception) {
+                _error.value = "Error de conexion: ${e.message}"
                 Log.e("PersonViewModel", "Excepción al llamar API: ${e.message}", e)
+            } finally {
+                _isLoading.value = false
             }
         }
     }

@@ -3,7 +3,6 @@ package com.example.sdrimsac_app.ui.maintenance.unit_types
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,17 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tag
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.compose.runtime.Composable
@@ -59,7 +48,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -69,138 +57,64 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.ViewModel.UnitViewModel
+import com.example.sdrimsac_app.viewModel.UnitViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.pointer.pointerInput
+import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
+import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
-import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
-import com.example.sdrimsac_app.ui.maintenance.brands.BrandsForm
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 
 
 @Composable
-fun unitsScreen(navController: NavHostController, UnitViewModel: UnitViewModel = viewModel()) {
-
+fun UnitsScreen(navController: NavHostController, unitViewModel: UnitViewModel = viewModel()) {
     val context = LocalContext.current
     var searchText by remember { mutableStateOf("") }
-    var openForm by remember { mutableStateOf(false) }
-    var formKey by remember { mutableStateOf(0) }
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
-
     fun recargarUnit() {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
         val token = prefs.getString("token", null)
         val fqdn = getSavedFqdn(context)
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            UnitViewModel.RecordUnit(token, fqdn)
+            unitViewModel.RecordUnit(token, fqdn)
         }
     }
-    val unit_types by UnitViewModel.unit_types.observeAsState(emptyList())
+    val unitTypes by unitViewModel.unitType.observeAsState(emptyList())
+    val isLoadings by unitViewModel.isLoading.observeAsState(false)
+    val error by unitViewModel.error.observeAsState()
 
-    val filteredUnit = unit_types.filter {
-        it.symbol?.contains(searchText, ignoreCase = true) == true
+    val filteredUnit = unitTypes.filter {
+        it.symbol.contains(searchText, ignoreCase = true) == true
 
     }
-
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
         val token = prefs.getString("token", null)
         val fqdn = getSavedFqdn(context)
         Log.d("category", "Token obtenido en LaunchedEffect: $token")
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            UnitViewModel.RecordUnit(token, fqdn)
+            unitViewModel.RecordUnit(token, fqdn)
         } else {
             Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
         }
     }
-
-    val fqdn = getSavedFqdn(context) ?: ""
-
-    // Nuevo estado para controlar el tiempo de carga
-    var isLoading by remember { mutableStateOf(true) }
-    var isDataLoaded by remember { mutableStateOf(false) }
-    var retryTrigger by remember { mutableStateOf(0) }
-
-    // Efecto para manejar la carga y reintentos
-    LaunchedEffect(retryTrigger) {
-        isLoading = true
-        isDataLoaded = false
-
-        try {
-            token?.let { t ->
-                UnitViewModel.RecordUnit(t, fqdn)
-            }
-
-            // Esperar mientras la lista esté vacía (hasta 3 segundos)
-            withTimeoutOrNull(3000) {
-                while(filteredUnit.isEmpty()) {
-                    delay(100)
-                }
-            }
-
-            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
-            isDataLoaded = true
-        } catch (e: Exception) {
-            Log.e("UnitsScreen", "Error: ${e.message}")
-        } finally {
-            isLoading = false
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
     ) {
-        // Encabezado
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Unidad de Medida",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = ImageVector.vectorResource(id = R.drawable.ruler),
-                    contentDescription = "Unidad de Medida",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
-
+        // Encabezado reutilizable
+        AppHeader(
+            title = "Unidad de Medida",
+            icon = ImageVector.vectorResource(id = R.drawable.ruler),
+            navController = navController
+        )
         Spacer(modifier = Modifier.height(10.dp))
-
         // Fila de búsqueda y botón
         Row(
             modifier = Modifier
@@ -257,7 +171,6 @@ fun unitsScreen(navController: NavHostController, UnitViewModel: UnitViewModel =
                     onSearch = { /* Acción al presionar buscar */ }
                 )
             )
-
             //Spacer(modifier = Modifier.width(8.dp))
 
             //Button(
@@ -293,128 +206,122 @@ fun unitsScreen(navController: NavHostController, UnitViewModel: UnitViewModel =
             //    }
             //}
         }
-
         Spacer(modifier = Modifier.height(10.dp))
+        when {
+            isLoadings -> {
+                LoadingDataCard()
+            }
+            error != null -> {
+                ErrorViewSin(errorMessage = error)
+            }
+            filteredUnit.isEmpty() -> {
+                EmptyListMessage(itemName = "Unidad de Medida")
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(vertical = 8.dp)
+                ) {
+                    items(filteredUnit) { unit ->
+                        var isPressed by remember { mutableStateOf(false) }
 
-        if (isLoading) {
-            LoadingDataCard()
-        } else {
-            when {
-                // 1. Si hay datos: mostra lista
-                filteredUnit.isNotEmpty() -> {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(vertical = 8.dp)
-                    ) {
-                        items(filteredUnit) { unit ->
-                            var isPressed by remember { mutableStateOf(false) }
-
-                            Surface(
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .scale(if (isPressed) 0.95f else 1f)
+                                .alpha(if (isPressed) 0.8f else 1f)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { /* Acción al hacer clic */ }
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onPress = {
+                                            isPressed = true
+                                            tryAwaitRelease()
+                                            isPressed = false
+                                        }
+                                    )
+                                },
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isPressed) Color(0xFFF8F9FA) else Color.White,
+                            shadowElevation = if (isPressed) 2.dp else 8.dp,
+                            tonalElevation = 2.dp
+                        ) {
+                            Row(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .scale(if (isPressed) 0.95f else 1f)
-                                    .alpha(if (isPressed) 0.8f else 1f)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null
-                                    ) { /* Acción al hacer clic */ }
-                                    .pointerInput(Unit) {
-                                        detectTapGestures(
-                                            onPress = {
-                                                isPressed = true
-                                                tryAwaitRelease()
-                                                isPressed = false
-                                            }
-                                        )
-                                    },
-                                shape = RoundedCornerShape(20.dp),
-                                color = if (isPressed) Color(0xFFF8F9FA) else Color.White,
-                                shadowElevation = if (isPressed) 2.dp else 8.dp,
-                                tonalElevation = 2.dp
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(24.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.weight(1f),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.weight(1f),
-                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        // Icon container with full ID
-                                        Box(
-                                            modifier = Modifier
-                                                .size(56.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    brush = Brush.linearGradient(
-                                                        colors = listOf(
-                                                            Color(0xFF003366),
-                                                            Color(0xFF004080)
-                                                        )
+                                    // Icon container with full ID
+                                    Box(
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                brush = Brush.linearGradient(
+                                                    colors = listOf(
+                                                        Color(0xFF003366),
+                                                        Color(0xFF004080)
                                                     )
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = unit.id ?: "",
-                                                color = Color.White,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-
-                                        // Content with symbol and description
-                                        Column(
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Text(
-                                                text = unit.description ?: "",
-                                                fontSize = 17.sp,
-                                                color = Color(0xFF003366),
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                                lineHeight = 18.sp,
-                                                fontWeight = FontWeight.ExtraBold
-                                            )
-
-                                            // Symbol with badge style
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = Color(0xFF003366).copy(alpha = 0.1f),
-                                                modifier = Modifier.wrapContentWidth()
-                                            ) {
-                                                Text(
-                                                    text = unit.symbol ?: "",
-                                                    fontSize = 15.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = Color(0xFF003366),
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                                 )
-                                            }
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = unit.id ?: "",
+                                            color = Color.White,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+
+                                    // Content with symbol and description
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = unit.description ?: "",
+                                            fontSize = 17.sp,
+                                            color = Color(0xFF003366),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            lineHeight = 18.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+
+                                        // Symbol with badge style
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = Color(0xFF003366).copy(alpha = 0.1f),
+                                            modifier = Modifier.wrapContentWidth()
+                                        ) {
+                                            Text(
+                                                text = unit.symbol ?: "",
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF003366),
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
-                isDataLoaded && filteredUnit.isEmpty() -> {
-                    EmptyListMessage(itemName = "Unidad de Medida")
-                }
-                // 3. Si hubo error o timeout: mostrar opción de reintento
-                else -> {
-                    LoadingTimeoutCard(onRetry = { retryTrigger++ })
                 }
             }
         }

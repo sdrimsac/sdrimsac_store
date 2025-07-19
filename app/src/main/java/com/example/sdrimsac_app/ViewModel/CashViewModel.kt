@@ -1,10 +1,9 @@
-package com.example.sdrimsac_app.ViewModel
+package com.example.sdrimsac_app.viewModel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
-import com.example.sdrimsac_app.models.Items
 import com.example.sdrimsac_app.models.LocalOrden
 import androidx.compose.runtime.setValue
 import com.example.sdrimsac_app.models.ItemCash

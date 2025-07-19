@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,38 +19,28 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -69,101 +58,66 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.ViewModel.BluetoothPrintViewModel
-import com.example.sdrimsac_app.ViewModel.DocumentViewModel
-import com.example.sdrimsac_app.ViewModel.EthernetPrintViewModel
+import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
+import com.example.sdrimsac_app.viewModel.DocumentViewModel
+import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
 import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Documents
 import com.example.sdrimsac_app.ui.components.ActionButtonsSection
+import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
+import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
 import java.io.File
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
-import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
 import com.example.sdrimsac_app.ui.components.PrintErrorDialog
-import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
-fun ReceiptsInvoicesScreen(navController: NavController, DocumentViewModel: DocumentViewModel) {
+fun ReceiptsInvoicesScreen(navController: NavController, documentViewModel: DocumentViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
     ) {
-        // Encabezado
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+        AppHeader(
+            title = "Factura y Boleta",
+            icon = Icons.Default.Description,
+            navController = navController
+        )
 
-            // Contenedor para título e icono juntos
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Boletas y Facturas",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp)) // Espacio reducido entre texto e icono
-                Icon(
-                    imageVector = ImageVector.vectorResource(id = R.drawable.invoice), // Asegúrate de tener un recurso vectorial para el icono
-                    contentDescription = "Boletas y Facturas",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
-
-        InvoicesReceiptsScreen(DocumentViewModel = DocumentViewModel, navController = navController)
+        InvoicesReceiptsScreen(documentViewModel = documentViewModel, navController = navController)
     }
 }
 
 @Composable
 fun InvoicesReceiptsScreen (
-    DocumentViewModel: DocumentViewModel, navController: NavController
+    documentViewModel: DocumentViewModel, navController: NavController
 ) {
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
 
-    val pdfResponse by DocumentViewModel.pdfResponse.observeAsState()
+    val pdfResponse by documentViewModel.pdfResponse.observeAsState()
+    val isLoadings by documentViewModel.isLoading.observeAsState(false)
+    val error by documentViewModel.error.observeAsState()
     var showPdfDialog by remember { mutableStateOf(false) }
     var pdfFilePath by remember { mutableStateOf<String?>(null) }
     var printAfterDownload by remember { mutableStateOf(false) } // Nuevo estado
     var lastProcessedPdf by remember { mutableStateOf<ResponseBody?>(null) }
 
-    val documents by DocumentViewModel.documents.observeAsState(emptyList())
+    val documents by documentViewModel.documents.observeAsState(emptyList())
 
     // Obtener ViewModel de impresión
     val activity = context as ComponentActivity
@@ -201,14 +155,13 @@ fun InvoicesReceiptsScreen (
             }
         )
     }
-
     // Función para manejar la impresión
     fun handlePrint(doc: Documents) {
-        DocumentViewModel.resetPdfState() // Resetear antes de la solicitud
+        documentViewModel.resetPdfState() // Resetear antes de la solicitud
         printAfterDownload = true
 
         if (isBluetoothConnected) {
-            DocumentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+            documentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
         } else if (isEthernetConfigured) {
             // Llamar dentro de una corrutina
             coroutineScope.launch {
@@ -216,9 +169,8 @@ fun InvoicesReceiptsScreen (
                     val isReachable = withContext(Dispatchers.IO) {
                         ethernetViewModel.testBasicConnection()
                     }
-
                     if (isReachable) {
-                        DocumentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                        documentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
                     } else {
                         // Mostrar error
                         printErrorMessage = "La impresora Ethernet no responde"
@@ -232,19 +184,17 @@ fun InvoicesReceiptsScreen (
             }
         }
     }
-
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
         val token = prefs.getString("token", null)
         val fqdn = getSavedFqdn(context)
         Log.d("documents", "Token obtenido en LaunchedEffect: $token")
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            DocumentViewModel.RecordDocuments(token, fqdn)
+            documentViewModel.RecordDocuments(token, fqdn)
         } else {
             Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
         }
     }
-
     // Manejar respuesta PDF
     LaunchedEffect(pdfResponse) {
         if (pdfResponse != null && pdfResponse != lastProcessedPdf) {
@@ -269,11 +219,10 @@ fun InvoicesReceiptsScreen (
                 Log.e("InvoicesReceiptsScreen", "Error processing PDF", e)
             } finally {
                 // Resetear el estado del ViewModel después de procesar
-                DocumentViewModel.resetPdfState()
+                documentViewModel.resetPdfState()
             }
         }
     }
-
     // Resetear al cerrar el diálogo
     if (showPdfDialog && pdfFilePath != null) {
         PdfTicketDialog(
@@ -281,7 +230,7 @@ fun InvoicesReceiptsScreen (
             onDismiss = {
                 showPdfDialog = false
                 pdfFilePath = null
-                DocumentViewModel.resetPdfState()
+                documentViewModel.resetPdfState()
                 // Opcional: Eliminar el archivo temporal
 //                try {
 //                    File(pdfFilePath!!).delete()
@@ -291,7 +240,6 @@ fun InvoicesReceiptsScreen (
             }
         )
     }
-
     // Estado para rastrear si estamos en esta pantalla
     var isScreenActive by remember { mutableStateOf(true) }
 
@@ -301,41 +249,9 @@ fun InvoicesReceiptsScreen (
         onDispose {
             isScreenActive = false
             // Resetear el estado del ViewModel al salir de la pantalla
-            DocumentViewModel.resetPdfState()
+            documentViewModel.resetPdfState()
         }
     }
-
-    // Nuevo estado para controlar el tiempo de carga
-    var isLoading by remember { mutableStateOf(true) }
-    var isDataLoaded by remember { mutableStateOf(false) }
-    var retryTrigger by remember { mutableStateOf(0)}
-
-    // Efecto para manejar la carga y reintentos
-    LaunchedEffect(retryTrigger) {
-        isLoading = true
-        isDataLoaded = false
-
-        try {
-            token?.let { t ->
-                DocumentViewModel.RecordDocuments(t, fqdn)
-            }
-
-            // Esperar mientras la lista este vacía (hasta 3 segundos)
-            withTimeoutOrNull(3000) {
-                while(documents.isEmpty()) {
-                    delay(100)
-                }
-            }
-
-            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
-            isDataLoaded = true
-        } catch (e: Exception) {
-            Log.e("InvoicesReceiptsScreen", "Error: ${e.message}")
-        } finally {
-            isLoading = false
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -343,31 +259,29 @@ fun InvoicesReceiptsScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (isLoading) {
-            LoadingDataCard()
-        } else {
-            when {
-                // 1. Si hay datos: mostrar lista
-                documents.isNotEmpty() -> {
-                    LazyColumn {
-                        items(documents) { doc ->
-                            DocumentCard(
-                                doc = doc,
-                                DocumentViewModel = DocumentViewModel,
-                                fqdn = fqdn,
-                                token = token,
-                                onPrintClick = { handlePrint(doc) }
-                            )
-                        }
+        when {
+            isLoadings -> {
+                LoadingDataCard()
+            }
+            error != null -> {
+                ErrorViewSin(
+                    errorMessage = error,
+                )
+            }
+            documents.isEmpty() -> {
+                EmptyListMessage(itemName = "Comprobante de Pago Electrónico")
+            }
+            else -> {
+                LazyColumn {
+                    items(documents) { doc ->
+                        DocumentCard(
+                            doc = doc,
+                            documentViewModel = documentViewModel,
+                            fqdn = fqdn,
+                            token = token,
+                            onPrintClick = { handlePrint(doc) }
+                        )
                     }
-                }
-                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
-                isDataLoaded && documents.isEmpty() -> {
-                    EmptyListMessage(itemName = "Comprobante de Pago Electrónico")
-                }
-                // 3. Si hubo error o timeout: mostrar opción de reintento
-                else -> {
-                    LoadingTimeoutCard(onRetry = { retryTrigger++})
                 }
             }
         }
@@ -377,7 +291,7 @@ fun InvoicesReceiptsScreen (
 @Composable
 fun DocumentCard(
     doc: Documents,
-    DocumentViewModel: DocumentViewModel,
+    documentViewModel: DocumentViewModel,
     fqdn: String,
     token: String? = null,
     onPrintClick: () -> Unit // Nuevo parámetro
@@ -387,7 +301,7 @@ fun DocumentCard(
     var isProcessing by remember { mutableStateOf(false) }
 
     // Observar el estado de pdfResponse para resetear isProcessing
-    val pdfResponse by DocumentViewModel.pdfResponse.observeAsState()
+    val pdfResponse by documentViewModel.pdfResponse.observeAsState()
     LaunchedEffect(pdfResponse) {
         isProcessing = false
     }
@@ -445,7 +359,7 @@ fun DocumentCard(
                     onPdfClick = {
                         if (!isProcessing) {
                             isProcessing = true
-                            DocumentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                            documentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
                         }
                     },
                     onOptionsClick = { showOptionsDialog = true },
@@ -536,7 +450,7 @@ private fun CustomerInfoSection(doc: Documents) {
                 )
             }
 
-            if (!doc.customer_number.isNullOrEmpty()) {
+            if (doc.customer_number.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically

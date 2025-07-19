@@ -8,8 +8,6 @@ import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import java.io.File
@@ -17,10 +15,7 @@ import android.os.Environment
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -40,6 +35,33 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -48,6 +70,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
+import androidx.core.graphics.createBitmap
 
 @Composable
 fun PdfTicketDialog(pdfFilePath: String, onDismiss: () -> Unit) {
@@ -56,9 +79,8 @@ fun PdfTicketDialog(pdfFilePath: String, onDismiss: () -> Unit) {
     var isLoading by remember { mutableStateOf(true) }
     var isDownloading by remember { mutableStateOf(false) }
     var hasStoragePermission by remember { mutableStateOf(false) }
-
     // Estados para zoom y pan
-    var scale by remember { mutableStateOf(1f) }
+    var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
 
     val transformableState = rememberTransformableState { zoomChange, offsetChange, _ ->
@@ -72,13 +94,12 @@ fun PdfTicketDialog(pdfFilePath: String, onDismiss: () -> Unit) {
             val fileDescriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
             val renderer = PdfRenderer(fileDescriptor)
             val page = renderer.openPage(0)
-
             // Crear bitmap con mejor calidad
             val scale = 3f // Mayor calidad para zoom
             val width = (page.width * scale).toInt()
             val height = (page.height * scale).toInt()
 
-            val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val bmp = createBitmap(width, height)
             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
 
             page.close()
@@ -130,52 +151,16 @@ fun PdfTicketDialog(pdfFilePath: String, onDismiss: () -> Unit) {
             isDownloading = false
         }
     }
-
-    // Launcher para solicitar permisos
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        hasStoragePermission = isGranted
-        if (isGranted) {
-            kotlinx.coroutines.MainScope().launch {
-                copiarPdfADescargas()
-            }
-        } else {
-            Toast.makeText(context, "Se necesita permiso de almacenamiento para descargar", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    fun handleDownload() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Android 13+ - descargar directamente
-            kotlinx.coroutines.MainScope().launch {
-                copiarPdfADescargas()
-            }
-        } else {
-            // Android 12 y anteriores - verificar permisos
-            if (hasStoragePermission) {
-                kotlinx.coroutines.MainScope().launch {
-                    copiarPdfADescargas()
-                }
-            } else {
-                permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            }
-        }
-    }
-
     fun resetZoom() {
         scale = 1f
         offset = Offset.Zero
     }
-
     fun zoomIn() {
         scale = min(scale * 1.5f, 5f)
     }
-
     fun zoomOut() {
         scale = max(scale / 1.5f, 0.5f)
     }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(

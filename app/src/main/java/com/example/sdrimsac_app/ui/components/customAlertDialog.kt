@@ -322,3 +322,50 @@ fun ErrorView(
         }
     }
 }
+
+@Composable
+fun ErrorViewSin(
+    title: String = "Error al cargar los datos",
+    errorMessage: String? = null,
+    icon: ImageVector = Icons.Default.Error,
+    iconTint: Color = Color.Red,
+    titleColor: Color = Color.Red,
+    messageColor: Color = Color(0xFF073f68),
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(24.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(48.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = title,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = titleColor
+            )
+
+            if (!errorMessage.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = errorMessage,
+                    fontSize = 14.sp,
+                    color = messageColor,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}

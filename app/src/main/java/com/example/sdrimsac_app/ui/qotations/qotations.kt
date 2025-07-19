@@ -56,17 +56,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.ViewModel.BluetoothPrintViewModel
-import com.example.sdrimsac_app.ViewModel.EthernetPrintViewModel
-import com.example.sdrimsac_app.ViewModel.QotationsViewModel
+import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
+import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
+import com.example.sdrimsac_app.viewModel.QotationsViewModel
 import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Qotations
 import com.example.sdrimsac_app.ui.components.ActionButtonsSection
+import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
+import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
 import com.example.sdrimsac_app.ui.components.PrintErrorDialog
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
@@ -79,88 +81,39 @@ import okhttp3.ResponseBody
 import java.io.File
 
 @Composable
-fun QotationsScreen(navController: NavHostController, QotationsViewModel: QotationsViewModel) {
+fun QotationsScreen(navController: NavHostController, qotationsViewModel: QotationsViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
     ) {
-        // Encabezado
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            // Contenedor para título e icono juntos
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "COTIZACIÓN",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Default.ShoppingBasket,
-                    contentDescription = "Cotización",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
-
-        // Card decorativo o para Tabs (opcional)
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 0.dp, vertical = 0.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF003366)),
-            shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
-        ) {
-            // puedes colocar tabs o filtros aquí si deseas
-        }
-
+        AppHeader(
+            title = "Cotización",
+            icon = Icons.Default.ShoppingBasket,
+            navController = navController
+        )
         Spacer(modifier = Modifier.height(10.dp))
-
-        QotationsCardScreen(QotationsViewModel = QotationsViewModel, navController = navController)
-
+        QotationsCardScreen(qotationsViewModel = qotationsViewModel, navController = navController)
     }
-
 }
 
 @Composable
 fun QotationsCardScreen (
-    QotationsViewModel: QotationsViewModel, navController: NavController
+    qotationsViewModel: QotationsViewModel, navController: NavController
 ) {
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
 
-    val pdfResponse by QotationsViewModel.pdfResponse.observeAsState()
+    val pdfResponse by qotationsViewModel.pdfResponse.observeAsState()
+    val isLoadings by qotationsViewModel.isLoading.observeAsState(false)
+    val error by qotationsViewModel.error.observeAsState()
     var showPdfDialog by remember { mutableStateOf(false) }
     var pdfFilePath by remember { mutableStateOf<String?>(null) }
     var printAfterDownload by remember { mutableStateOf(false) }
     var lastProcessedPdf by remember { mutableStateOf<ResponseBody?>(null) }
 
-    val qotations by QotationsViewModel.qotations.observeAsState(emptyList())
+    val qotations by qotationsViewModel.qotations.observeAsState(emptyList())
 
     // Obtener ViewModel de impresión
     val activity = context as ComponentActivity
@@ -201,11 +154,11 @@ fun QotationsCardScreen (
 
     // Función para manejar la impresión
     fun handlePrint(doc: Qotations) {
-        QotationsViewModel.resetPdfState() // Resetear antes de la solicitud
+        qotationsViewModel.resetPdfState() // Resetear antes de la solicitud
         printAfterDownload = true
 
         if (isBluetoothConnected) {
-            QotationsViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+            qotationsViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
         } else if (isEthernetConfigured) {
             // Llamar dentro de una corrutina
             coroutineScope.launch {
@@ -215,7 +168,7 @@ fun QotationsCardScreen (
                     }
 
                     if (isReachable) {
-                        QotationsViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                        qotationsViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
                     } else {
                         // Mostrar error
                         printErrorMessage = "La impresora Ethernet no responde"
@@ -236,7 +189,7 @@ fun QotationsCardScreen (
         val fqdn = getSavedFqdn(context)
         Log.d("cotizacion", "Token obtenido en LaunchedEffect: $token")
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            QotationsViewModel.RecordQotations(token, fqdn)
+            qotationsViewModel.RecordQotations(token, fqdn)
         } else {
             Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
         }
@@ -266,7 +219,7 @@ fun QotationsCardScreen (
                 Log.e("InvoicesReceiptsScreen", "Error processing PDF", e)
             } finally {
                 // Resetear el estado del ViewModel después de procesar
-                QotationsViewModel.resetPdfState()
+                qotationsViewModel.resetPdfState()
             }
         }
     }
@@ -278,7 +231,7 @@ fun QotationsCardScreen (
             onDismiss = {
                 showPdfDialog = false
                 pdfFilePath = null
-                QotationsViewModel.resetPdfState()
+                qotationsViewModel.resetPdfState()
                 // Opcional: Eliminar el archivo temporal
 //                try {
 //                    File(pdfFilePath!!).delete()
@@ -288,7 +241,6 @@ fun QotationsCardScreen (
             }
         )
     }
-
     // Estado para rastrear si estamos en esta pantalla
     var isScreenActive by remember { mutableStateOf(true) }
 
@@ -298,41 +250,9 @@ fun QotationsCardScreen (
         onDispose {
             isScreenActive = false
             // Resetear el estado del ViewModel al salir de la pantalla
-            QotationsViewModel.resetPdfState()
+            qotationsViewModel.resetPdfState()
         }
     }
-
-    // Nuevo estado para controlar el tiempo de carga
-    var isLoading by remember { mutableStateOf(true) }
-    var isDataLoaded by remember { mutableStateOf(false) }
-    var retryTrigger by remember { mutableStateOf(0) }
-
-    // Efecto para manejar la carga y reintentos
-    LaunchedEffect(retryTrigger) {
-        isLoading = true
-        isDataLoaded = false
-
-        try {
-            token?.let { t ->
-                QotationsViewModel.RecordQotations(t, fqdn)
-            }
-
-            // Esperar mientras la lista esté vacía (hasta 3 segundos)
-            withTimeoutOrNull(3000) {
-                while(qotations.isEmpty()) {
-                    delay(100)
-                }
-            }
-
-            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
-            isDataLoaded = true
-        } catch (e: Exception) {
-            Log.e("QotationsScreen", "Error: ${e.message}")
-        } finally {
-            isLoading = false
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -340,32 +260,29 @@ fun QotationsCardScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (isLoading) {
-            LoadingDataCard()
-        } else {
-            when {
-                // 1. Sí hay datos: mostrar lista
-                qotations.isNotEmpty() -> {
-                    LazyColumn {
-                        items(qotations) { doc ->
-                            QotationCard(
-                                doc = doc,
-                                QotationsViewModel = QotationsViewModel,
-                                fqdn = fqdn,
-                                token = token,
-                                onPrintClick = { handlePrint(doc) }
-                            )
-                        }
+        when {
+            isLoadings -> {
+                LoadingDataCard()
+            }
+            error != null -> {
+                ErrorViewSin(
+                    errorMessage = error,
+                )
+            }
+            qotations.isEmpty() -> {
+                EmptyListMessage(itemName = "Cotización")
+            }
+            else -> {
+                LazyColumn {
+                    items(qotations) { doc ->
+                        QotationCard(
+                            doc = doc,
+                            qotationsViewModel = qotationsViewModel,
+                            fqdn = fqdn,
+                            token = token,
+                            onPrintClick = { handlePrint(doc) }
+                        )
                     }
-                }
-                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
-                isDataLoaded && qotations.isEmpty() -> {
-                    EmptyListMessage(itemName = "Cotización")
-                }
-
-                // 3. Si hubo error o timeout: mostrar opción de reintento
-                else -> {
-                    LoadingTimeoutCard(onRetry = { retryTrigger++})
                 }
             }
         }
@@ -375,7 +292,7 @@ fun QotationsCardScreen (
 @Composable
 fun QotationCard(
     doc: Qotations,
-    QotationsViewModel: QotationsViewModel,
+    qotationsViewModel: QotationsViewModel,
     fqdn: String,
     token: String? = null,
     onPrintClick: () -> Unit
@@ -385,7 +302,7 @@ fun QotationCard(
     var isProcessing by remember { mutableStateOf(false) }
 
     // Observar el estado de pdfResponse para resetear isProcessing
-    val pdfResponse by QotationsViewModel.pdfResponse.observeAsState()
+    val pdfResponse by qotationsViewModel.pdfResponse.observeAsState()
     LaunchedEffect(pdfResponse) {
         isProcessing = false
     }
@@ -445,7 +362,7 @@ fun QotationCard(
                     onPdfClick = {
                         if (!isProcessing) {
                             isProcessing = true
-                            QotationsViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                            qotationsViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
                         }
                     },
                     onOptionsClick  = { showOptionsDialog = true },
@@ -716,5 +633,3 @@ private fun OptionsDialog(
         modifier = Modifier.wrapContentHeight()
     )
 }
-
-

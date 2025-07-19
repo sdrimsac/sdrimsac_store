@@ -3,6 +3,7 @@ package com.example.sdrimsac_app.ui.items.product
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +52,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.ItemTablesViewModel
+import com.example.sdrimsac_app.viewModel.ItemTablesViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.ItemUnitTypes
 import com.example.sdrimsac_app.models.ItemsForm
@@ -59,12 +60,14 @@ import com.example.sdrimsac_app.ui.items.product.tabs.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
-import com.example.sdrimsac_app.ViewModel.ItemsSaveViewModel
+import com.example.sdrimsac_app.viewModel.ItemsSaveViewModel
 import com.example.sdrimsac_app.models.Configuration
+import com.example.sdrimsac_app.ui.components.AppHeader
 import kotlinx.coroutines.launch
 
 
 // Estados para todas las pestañas
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTablesViewModel = viewModel(), token: String) {
 
@@ -172,7 +175,11 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
             .fillMaxSize()
             .background(Color.White)
     ) {
-        CreateProductHeader(navController)
+        AppHeader(
+            title = "Crear Producto",
+            icon = Icons.Default.Add,
+            navController = navController,
+        )
         ProductCreationTabs(
             tabs = tabs,
             selectedTab = selectedTab,
@@ -380,6 +387,7 @@ fun CreateProductHeader(navController: NavController) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ProductCreationTabs(
     tabs: List<String>,

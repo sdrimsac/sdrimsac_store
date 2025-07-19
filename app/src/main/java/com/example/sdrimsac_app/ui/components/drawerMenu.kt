@@ -60,7 +60,7 @@ fun DrawerMenu(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.logo_empresa),
+                        painter = painterResource(id = R.drawable.yape),
                         contentDescription = "Logo",
                         modifier = Modifier.size(60.dp)
                     )

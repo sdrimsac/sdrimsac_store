@@ -20,21 +20,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.CurrencyExchange
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,19 +48,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.ViewModel.BanksFormEditViewModel
-import com.example.sdrimsac_app.ViewModel.BanksViewModel
+import com.example.sdrimsac_app.viewModel.BanksFormEditViewModel
+import com.example.sdrimsac_app.viewModel.BanksViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Banks
+import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
+import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
-import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BanksScreen(navController: NavController, BanksViewModel: BanksViewModel = viewModel()) {
+fun BanksScreen(navController: NavController, banksViewModel: BanksViewModel = viewModel()) {
 
     var showEditModal by remember { mutableStateOf(false) }
     var selectedBanksId by remember { mutableStateOf("") }
@@ -72,7 +68,7 @@ fun BanksScreen(navController: NavController, BanksViewModel: BanksViewModel = v
     val context = LocalContext.current
     val searchText by remember { mutableStateOf("")}
     var openForm by remember { mutableStateOf(false) }
-    var formKey by remember { mutableStateOf(0) }
+    var formKey by remember { mutableIntStateOf(0) }
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
 
@@ -81,11 +77,13 @@ fun BanksScreen(navController: NavController, BanksViewModel: BanksViewModel = v
         val token = prefs.getString("token", null)
         val fqdn = getSavedFqdn(context)
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            BanksViewModel.RecordBanks(token, fqdn)
+            banksViewModel.RecordBanks(token, fqdn)
         }
     }
 
-    val banks by BanksViewModel.banks.observeAsState(emptyList())
+    val banks by banksViewModel.banks.observeAsState(emptyList())
+    val isLoadings by banksViewModel.isLoading.observeAsState(false)
+    val error by banksViewModel.error.observeAsState()
 
     val filteredBanks = banks.filter {
         it.description.contains(searchText, ignoreCase = true) == true
@@ -97,104 +95,21 @@ fun BanksScreen(navController: NavController, BanksViewModel: BanksViewModel = v
         val fqdn = getSavedFqdn(context)
         Log.d("Banks", "Token obtenido en LaunchedEffect: $token")
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            BanksViewModel.RecordBanks(token, fqdn)
+            banksViewModel.RecordBanks(token, fqdn)
         } else {
             Log.e("BanksScreen", "Token o fqdn no encontrado o vacío en LaunchedEffect")
         }
     }
-
-    val fqdn = getSavedFqdn(context) ?: ""
-
-    // Nuevo estado para controlar el tiempo de carga
-    var isLoading by remember { mutableStateOf(true) }
-    var isDataLoaded by remember { mutableStateOf(false) }
-    var retryTrigger by remember { mutableStateOf(0) }
-
-    LaunchedEffect(retryTrigger) {
-        isLoading = true
-        isDataLoaded = false
-
-        try {
-            token?.let { t ->
-                BanksViewModel.RecordBanks(t, fqdn)
-            }
-
-            // Esperar mientras la lista esté vacío (hasta 3 segundos)
-            withTimeoutOrNull(3000) {
-                while(banks.isEmpty()) {
-                    delay(100)
-                }
-            }
-
-            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
-            isDataLoaded = true
-        } catch (e: Exception) {
-            Log.e("BanksScreen", "Error: ${e.message}")
-        } finally {
-            isLoading = false
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
     ) {
-        // Encabezado
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Bancos",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Default.CurrencyExchange,
-                    contentDescription = "Bancos",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(RoundedCornerShape(25.dp))
-                    .background(Color.White)
-                    .clickable { formKey++; openForm = true },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Nuevo Marca",
-                    tint = Color(0xFF003366),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
+        AppHeader(
+            title = "Bancos",
+            icon = Icons.Default.AccountBalance,
+            navController = navController
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -204,35 +119,34 @@ fun BanksScreen(navController: NavController, BanksViewModel: BanksViewModel = v
                 .padding(vertical = 0.dp)
                 .padding(horizontal = 16.dp)
         ) {
-            if (isLoading) {
-                LoadingDataCard()
-            } else {
-                when {
-                    filteredBanks.isNotEmpty() -> {
-                        // Lista de bancos
-                        LazyColumn {
-                            items(banks) { bank ->
-                                BankCard(
-                                    bank = bank,
-                                    onEditClick = { selectedBank ->
-                                        selectedBanksId = bank.id.toString()
-                                        showEditModal = true
-                                    })
-                                Spacer(modifier = Modifier.height(1.dp))
-                            }
+            when {
+                isLoadings -> {
+                    LoadingDataCard()
+                }
+                error != null -> {
+                    ErrorViewSin(
+                        errorMessage = error,
+                    )
+                }
+                filteredBanks.isEmpty() -> {
+                    EmptyListMessage(itemName = "Bancos")
+                }
+                else -> {
+                    LazyColumn {
+                        items(filteredBanks) { bank ->
+                            BankCard(
+                                bank = bank,
+                                onEditClick = { selectedBank ->
+                                    selectedBanksId = bank.id.toString()
+                                    showEditModal = true
+                                })
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
-                    }
-                    isDataLoaded && filteredBanks.isEmpty() -> {
-                        EmptyListMessage(itemName = "Banco")
-                    }
-                    else -> {
-                        LoadingTimeoutCard(onRetry = { retryTrigger++ })
                     }
                 }
             }
         }
     }
-
     if (openForm) {
         BanksForm(
             token = token ?: "",

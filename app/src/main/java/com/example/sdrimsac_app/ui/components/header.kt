@@ -56,10 +56,9 @@ fun RightLogoHeader(
                     modifier = Modifier.size(iconSize * 0.8f)
                 )
             }
-
             // Logo alineado a la derecha
             Image(
-                painter = painterResource(id = R.drawable.logo_empresa),
+                painter = painterResource(id = R.drawable.yape),
                 contentDescription = "Logo de la empresa",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier

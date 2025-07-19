@@ -3,12 +3,8 @@ package com.example.sdrimsac_app.ui.invoice.sales_note
 import android.content.Context
 import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,41 +19,25 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,109 +50,70 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.ViewModel.BluetoothPrintViewModel
-import com.example.sdrimsac_app.ViewModel.EthernetPrintViewModel
-import com.example.sdrimsac_app.ViewModel.SaleNoteViewModel
+import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
+import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
+import com.example.sdrimsac_app.viewModel.SaleNoteViewModel
 import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.SaleNotes
 import com.example.sdrimsac_app.ui.components.ActionButtonsSection
+import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
+import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
-import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
 import com.example.sdrimsac_app.ui.components.PrintErrorDialog
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ResponseBody
 import java.io.File
 
 @Composable
-fun SalesNoteScreen(navController: NavController, SaleNoteViewModel: SaleNoteViewModel) {
+fun SalesNoteScreen(navController: NavController, saleNoteViewModel: SaleNoteViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFC4C3B9))
     ) {
-        // Encabezado
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF003366))
-                .padding(vertical = 16.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Regresar",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            // Contenedor para título e icono juntos
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Nota de Venta",
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(8.dp)) // Espacio reducido entre texto e icono
-                Icon(
-                    imageVector = Icons.Default.Description, // Asegúrate de tener un recurso vectorial para el icono
-                    contentDescription = "Nota de Crédito",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
-
-        SalesNoteCardScreen(SaleNoteViewModel = SaleNoteViewModel, navController = navController)
+        AppHeader(
+            title = "Notas de Ventas",
+            icon = Icons.Default.Description,
+            navController = navController
+        )
+        SalesNoteCardScreen(saleNoteViewModel = saleNoteViewModel, navController = navController)
     }
 }
 
 @Composable
 fun SalesNoteCardScreen (
-    SaleNoteViewModel: SaleNoteViewModel, navController: NavController
+    saleNoteViewModel: SaleNoteViewModel, navController: NavController
 ) {
     val context = LocalContext.current
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
 
-    val pdfResponse by SaleNoteViewModel.pdfResponse.observeAsState()
+    val pdfResponse by saleNoteViewModel.pdfResponse.observeAsState()
+    val isLoadings by saleNoteViewModel.isLoading.observeAsState(false)
+    val error by saleNoteViewModel.error.observeAsState()
     var showPdfDialog by remember { mutableStateOf(false) }
     var pdfFilePath by remember { mutableStateOf<String?>(null) }
     var printAfterDownload by remember { mutableStateOf(false) } // Nuevo estado
     var lastProcessedPdf by remember { mutableStateOf<ResponseBody?>(null) }
 
-    val saleNotes by SaleNoteViewModel.saleNotes.observeAsState(emptyList())
+    val saleNotes by saleNoteViewModel.saleNotes.observeAsState(emptyList())
 
     // Obtener ViewModel es impresión
     val activity = context as ComponentActivity
@@ -213,11 +154,11 @@ fun SalesNoteCardScreen (
 
     // Función para manejar la impresión
     fun handlePrint(doc: SaleNotes) {
-        SaleNoteViewModel.resetPdfState() // Resetear antes de la solicitud
+        saleNoteViewModel.resetPdfState() // Resetear antes de la solicitud
         printAfterDownload = true
 
         if (isBluetoothConnected) {
-            SaleNoteViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+            saleNoteViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
         } else if (isEthernetConfigured) {
             //Llamar dentro de una corrutina
             coroutineScope.launch {
@@ -225,9 +166,8 @@ fun SalesNoteCardScreen (
                     val isReachable = withContext(Dispatchers.IO) {
                         ethernetViewModel.testBasicConnection()
                     }
-
                     if (isReachable) {
-                        SaleNoteViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                        saleNoteViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
                     } else {
                         printErrorMessage = "No se puede conectar a la impresora Ethernet."
                         showPrintErrorDialog = true
@@ -247,7 +187,7 @@ fun SalesNoteCardScreen (
         val fqdn = getSavedFqdn(context)
         Log.d("documents", "Token obtenido en LaunchedEffect: $token")
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            SaleNoteViewModel.RecordSaleNotes(token, fqdn)
+            saleNoteViewModel.RecordSaleNotes(token, fqdn)
         } else {
             Log.e("SalesNoteScreen", "Token o fqdn no están disponibles")
         }
@@ -276,7 +216,7 @@ fun SalesNoteCardScreen (
             } catch (e: Exception) {
                 Log.e("SalesNoteScreen", "Error procesando PDF: ${e.message}")
             } finally {
-                SaleNoteViewModel.resetPdfState() // Resetear el estado del PDF después de procesarlo
+                saleNoteViewModel.resetPdfState() // Resetear el estado del PDF después de procesarlo
             }
         }
     }
@@ -288,7 +228,7 @@ fun SalesNoteCardScreen (
             onDismiss = {
                 showPdfDialog = false
                 pdfFilePath = null
-                SaleNoteViewModel.resetPdfState()
+                saleNoteViewModel.resetPdfState()
                 // Opcional: Eliminar el archivo temporal
 //                try {
 //                    File(pdfFilePath!!).delete()
@@ -308,73 +248,40 @@ fun SalesNoteCardScreen (
         onDispose {
             isScreenActive = false
             // Resetear el estado del ViewModel al salir de la pantalla
-            SaleNoteViewModel.resetPdfState()
-        }
-    }
-
-    // Nuevo estado para controlar el tiempo de carga
-    var isLoading by remember { mutableStateOf(true) }
-    var isDataLoaded by remember { mutableStateOf(false) }
-    var retryTrigger by remember { mutableStateOf(0) }
-
-    // Efecto para manejar la carga y reintentos
-    LaunchedEffect(retryTrigger) {
-        isLoading = true
-        isDataLoaded = false
-
-        try {
-            token?.let { t ->
-                SaleNoteViewModel.RecordSaleNotes(t, fqdn)
-            }
-
-            // Esperar mientras la lista esté vacía (hasta 3 segundos)
-            withTimeoutOrNull(3000) {
-                while(saleNotes.isEmpty()) {
-                    delay(100)
-                }
-            }
-
-            // Marcar como cargado INDEPENDIENTEMENTE de si hay datos o no
-            isDataLoaded = true
-        } catch (e: Exception) {
-            Log.e("SalesNoteScreen", "Error: ${e.message}")
-        } finally {
-            isLoading = false
+            saleNoteViewModel.resetPdfState()
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFC4C3B9)), // Espacio alrededor del contenido principal
+            .background(Color(0xFFC4C3B9)),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (isLoading) {
-            LoadingDataCard()
-        } else {
-            when {
-                // 1. Si hay datos: mostrar lista
-                saleNotes.isNotEmpty() -> {
-                    LazyColumn {
-                        items(saleNotes) { doc ->
-                            SalesNoteCard(
-                                doc = doc,
-                                SaleNoteViewModel = SaleNoteViewModel,
-                                fqdn = fqdn,
-                                token = token,
-                                onPrintClick = { handlePrint(doc) }
-                            )
-                        }
+        when {
+            isLoadings -> {
+                LoadingDataCard()
+            }
+            error != null -> {
+                ErrorViewSin(
+                    errorMessage = error,
+                )
+            }
+            saleNotes.isEmpty() -> {  // Nueva condición para lista vacía
+                EmptyListMessage(itemName = "Nota de Venta")
+            }
+            else -> {
+                LazyColumn {
+                    items(saleNotes) { doc ->
+                        SalesNoteCard(
+                            doc = doc,
+                            saleNoteViewModel = saleNoteViewModel,
+                            fqdn = fqdn,
+                            token = token,
+                            onPrintClick = { handlePrint(doc) }
+                        )
                     }
-                }
-                // 2. Si no hay datos PERO la carga fue exitosa: mostrar mensaje vacío
-                isDataLoaded && saleNotes.isEmpty() -> {
-                    EmptyListMessage(itemName = "Nota de Venta")
-                }
-                // 3. Si hubo error o timeout: mostrar opción de reintento
-                else -> {
-                    LoadingTimeoutCard(onRetry = { retryTrigger++ })
                 }
             }
         }
@@ -384,7 +291,7 @@ fun SalesNoteCardScreen (
 @Composable
 fun SalesNoteCard(
     doc: SaleNotes,
-    SaleNoteViewModel: SaleNoteViewModel,
+    saleNoteViewModel: SaleNoteViewModel,
     fqdn: String,
     token: String?,
     onPrintClick: () -> Unit
@@ -393,7 +300,7 @@ fun SalesNoteCard(
     var isProcessing by remember { mutableStateOf(false) }
 
     // Observar el estado de pdfResponse para resetear isProcessing
-    val pdfResponse by SaleNoteViewModel.pdfResponse.observeAsState()
+    val pdfResponse by saleNoteViewModel.pdfResponse.observeAsState()
     LaunchedEffect(pdfResponse) {
         isProcessing = false
     }
@@ -452,7 +359,7 @@ fun SalesNoteCard(
                     onPdfClick = {
                         if (!isProcessing) {
                             isProcessing = true
-                            SaleNoteViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+                            saleNoteViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
                         }
                     },
                     onOptionsClick  = { showOptionsDialog = true },
@@ -541,7 +448,7 @@ private fun CustomerInfoSection(doc: SaleNotes) {
                 )
             }
 
-            if (!doc.customer_number.isNullOrEmpty()) {
+            if (doc.customer_number.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically

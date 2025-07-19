@@ -25,14 +25,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.ViewModel.BrandViewModel
-import com.example.sdrimsac_app.ViewModel.FormBrandViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.BrandForm
-import com.example.sdrimsac_app.models.CategoryForm
 import androidx.compose.runtime.Composable
-import com.example.sdrimsac_app.ViewModel.FormUnitViewModel
-import com.example.sdrimsac_app.ViewModel.UnitViewModel
+import com.example.sdrimsac_app.viewModel.FormUnitViewModel
+import com.example.sdrimsac_app.viewModel.UnitViewModel
 import com.example.sdrimsac_app.models.UnitForm
 
 

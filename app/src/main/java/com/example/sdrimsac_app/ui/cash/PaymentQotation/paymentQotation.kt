@@ -23,10 +23,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.ui.components.DatePickerModal
 import com.example.sdrimsac_app.ui.components.TextFieldTarjeta
 import com.example.sdrimsac_app.ui.maintenance.persons.FormPerson
-import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
-import com.example.sdrimsac_app.ViewModel.PersonViewModel
-import com.example.sdrimsac_app.ViewModel.ShopViewModel
-import com.example.sdrimsac_app.ViewModel.sendPaymentQotationViewModel
+import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.viewModel.PersonViewModel
+import com.example.sdrimsac_app.viewModel.ShopViewModel
+import com.example.sdrimsac_app.viewModel.sendPaymentQotationViewModel
 import com.example.sdrimsac_app.models.Actions
 import com.example.sdrimsac_app.models.AffectationIgvType
 import com.example.sdrimsac_app.models.Item
