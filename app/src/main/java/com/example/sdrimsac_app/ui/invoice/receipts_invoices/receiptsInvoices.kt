@@ -5,9 +5,11 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Block
@@ -35,6 +39,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +64,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -73,6 +80,7 @@ import com.example.sdrimsac_app.models.Documents
 import com.example.sdrimsac_app.ui.components.ActionButtonsSection
 import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
+import com.example.sdrimsac_app.ui.components.DropdownSelector
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
@@ -83,6 +91,7 @@ import okhttp3.ResponseBody
 import java.io.File
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.PrintErrorDialog
+import com.example.sdrimsac_app.ui.components.SearchTextField
 
 @Composable
 fun ReceiptsInvoicesScreen(navController: NavController, documentViewModel: DocumentViewModel) {
@@ -252,6 +261,15 @@ fun InvoicesReceiptsScreen (
             documentViewModel.resetPdfState()
         }
     }
+
+    // Agrega estado para el texto de búsqueda
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedStatus by remember { mutableStateOf("Todos") }
+    var expanded by remember { mutableStateOf(false) } // Controla si el menú está expandido
+
+    // Opciones de estados
+    val statusOptions = listOf("Todos", "Registrado", "Enviado", "Aceptado", "Observado", "Rechazado", "Anulado", "Por anular")
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -259,6 +277,35 @@ fun InvoicesReceiptsScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Fila para el buscador y el selector de estado
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Campo de búsqueda (ocupa 70% del ancho)
+            SearchTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = "Buscar comprobantes...",
+                modifier = Modifier
+                    .weight(0.7f)
+                    .height(56.dp)
+            )
+
+            // Selector de estados reutilizable (ocupa 30% del ancho)
+            DropdownSelector(
+                selectedOption = selectedStatus,
+                onOptionSelected = { selectedStatus = it },
+                options = statusOptions,
+                modifier = Modifier
+                    .weight(0.3f)
+                    .height(56.dp),
+                label = "Estado"
+            )
+        }
         when {
             isLoadings -> {
                 LoadingDataCard()

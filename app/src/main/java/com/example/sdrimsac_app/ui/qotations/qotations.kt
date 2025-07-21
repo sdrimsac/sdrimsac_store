@@ -67,10 +67,12 @@ import com.example.sdrimsac_app.ui.components.ActionButtonsSection
 import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
+import com.example.sdrimsac_app.ui.components.DropdownSelector
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.LoadingTimeoutCard
 import com.example.sdrimsac_app.ui.components.PrintErrorDialog
+import com.example.sdrimsac_app.ui.components.SearchTextField
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -253,6 +255,8 @@ fun QotationsCardScreen (
             qotationsViewModel.resetPdfState()
         }
     }
+    // Agrega estado para el texto de búsqueda
+    var searchQuery by remember { mutableStateOf("") }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -260,6 +264,24 @@ fun QotationsCardScreen (
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Fila para el buscador y el selector de estado
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Campo de búsqueda (ocupa 70% del ancho)
+            SearchTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = "Buscar comprobantes...",
+                modifier = Modifier
+                    .weight(0.7f)
+                    .height(56.dp)
+            )
+        }
         when {
             isLoadings -> {
                 LoadingDataCard()

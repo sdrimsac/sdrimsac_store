@@ -583,12 +583,6 @@ fun MainScreen(modifier: Modifier = Modifier, navController: NavController) {
                             innerTextField()
                         }
                     )
-                    Text(
-                        text = dominio,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
-                    )
                 }
             }
 

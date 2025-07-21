@@ -191,7 +191,7 @@ fun HeaderSection(username: String, companiesViewModel: CompaniesViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(MaterialTheme.colorScheme.background)
                 .padding(vertical = 12.dp)
         ) {
             // Contenido izquierdo - Icono + Texto

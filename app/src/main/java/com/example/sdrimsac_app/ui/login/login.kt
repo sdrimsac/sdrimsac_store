@@ -58,6 +58,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.sdrimsac_app.getSavedFqdn
+import com.example.sdrimsac_app.ui.components.extractBaseDomain
 import com.example.sdrimsac_app.viewModel.CompaniesViewModel
 
 
@@ -74,8 +75,6 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
     var errorMessage by remember { mutableStateOf("") }
 
     val company by companiesViewModel.company.observeAsState()
-    val isLoading = companiesViewModel.isLoading.observeAsState(false)
-    val error = companiesViewModel.error.observeAsState(null)
 
     LaunchedEffect(Unit) {
         val prefs = contexto.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
@@ -90,11 +89,71 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
     }
 
     val saveDomin = getSavedFqdn(contexto)
+    val baseDomain = extractBaseDomain(saveDomin)
     // Efecto para cerrar automáticamente los diálogos
     LaunchedEffect(showErrorDialog) {
         if (showErrorDialog) {
             delay(1500)
             showErrorDialog = false
+        }
+    }
+
+    // Función para verificar el PIN
+    fun verifyPin() {
+        when {
+            pinState.value.length < 4 -> {
+                errorMessage = "Debes ingresar al menos 4 dígitos"
+                showErrorDialog = true
+            }
+            else -> {
+                scope.launch {
+                    try {
+                        val prefs = contexto.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+                        val fqdn = prefs.getString("fqdn", null)
+                        Log.d("API", "Subdominio recuperando: $fqdn")
+                        if (fqdn != null) {
+                            val retrofit = DynamicRetrofit.getInstance(fqdn)
+                            val api = retrofit.create(ApiService::class.java)
+                            val response = api.login(mapOf("pin" to pinState.value))
+                            Log.d("API", "Respuesta del login: ${response.body()}")
+                            if (response.isSuccessful && (response.body()?.get("success") as? Boolean == true)) {
+                                val user = response.body()?.get("user") as? Map<*, *>
+                                val token = user?.get("api_token") as? String
+                                if (token != null) {
+                                    Log.d("API", "Token recibido y listo para guardar: $token")
+                                    val editor = prefs.edit()
+                                    editor.putString("token", token)
+                                    editor.apply()
+                                }
+
+                                navController.navigate("homeScreen")
+                            } else {
+                                errorMessage = "PIN incorrecto"
+                                showErrorDialog = true
+                                resultado.value = "PIN incorrecto"
+                                pinState.value = ""
+                            }
+
+                        } else {
+                            resultado.value = "No hay subdominio guardado"
+                            errorMessage = "No hay subdominio configurado"
+                            showErrorDialog = true
+                        }
+                    } catch (e: Exception) {
+                        resultado.value = "Error de conexión"
+                        errorMessage = "Error de conexión: ${e.message}"
+                        showErrorDialog = true
+                        pinState.value = ""
+                    }
+                }
+            }
+        }
+    }
+
+    // Verificar automáticamente cuando se llegue a 6 dígitos
+    LaunchedEffect(pinState.value) {
+        if (pinState.value.length == 6) {
+            verifyPin()
         }
     }
 
@@ -125,29 +184,57 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    // Logo de la empresa con fondo blanco y tamaño ajustado
+                    // Dentro del Box principal
+                    val imageUrl = remember(company) {
+                        "https://${saveDomin}/storage/uploads/logos/${company?.logo}"
+                    }
+                    val fallbackUrl = remember {
+                        "https://${baseDomain}/acorn/img/profile/favicon.png"
+                    }
+
+                    var showFallbackImage by remember { mutableStateOf(false) }
+
+                    // Resetear estado cuando cambia la compañía
+                    LaunchedEffect(company) {
+                        showFallbackImage = false
+                    }
+
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.8f) // Ocupa 80% del ancho disponible
-                            .aspectRatio(700f / 300f) // Mantiene relación de aspecto original (700:300 = 7:3)
-                            .background(Color.Transparent, RoundedCornerShape(8.dp)) // Fondo blanco con esquinas redondeadas
-                            .padding(8.dp), // Espacio interior
+                            .fillMaxWidth(0.8f)
+                            .aspectRatio(700f / 300f)
+                            .background(Color.Transparent, RoundedCornerShape(8.dp))
+                            .padding(8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        AsyncImage(
-                            model = "https://${saveDomin}/storage/uploads/logos/${company?.logo}",
-                            contentDescription = "Logo de la empresa",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit, // Ajusta la imagen manteniendo relación
-
-                        )
+                        if (showFallbackImage) {
+                            // Imagen de respaldo
+                            AsyncImage(
+                                model = fallbackUrl,
+                                contentDescription = "Logo de respaldo",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Fit
+                            )
+                        } else {
+                            // Imagen principal
+                            AsyncImage(
+                                model = imageUrl,
+                                contentDescription = "Logo de la empresa",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Fit,
+                                onError = {
+                                    // Si falla la imagen principal, mostrar la de respaldo
+                                    showFallbackImage = true
+                                }
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // Nombre de la empresa
                     Text(
-                        text = company?.trade_name ?: "Sin nombre",
+                        text = company?.trade_name ?: "Completar Vinculación",
                         style = TextStyle(
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
@@ -161,7 +248,7 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                         color = Color.White,
                         shape = MaterialTheme.shapes.medium,
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .fillMaxWidth(0.83f)
                             .padding(vertical = 16.dp)
                     ) {
                         Column(
@@ -199,10 +286,14 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                             // Teclado numérico
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 // Fila 1: 1, 2, 3
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                ) {
                                     for (i in 1..3) {
                                         PinButton(
                                             number = i.toString(),
@@ -212,13 +303,19 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                                                 if (pinState.value.length < 6) {
                                                     pinState.value += i
                                                 }
-                                            }
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aspectRatio(1f)
                                         )
                                     }
                                 }
 
                                 // Fila 2: 4, 5, 6
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                ) {
                                     for (i in 4..6) {
                                         PinButton(
                                             number = i.toString(),
@@ -228,13 +325,19 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                                                 if (pinState.value.length < 6) {
                                                     pinState.value += i
                                                 }
-                                            }
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aspectRatio(1f)
                                         )
                                     }
                                 }
 
                                 // Fila 3: 7, 8, 9
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                ) {
                                     for (i in 7..9) {
                                         PinButton(
                                             number = i.toString(),
@@ -244,13 +347,19 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                                                 if (pinState.value.length < 6) {
                                                     pinState.value += i
                                                 }
-                                            }
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aspectRatio(1f)
                                         )
                                     }
                                 }
 
                                 // Fila 4: Borrar, 0, Confirmar
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                ) {
                                     // Botón de borrar (rojo)
                                     PinButton(
                                         icon = R.drawable.ic_backspace,
@@ -260,7 +369,10 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                                             if (pinState.value.isNotEmpty()) {
                                                 pinState.value = pinState.value.dropLast(1)
                                             }
-                                        }
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .aspectRatio(1f)
                                     )
 
                                     // Botón 0
@@ -272,7 +384,10 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                                             if (pinState.value.length < 6) {
                                                 pinState.value += "0"
                                             }
-                                        }
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .aspectRatio(1f)
                                     )
 
                                     PinButton(
@@ -280,57 +395,90 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                                         backgroundColor = Color(0xFF4CAF50), // Verde
                                         contentColor = Color.White,
                                         onPinButtonClick = {
-                                            when {
-                                                pinState.value.length < 4 -> { // Cambio clave: mínimo 4 dígitos
-                                                    errorMessage = "Debes ingresar al menos 4 dígitos"
-                                                    showErrorDialog = true
+                                            verifyPin()
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .aspectRatio(1f)
+                                    )
+                                }
+                            }
+                            // Fila de iconos en la parte inferior
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                // Icono WhatsApp
+                                IconButton(
+                                    onClick = {
+                                        // Abrir enlace whatsapp
+                                        val intent = Intent(Intent.ACTION_VIEW,
+                                            "https://wa.me/51995764963".toUri())
+                                        contexto.startActivity(intent)
+                                    },
+                                    modifier = Modifier.background(Color.White, CircleShape)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.whatsapp), // Reemplaza con tu recurso
+                                        contentDescription = "WhatsApp",
+                                        modifier = Modifier.size(30.dp),
+                                        tint = Color(0xFF49C958)
+                                    )
+                                }
 
-                                                } else -> {
-                                                scope.launch {
-                                                    try {
-                                                        val prefs = contexto.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-                                                        val fqdn = prefs.getString("fqdn", null)
-                                                        Log.d("API", "Subdominio recuperando: $fqdn")
-                                                        if (fqdn != null) {
-                                                            val retrofit = DynamicRetrofit.getInstance(fqdn)
-                                                            val api = retrofit.create(ApiService::class.java)
-                                                            val response = api.login(mapOf("pin" to pinState.value))
-                                                            Log.d("API", "Respuesta del login: ${response.body()}")
-                                                            if (response.isSuccessful && (response.body()?.get("success") as? Boolean == true)) {
-                                                                val user = response.body()?.get("user") as? Map<*, *>
-                                                                val token = user?.get("api_token") as? String
-                                                                if (token != null) {
-                                                                    Log.d("API", "Token recibido y listo para guardar: $token")
-                                                                    val editor = prefs.edit()
-                                                                    editor.putString("token", token)
-                                                                    editor.apply()
-                                                                }
+                                // Icono Facebook
+                                IconButton(
+                                    onClick = {
+                                        // Abrir enlace facebook
+                                        val intent = Intent(Intent.ACTION_VIEW,
+                                            "https://www.facebook.com/sdrimsac".toUri())
+                                        contexto.startActivity(intent)
+                                    },
+                                    modifier = Modifier.background(Color.White, CircleShape)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.facebook), // Reemplaza con tu recurso
+                                        contentDescription = "WhatsApp",
+                                        modifier = Modifier.size(30.dp),
+                                        tint = Color(0xFF0266FF)
+                                    )
+                                }
 
-                                                                navController.navigate("homeScreen")
-                                                            } else {
-                                                                errorMessage = "PIN incorrecto"
-                                                                showErrorDialog = true
-                                                                resultado.value = "PIN incorrecto"
-                                                                pinState.value = ""
-                                                            }
+                                // Icono Instagram
+                                IconButton(
+                                    onClick = {
+                                        // Abrir enlace instagram
+                                        val intent = Intent(Intent.ACTION_VIEW,
+                                            "https://www.instagram.com/sdrimsac".toUri())
+                                        contexto.startActivity(intent)
+                                    },
+                                    modifier = Modifier.background(Color.White, CircleShape)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.instagram), // Reemplaza con tu recurso
+                                        contentDescription = "WhatsApp",
+                                        modifier = Modifier.size(30.dp),
+                                        tint = Color(0xFFCC4C4C)
+                                    )
+                                }
 
-                                                        } else {
-                                                            resultado.value = "No hay subdominio guardado"
-                                                            errorMessage = "No hay subdominio configurado"
-                                                            showErrorDialog = true
-                                                        }
-                                                    } catch (e: Exception) {
-                                                        resultado.value = "Error de conexión"
-                                                        errorMessage = "Error de conexión: ${e.message}"
-                                                        showErrorDialog = true
-                                                        pinState.value = ""
-
-                                                    }
-                                                }
-
-                                            }
-                                            }
-                                        }
+                                // Icono Web
+                                IconButton(
+                                    onClick = {
+                                        // Abrir enlace web
+                                        val intent = Intent(Intent.ACTION_VIEW,
+                                            "https://www.sdrimsac.com".toUri())
+                                        contexto.startActivity(intent)
+                                    },
+                                    modifier = Modifier.background(Color.White, CircleShape)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.globe), // Reemplaza con tu recurso
+                                        contentDescription = "WhatsApp",
+                                        modifier = Modifier.size(30.dp),
+                                        tint = Color(0xFF0084C8)
                                     )
                                 }
                             }
@@ -361,86 +509,6 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                         }
                     }
                 }
-
-                // Fila de iconos en la parte inferior
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    // Icono WhatsApp
-                    IconButton(
-                        onClick = {
-                            // Abrir enlace whatsapp
-                            val intent = Intent(Intent.ACTION_VIEW,
-                                "https://wa.me/51995764963".toUri())
-                            contexto.startActivity(intent)
-                        },
-                        modifier = Modifier.background(Color.White, CircleShape)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.whatsapp), // Reemplaza con tu recurso
-                            contentDescription = "WhatsApp",
-                            modifier = Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    // Icono Facebook
-                    IconButton(
-                        onClick = {
-                            // Abrir enlace facebook
-                            val intent = Intent(Intent.ACTION_VIEW,
-                                "https://www.facebook.com/sdrimsac".toUri())
-                            contexto.startActivity(intent)
-                        },
-                        modifier = Modifier.background(Color.White, CircleShape)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.facebook), // Reemplaza con tu recurso
-                            contentDescription = "WhatsApp",
-                            modifier = Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    // Icono Instagram
-                    IconButton(
-                        onClick = {
-                            // Abrir enlace instagram
-                            val intent = Intent(Intent.ACTION_VIEW,
-                                "https://www.instagram.com/sdrimsac".toUri())
-                            contexto.startActivity(intent)
-                        },
-                        modifier = Modifier.background(Color.White, CircleShape)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.instagram), // Reemplaza con tu recurso
-                            contentDescription = "WhatsApp",
-                            modifier = Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    // Icono Web
-                    IconButton(
-                        onClick = {
-                            // Abrir enlace web
-                            val intent = Intent(Intent.ACTION_VIEW,
-                                "https://www.sdrimsac.com".toUri())
-                            contexto.startActivity(intent)
-                        },
-                        modifier = Modifier.background(Color.White, CircleShape)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.globe), // Reemplaza con tu recurso
-                            contentDescription = "WhatsApp",
-                            modifier = Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
             }
         }
     }
@@ -452,14 +520,12 @@ fun PinButton(
     icon: Int? = null,
     backgroundColor: Color,
     contentColor: Color,
-    onPinButtonClick: () -> Unit
+    onPinButtonClick: () -> Unit,
+    modifier: Modifier
 ) {
-    val buttonSize = 70.dp
-
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(buttonSize)
+        modifier = modifier
             .clip(CircleShape)
             .background(backgroundColor)
             .clickable { onPinButtonClick() }
