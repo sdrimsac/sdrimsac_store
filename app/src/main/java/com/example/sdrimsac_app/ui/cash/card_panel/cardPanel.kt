@@ -45,7 +45,7 @@ import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.CaptureActivity
 import kotlinx.coroutines.launch
 import com.example.sdrimsac_app.ViewModel.ItemSearchViewModel
-import com.example.sdrimsac_app.viewModel.ItemCashViewModel
+import com.example.sdrimsac_app.ViewModel.ItemCashViewModel
 import kotlinx.coroutines.flow.*
 
 

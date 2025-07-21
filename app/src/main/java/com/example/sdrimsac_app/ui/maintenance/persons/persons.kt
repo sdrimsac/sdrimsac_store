@@ -42,7 +42,7 @@ import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.sdrimsac_app.ui.components.AppHeader
-import com.example.sdrimsac_app.viewModel.PersonFormEditViewModel
+import com.example.sdrimsac_app.ViewModel.PersonFormEditViewModel
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.LoadingDataCard

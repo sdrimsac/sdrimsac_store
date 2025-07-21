@@ -18,7 +18,7 @@ import com.example.sdrimsac_app.viewModel.PersonViewModel
 import com.example.sdrimsac_app.models.Persons
 import com.example.sdrimsac_app.viewModel.CashViewModel
 import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
-import com.example.sdrimsac_app.viewModel.SendPaymentViewModel
+import com.example.sdrimsac_app.ViewModel.SendPaymentViewModel
 import com.example.sdrimsac_app.viewModel.SeriesViewModel
 import com.example.sdrimsac_app.viewModel.ShopViewModel
 import com.example.sdrimsac_app.models.Actions
