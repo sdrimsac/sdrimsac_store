@@ -88,9 +88,7 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
 
     val context = LocalContext.current
 
-
     var selectedTab by remember { mutableStateOf("General") }
-
 
     val tabs = remember(formState.value.item_unit_types) {
         val baseTabs = mutableListOf(
@@ -109,14 +107,10 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
         baseTabs
     }
 
-
     val ItemTablesViewModel = viewModel<ItemTablesViewModel>()
 
     val itemsSaveViewModel: ItemsSaveViewModel = viewModel()
     val tables by ItemTablesViewModel.itemTables.observeAsState()
-    //var token by remember { mutableStateOf<String>(null) }
-    //val token by remember { mutableStateOf("") }
-    //val token = prefs.getString("token", null)
 
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
@@ -257,7 +251,7 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
                     attributes = datos.attributes,
                     brand_id = datos.brand_id,
                     barcode = datos.barcode,
-                    calculate_quantity = datos.calculate_quantity,
+                    calculate_quantity = "0",
                     category_id = datos.category_id,
                     color_sizes = datos.color_sizes,
                     commercial_treatments = datos.commercial_treatments,
@@ -277,7 +271,7 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
                     item_code_gs1 = datos.item_code_gs1,
                     item_codes = datos.item_codes,
                     item_price_ranges = datos.item_price_ranges,
-                    item_type_id = datos.item_type_id,
+                    item_type_id = "01",
                     item_unit_types = datos.item_unit_types,
                     //item_warehouses = datos.item_warehouses,
                     //warehouse_prices = datos.warehouse_prices,

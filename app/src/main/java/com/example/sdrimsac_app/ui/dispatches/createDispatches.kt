@@ -1633,7 +1633,7 @@ fun ProductSelectionPanel(
 ) {
     var searchText by remember { mutableStateOf("") }
     val context = LocalContext.current
-    val items by itemViewModel.items.observeAsState(emptyList())
+    //val items by itemViewModel.items.observeAsState(emptyList())
     // Estado para mostrar feedback instantáneo
     var showAddedFeedback by remember { mutableStateOf(false) }
     var addedProductName by remember { mutableStateOf("") }
@@ -1645,7 +1645,7 @@ fun ProductSelectionPanel(
         }
     }
     // Agregar manejo de errores en LaunchedEffect
-    LaunchedEffect(Unit) {
+    /*LaunchedEffect(Unit) {
         try {
             val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
             val token = prefs.getString("token", null)
@@ -1656,9 +1656,9 @@ fun ProductSelectionPanel(
         } catch (e: Exception) {
             Log.e("ProductSelection", "Error loading items", e)
         }
-    }
+    }*/
     // Agregar verificación de nulos para filteredItems
-    val filteredItems = remember(items, searchText) {
+    /*val filteredItems = remember(items, searchText) {
         try {
             items.filter { item ->
                 item.description.contains(searchText, ignoreCase = true) == true ||
@@ -1668,7 +1668,7 @@ fun ProductSelectionPanel(
             Log.e("ProductSelection", "Error filtering items", e)
             emptyList()
         }
-    }
+    }*/
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1680,7 +1680,7 @@ fun ProductSelectionPanel(
                 .fillMaxSize()
         ) {
             // Campo de búsqueda (igual)
-            SearchProduct(
+            /*SearchProduct(
                 searchText = searchText,
                 onSearchTextChange = { searchText = it },
                 onScanBarcode = { barcode -> searchText = barcode },
@@ -1699,7 +1699,7 @@ fun ProductSelectionPanel(
                     addedProductName = item.description.take(15)
                     showAddedFeedback = true // Activa el toast
                 }
-            )
+            )*/
         }
     }
 }

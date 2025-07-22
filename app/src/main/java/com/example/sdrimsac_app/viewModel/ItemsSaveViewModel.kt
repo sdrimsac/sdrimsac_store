@@ -74,7 +74,7 @@ class ItemsSaveViewModel : ViewModel() {
         sale_unit_price: String = "",
         second_name: String = "",
         series_enabled: String? = null,
-        stock: String = "",
+        stock: String = 0.toString(),
         stock_min: String = "",
         subject_to_detraction: String? = null,
         suggested_price: Double? = null,

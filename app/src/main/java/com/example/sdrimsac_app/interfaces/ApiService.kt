@@ -18,6 +18,7 @@ import com.example.sdrimsac_app.models.EditCategoryResponse
 import com.example.sdrimsac_app.models.EditCustomersResponse
 import com.example.sdrimsac_app.models.Hostnames
 import com.example.sdrimsac_app.models.ItemSearchResponse
+import com.example.sdrimsac_app.models.Items
 import com.example.sdrimsac_app.models.ItemsResponse
 import com.example.sdrimsac_app.models.ItemsTables
 import com.example.sdrimsac_app.models.ItemsForm
@@ -96,8 +97,16 @@ interface ApiService {
     suspend fun SaveUnitType(@Header("Authorization") token: String, @Body unitType: UnitForm): Response<Void>
 
     // para obtener los items
+    //@GET("items/recordsMobile")
+    //suspend fun getItems(@Header("Authorization") token: String): Response<ItemsResponse>
+
     @GET("items/recordsMobile")
-    suspend fun getItems(@Header("Authorization") token: String): Response<ItemsResponse>
+    suspend fun getItems(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int,
+        @Query("value") value: String,
+    ): Response<ItemsResponse>
+
 
     @GET("items/tables")
     suspend fun getItemTables(@Header("Authorization") token: String): Response<ItemsTables>
@@ -105,6 +114,7 @@ interface ApiService {
     @GET("configurations")
     suspend fun getConfiguration(@Header("Authorization") token: String): Response<ConfigurationsResponse>
 
+    @Headers("Accept: application/json")
     @POST("items") suspend fun SaveItems(@Header("Authorization") token: String, @Body item: ItemsForm): Response<ResponseBody>
 
     @GET("documents/records")
@@ -113,7 +123,7 @@ interface ApiService {
     @GET("quotations/recordsMobile")
     suspend fun getQotations(@Header("Authorization") token: String): Response<QotationsResponse>
 
-    @GET("sale-notes/records")
+    @GET("sale-notes/recordsMobile")
     suspend fun getSaleNotes(@Header("Authorization") token: String): Response<SaleNoteResponse>
 
     @GET("dispatches/records")
@@ -136,15 +146,6 @@ interface ApiService {
 
     @GET("companies/record")
     suspend fun getCompany(@Header("Authorization") token: String): Response<CompaniesResponse>
-
-    //@POST("caja/worker/pos/last_number_documents")
-    //suspend fun getLastNumberDocuments(@Header("Authorization") token: String, @Body body: Map<String, String>): Response<JsonObject>
-
-    /*@POST("caja/worker/pos/last_number_documents")
-    suspend fun getLastNumberDocuments(
-        @Header("Authorization") token: String,
-        @Body body: Map<String, Any?>
-    ): Response<JsonObject>*/
 
     @POST("caja/worker/pos/last_number_documents")
     suspend fun getLastNumberDocuments(@Header("Authorization") token: String, @Body body: LastNumberDocumentsRequest): Response<JsonObject>

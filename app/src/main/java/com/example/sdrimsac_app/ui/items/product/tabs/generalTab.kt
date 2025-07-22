@@ -110,7 +110,6 @@ fun GeneralTab(state: ItemsForm,
                areas : List<Area>,
                ) {
 
-    //private const val REMOVE_BG_API_KEY = "ANGQYQoNmN4nKVXYBxKtruVB"
     var internal_id by remember { mutableStateOf(state.internal_id) }
     var barcode by remember { mutableStateOf(state.barcode) }
     var description by remember { mutableStateOf(state.description) }
@@ -118,9 +117,7 @@ fun GeneralTab(state: ItemsForm,
     var category_id by remember { mutableStateOf(state.category_id) }
     var brand_id by remember { mutableStateOf(state.brand_id) }
     var model by remember { mutableStateOf(state.model) }
-    //var area_id by remember { mutableStateOf(state.area_id) }
     var quality by remember { mutableStateOf(state.quality) }
-    //var sale_affectation_igv_type_id by remember { mutableStateOf(state.sale_affectation_igv_type_id) }
     var purchase_affectation_igv_type_id by remember { mutableStateOf(state.purchase_affectation_igv_type_id) }
     var currency_type_id by remember { mutableStateOf(state.currency_type_id) }
     var sale_unit_price by remember { mutableStateOf(state.sale_unit_price) }
@@ -128,16 +125,9 @@ fun GeneralTab(state: ItemsForm,
     var stock_min by remember { mutableStateOf(state.stock_min) }
     var max_quantity by remember { mutableStateOf(state.max_quantity) }
     var location by remember { mutableStateOf(state.location) }
-    //var warehouse_id by remember { mutableStateOf(state.warehouse_id) }
-    //var warehouse_id by remember { mutableStateOf(if (state.warehouse_id.isNullOrEmpty()) "1" else state.warehouse_id) }
     val warehouse_id = remember { mutableStateOf(if (state.warehouse_id == null || state.warehouse_id == "") "1" else state.warehouse_id) }
     var sale_affectation_igv_type_id by remember { mutableStateOf(if (state.sale_affectation_igv_type_id.isNullOrEmpty()) "10" else state.sale_affectation_igv_type_id) }
-    //var unitMeasure by remember { mutableStateOf(state.unitMeasure) }
     var unit_type_id by remember { mutableStateOf(if (state.unit_type_id.isNullOrEmpty()) "NIU" else state.unit_type_id) }
-    //var area_id by remember { mutableStateOf(if (state.area_id.isNullOrEmpty()) "2" else state.area_id) }
-    //val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id.toString() == "2") "2" else state.area_id.toString()) }
-    //val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id.toString().isEmpty()) "2" else state.area_id.toString()) }
-    //val selectedArea = areas.find { it.id == area_id.value.toIntOrNull() }
     val defaultAreaId = areas.find { it.id == 2 }?.id?.toString() ?: "2"
     val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id.toString().isEmpty()) defaultAreaId else state.area_id.toString()) }
     var image by remember { mutableStateOf(state.image) }
@@ -145,18 +135,6 @@ fun GeneralTab(state: ItemsForm,
     var image_url by remember { mutableStateOf(state.image_url) }
     var temp_path by remember { mutableStateOf(state.temp_path) }
     var scanningForInternal by remember { mutableStateOf(false) }
-    //var item_type_id by remember { mutableStateOf(state.item_type_id) }
-
-    //var expanded by remember { mutableStateOf(false) }
-//    var expandedWarehouse by remember { mutableStateOf(false) }
-//    var expandedCategory by remember { mutableStateOf(false) }
-//    var expandedBrand by remember { mutableStateOf(false) }
-//    var expandedAffectation by remember { mutableStateOf(false) }
-//    var expandedCurrency by remember { mutableStateOf(false) }
-//    var expandedArea by remember { mutableStateOf(false) }
-//    var expandedUnitType by remember { mutableStateOf(false) }
-
-    //val selectedWarehouse = warehouses.find { it.id == warehouse_id.toIntOrNull() }
     val selectedWarehouse = warehouses.find { it.id == warehouse_id.value.toIntOrNull() }
     val selectedCategories = categories.find { it.id == category_id.toIntOrNull() }
     val selectedBrands = brands.find { it.id == brand_id.toIntOrNull() }
@@ -171,10 +149,6 @@ fun GeneralTab(state: ItemsForm,
     var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var has_igv by remember { mutableStateOf(state.has_igv ?: false) }
-
-    //var image_url by remember { mutableStateOf(null) }
-    //var originalImageUri by remember { mutableStateOf<Uri?>(null) }
-    //var processedBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()

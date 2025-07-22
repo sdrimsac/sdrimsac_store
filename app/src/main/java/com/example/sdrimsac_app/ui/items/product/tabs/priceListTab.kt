@@ -69,17 +69,16 @@ val newItem = ItemUnitTypes(
     price_default = "",
     warehouse_id = "",
     total = "",
-    has_promotion = "",
-    qty_min = "",
-    qty_max = "",
-    qty_free = "",
+    has_promotion = "0",
+    qty_min = "0.00",
+    qty_max = "0.00",
+    qty_free = "0.00",
     unique_code = ""
 )
 
 val jsonObject: JsonObject = gson.toJsonTree(newItem).asJsonObject
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PriceListTab(
     state: ItemsForm,
@@ -160,15 +159,12 @@ fun PriceListTab(
                         price_default = "",
                         warehouse_id = "",
                         total = "",
-                        has_promotion = "",
-                        qty_min = "",
-                        qty_max = "",
-                        qty_free = "",
+                        has_promotion = "0",
+                        qty_min = "0.00",
+                        qty_max = "0.00",
+                        qty_free = "0.00",
                         unique_code = "",
                     )
-                    //val updatedList = state.item_unit_types?.toMutableList()
-                    //updatedList.add(newItem)
-                    //onStateChange(state.copy(item_unit_types = updatedList))
 
                     val updatedList = state.item_unit_types.toMutableList()
                     updatedList.add(newItem)
@@ -284,7 +280,6 @@ fun PriceListTab(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditPriceDialog(
     item: ItemUnitTypes,
@@ -296,7 +291,6 @@ fun EditPriceDialog(
 ) {
     // Estado local independiente para cada diálogo
     var item_id by remember(item.id) { mutableStateOf(item.item_id) }
-    //var unit_type_id  by remember(item.id) { mutableStateOf(item.unit_type_id ) }
     var unit_type_id by remember { mutableStateOf(if (item.unit_type_id.isEmpty()) "NIU" else item.unit_type_id) }
     var warehouse_id by remember { mutableStateOf(if (item.warehouse_id.isEmpty()) "1" else item.warehouse_id) }
     var quantity_unit  by remember(item.id) { mutableStateOf(item.quantity_unit ) }
@@ -305,16 +299,12 @@ fun EditPriceDialog(
     var price2 by remember(item.id) { mutableStateOf(item.price2) }
     var price3 by remember(item.id) { mutableStateOf(item.price3) }
     var price_default by remember(item.id) { mutableStateOf(item.price_default) }
-    //var warehouse_id by remember(item.id) { mutableStateOf(item.warehouse_id) }
     var total by remember(item.id) { mutableStateOf(item.total) }
     var has_promotion by remember(item.id) { mutableStateOf(item.has_promotion) }
     var qty_min by remember(item.id) { mutableStateOf(item.qty_min) }
     var qty_max by remember(item.id) { mutableStateOf(item.qty_max) }
     var qty_free by remember(item.id) { mutableStateOf(item.qty_free) }
     var unique_code by remember(item.id) { mutableStateOf(item.unique_code) }
-
-//    var expandedUnitType by remember { mutableStateOf(false) }
-//    var expandedWarehouse by remember { mutableStateOf(false) }
     val selectedUnitType = unit_types.find { it.id == unit_type_id }
     val selectedWarehouse = warehouses.find { it.id == warehouse_id.toIntOrNull() }
 

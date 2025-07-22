@@ -51,12 +51,9 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.util.Log
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
@@ -64,10 +61,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.viewModel.ItemViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.runtime.mutableIntStateOf
-import coil.compose.rememberAsyncImagePainter
+import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.*
+
 
 
 @Composable
@@ -78,19 +81,48 @@ fun ListProductScreen(navController: NavController, ItemViewModel: ItemViewModel
     var formKey by remember { mutableIntStateOf(0) }
     val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val token = prefs.getString("token", null)
+    val fqdn = getSavedFqdn(context)
+    val searchFlow = remember { mutableIntStateOf(0) }
 
-    fun recargarItems() {
+
+
+    /*fun recargarItems() {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
         val token = prefs.getString("token", null)
         val fqdn = getSavedFqdn(context)
         if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
             ItemViewModel.RecordItems(token, fqdn)
         }
-    }
+    }*/
 
-    val items by ItemViewModel.items.observeAsState(emptyList())
+    /*val items = remember(token, fqdn) {
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            ItemViewModel.RecordItems(token, fqdn, searchText)
+        } else {
+            flowOf(PagingData.empty())
+        }
+    }.collectAsLazyPagingItems()*/
 
-    LaunchedEffect(Unit) {
+
+    // Añade un nuevo remember para searchText
+    val items = remember(token, fqdn, searchText) {
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            // Si hay texto de búsqueda, aplicamos el filtro
+            if (searchText.isNotEmpty()) {
+                ItemViewModel.RecordItems(token, fqdn, searchText.trim())
+            } else {
+                // Si no hay texto de búsqueda, traemos todos los productos
+                ItemViewModel.RecordItems(token, fqdn, "")
+            }
+        } else {
+            flowOf(PagingData.empty())
+        }
+    }.collectAsLazyPagingItems()
+
+    //val items = ItemViewModel.RecordItems(token, fqdn).collectAsLazyPagingItems()
+
+
+    /*LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
         val token = prefs.getString("token", null)
         val fqdn = getSavedFqdn(context)
@@ -100,12 +132,12 @@ fun ListProductScreen(navController: NavController, ItemViewModel: ItemViewModel
         } else {
             Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
         }
-    }
+    }*/
 
-    val filteredItems = items.filter {
+    /*val filteredItems = items.itemSnapshotList.items.filter {
         it.description.contains(searchText, ignoreCase = true) == true ||
                 it.internal_id.contains(searchText, ignoreCase = true) == true
-    }
+    }*/
 
     Column (
         modifier = Modifier
@@ -130,7 +162,8 @@ fun ListProductScreen(navController: NavController, ItemViewModel: ItemViewModel
                 .padding(horizontal = 16.dp)
         ) {
             ProductList(
-                items = filteredItems,
+                //items = filteredItems,
+                items = items,
                 onProductClick = { productId ->
                     navController.navigate("productDetail/$productId")
                 }
@@ -341,7 +374,7 @@ private fun launchBarcodeScanner(
 
 @Composable
 fun ProductList(
-    items: List<Items>,
+    items: LazyPagingItems<Items>,
     onProductClick: (String) -> Unit
 ) {
     LazyColumn(
@@ -349,16 +382,20 @@ fun ProductList(
             .fillMaxSize()
             .padding(horizontal = 0.dp)
     ) {
-        items(items) { item ->
-            ProductListItem(
-                item = item,
-                onClick = { onProductClick(item.id) }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+        items(items.itemCount) { index ->
+            val item = items[index]
+            item?.let {
+                ProductListItem(
+
+                    item = it,
+                    onClick = { onProductClick(item.id) }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
         }
 
         // Mensaje si no hay productos
-        if (items.isEmpty()) {
+        if (items.itemCount == 0) {
             item {
                 Box(
                     modifier = Modifier

@@ -11,13 +11,13 @@ data class ItemUnitTypes(
     val price1: String = "",
     val price2: String = "",
     val price3: String = "",
-    val price_default: String = "",
+    val price_default: String = "1",
     val warehouse_id: String = "",
     val total: String = "",
-    val has_promotion: String = "",
-    val qty_min: String = "",
-    val qty_max: String = "",
-    val qty_free: String = "",
+    val has_promotion: String = "0",
+    val qty_min: String = "0.00",
+    val qty_max: String = "0.00",
+    val qty_free: String = "0.00",
     val unique_code: String = "",
     val itemUnitTypePriceRanges: List<ItemUnitTypePriceRanges> = emptyList()
 )

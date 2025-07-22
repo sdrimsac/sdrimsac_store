@@ -5,13 +5,19 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.example.sdrimsac_app.interfaces.ApiService
 import com.example.sdrimsac_app.interfaces.DynamicRetrofit
 import com.example.sdrimsac_app.models.Items
+import com.example.sdrimsac_app.ui.components.BasePagingSource
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 
-class ItemViewModel : ViewModel() {
+/*class ItemViewModel : ViewModel() {
     private val _items = MutableLiveData<List<Items>>()
     val items: LiveData<List<Items>> get() = _items
 
@@ -35,5 +41,23 @@ class ItemViewModel : ViewModel() {
                 Log.e("ItemsViewModel", "Excepción al llamar API: ${e.message}", e)
             }
         }
+    }
+}*/
+
+
+class ItemViewModel : ViewModel() {
+
+    fun RecordItems(token: String, fqdn: String, searchText: String): Flow<PagingData<Items>> {
+        return Pager(
+            config = PagingConfig(pageSize = 10),
+            pagingSourceFactory = {
+                BasePagingSource { page, size ->
+                    // Aquí defines cómo obtener los datos
+                    val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
+                    val response = apiService.getItems("Bearer $token", page, searchText)
+                    response.body()?.data ?: emptyList()
+                }
+            }
+        ).flow.cachedIn(viewModelScope)
     }
 }
