@@ -45,6 +45,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.content.Intent
+import android.media.MediaPlayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
@@ -53,28 +55,45 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.ui.components.extractBaseDomain
 import com.example.sdrimsac_app.viewModel.CompaniesViewModel
-
+import android.media.SoundPool
+import android.media.AudioAttributes
 
 @Composable
 fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewModel = viewModel()) {
     val pinState = remember { mutableStateOf("") }
-
     val contexto = LocalContext.current
     val resultado = remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-
     // Estados para controlar los diálogos
     var showErrorDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
-
     val company by companiesViewModel.company.observeAsState()
+    // Efecto de sonido
+    val soundPool = remember {
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_GAME)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
+        SoundPool.Builder()
+            .setMaxStreams(10) // Permite hasta 10 reproducciones simultáneas
+            .setAudioAttributes(audioAttributes)
+            .build()
+    }
+
+    val soundId = remember {
+        soundPool.load(contexto, R.raw.clic, 1)
+    }
 
     LaunchedEffect(Unit) {
         val prefs = contexto.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
@@ -102,7 +121,7 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
     fun verifyPin() {
         when {
             pinState.value.length < 4 -> {
-                errorMessage = "Debes ingresar al menos 4 dígitos"
+                errorMessage = "Ingresa un PIN válido"
                 showErrorDialog = true
             }
             else -> {
@@ -157,361 +176,355 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Imagen de fondo
-        Image(
-            painter = painterResource(id = R.drawable.fondo_inicio), // Reemplaza con tu recurso de fondo
-            contentDescription = "Fondo de pantalla",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
-
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color.Transparent
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF003366),  // Azul oscuro
+                        Color(0xFF0066CC),  // Azul medio
+                    ),
+                    startY = 0f,
+                    endY = Float.POSITIVE_INFINITY
+                )
+            )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // Contenido principal centrado verticalmente
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 32.dp),
+                    .weight(1f)
+                    .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                // Contenido principal centrado verticalmente
-                Column(
+                // Dentro del Box principal
+                val imageUrl = remember(company) {
+                    "https://${saveDomin}/storage/uploads/logos/${company?.logo}"
+                }
+                val fallbackUrl = remember {
+                    "https://${baseDomain}/acorn/img/profile/favicon.png"
+                }
+
+                var showFallbackImage by remember { mutableStateOf(false) }
+
+                // Resetear estado cuando cambia la compañía
+                LaunchedEffect(company) {
+                    showFallbackImage = false
+                }
+
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .fillMaxWidth(0.8f)
+                        .aspectRatio(700f / 300f)
+                        .background(Color.Transparent, RoundedCornerShape(8.dp))
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Dentro del Box principal
-                    val imageUrl = remember(company) {
-                        "https://${saveDomin}/storage/uploads/logos/${company?.logo}"
-                    }
-                    val fallbackUrl = remember {
-                        "https://${baseDomain}/acorn/img/profile/favicon.png"
-                    }
-
-                    var showFallbackImage by remember { mutableStateOf(false) }
-
-                    // Resetear estado cuando cambia la compañía
-                    LaunchedEffect(company) {
-                        showFallbackImage = false
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.8f)
-                            .aspectRatio(700f / 300f)
-                            .background(Color.Transparent, RoundedCornerShape(8.dp))
-                            .padding(8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (showFallbackImage) {
-                            // Imagen de respaldo
-                            AsyncImage(
-                                model = fallbackUrl,
-                                contentDescription = "Logo de respaldo",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit
-                            )
-                        } else {
-                            // Imagen principal
-                            AsyncImage(
-                                model = imageUrl,
-                                contentDescription = "Logo de la empresa",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit,
-                                onError = {
-                                    // Si falla la imagen principal, mostrar la de respaldo
-                                    showFallbackImage = true
-                                }
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Nombre de la empresa
-                    Text(
-                        text = company?.trade_name ?: "Completar Vinculación",
-                        style = TextStyle(
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                    if (showFallbackImage) {
+                        // Imagen de respaldo
+                        AsyncImage(
+                            model = fallbackUrl,
+                            contentDescription = "Logo de respaldo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
                         )
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Surface(
-                        color = Color.White,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier
-                            .fillMaxWidth(0.83f)
-                            .padding(vertical = 16.dp)
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-                            // Indicadores de PIN
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                for (i in 0 until 6) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                color = if (i < pinState.value.length) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    Color.Transparent
-                                                }
-                                            )
-                                            .border(
-                                                width = 1.5.dp,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                shape = CircleShape
-                                            )
-                                    )
-                                }
+                    } else {
+                        // Imagen principal
+                        AsyncImage(
+                            model = imageUrl,
+                            contentDescription = "Logo de la empresa",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit,
+                            onError = {
+                                // Si falla la imagen principal, mostrar la de respaldo
+                                showFallbackImage = true
                             }
+                        )
+                    }
+                }
 
-                            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                            // Teclado numérico
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                // Fila 1: 1, 2, 3
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                // Nombre de la empresa
+                Text(
+                    text = company?.trade_name ?: "Completar Vinculación",
+                    style = TextStyle(
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Surface(
+                    color = Color.White,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .fillMaxWidth(0.83f)
+                        .padding(vertical = 16.dp)
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        // Indicadores de PIN
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            for (i in 0 until 6) {
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                ) {
-                                    for (i in 1..3) {
-                                        PinButton(
-                                            number = i.toString(),
-                                            backgroundColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                                            onPinButtonClick = {
-                                                if (pinState.value.length < 6) {
-                                                    pinState.value += i
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .aspectRatio(1f)
-                                        )
-                                    }
-                                }
-
-                                // Fila 2: 4, 5, 6
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                ) {
-                                    for (i in 4..6) {
-                                        PinButton(
-                                            number = i.toString(),
-                                            backgroundColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                                            onPinButtonClick = {
-                                                if (pinState.value.length < 6) {
-                                                    pinState.value += i
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .aspectRatio(1f)
-                                        )
-                                    }
-                                }
-
-                                // Fila 3: 7, 8, 9
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                ) {
-                                    for (i in 7..9) {
-                                        PinButton(
-                                            number = i.toString(),
-                                            backgroundColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                                            onPinButtonClick = {
-                                                if (pinState.value.length < 6) {
-                                                    pinState.value += i
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .aspectRatio(1f)
-                                        )
-                                    }
-                                }
-
-                                // Fila 4: Borrar, 0, Confirmar
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                ) {
-                                    // Botón de borrar (rojo)
-                                    PinButton(
-                                        icon = R.drawable.ic_backspace,
-                                        backgroundColor = Color(0xFFFF5252), // Rojo
-                                        contentColor = Color.White,
-                                        onPinButtonClick = {
-                                            if (pinState.value.isNotEmpty()) {
-                                                pinState.value = pinState.value.dropLast(1)
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            color = if (i < pinState.value.length) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                Color.Transparent
                                             }
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .aspectRatio(1f)
-                                    )
+                                        )
+                                        .border(
+                                            width = 1.5.dp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            shape = CircleShape
+                                        )
+                                )
+                            }
+                        }
 
-                                    // Botón 0
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        // Teclado numérico
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            // Fila 1: 1, 2, 3
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                for (i in 1..3) {
                                     PinButton(
-                                        number = "0",
+                                        number = i.toString(),
                                         backgroundColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
                                         onPinButtonClick = {
+                                            playButtonSoundPool(soundPool, soundId)
                                             if (pinState.value.length < 6) {
-                                                pinState.value += "0"
+                                                pinState.value += i
                                             }
                                         },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .aspectRatio(1f)
-                                    )
-
-                                    PinButton(
-                                        icon = R.drawable.ic_check,
-                                        backgroundColor = Color(0xFF4CAF50), // Verde
-                                        contentColor = Color.White,
-                                        onPinButtonClick = {
-                                            verifyPin()
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .aspectRatio(1f)
                                     )
                                 }
                             }
-                            // Fila de iconos en la parte inferior
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly
+
+                            // Fila 2: 4, 5, 6
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                // Icono WhatsApp
-                                IconButton(
-                                    onClick = {
-                                        // Abrir enlace whatsapp
-                                        val intent = Intent(Intent.ACTION_VIEW,
-                                            "https://wa.me/51995764963".toUri())
-                                        contexto.startActivity(intent)
-                                    },
-                                    modifier = Modifier.background(Color.White, CircleShape)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.whatsapp), // Reemplaza con tu recurso
-                                        contentDescription = "WhatsApp",
-                                        modifier = Modifier.size(30.dp),
-                                        tint = Color(0xFF49C958)
-                                    )
-                                }
-
-                                // Icono Facebook
-                                IconButton(
-                                    onClick = {
-                                        // Abrir enlace facebook
-                                        val intent = Intent(Intent.ACTION_VIEW,
-                                            "https://www.facebook.com/sdrimsac".toUri())
-                                        contexto.startActivity(intent)
-                                    },
-                                    modifier = Modifier.background(Color.White, CircleShape)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.facebook), // Reemplaza con tu recurso
-                                        contentDescription = "WhatsApp",
-                                        modifier = Modifier.size(30.dp),
-                                        tint = Color(0xFF0266FF)
-                                    )
-                                }
-
-                                // Icono Instagram
-                                IconButton(
-                                    onClick = {
-                                        // Abrir enlace instagram
-                                        val intent = Intent(Intent.ACTION_VIEW,
-                                            "https://www.instagram.com/sdrimsac".toUri())
-                                        contexto.startActivity(intent)
-                                    },
-                                    modifier = Modifier.background(Color.White, CircleShape)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.instagram), // Reemplaza con tu recurso
-                                        contentDescription = "WhatsApp",
-                                        modifier = Modifier.size(30.dp),
-                                        tint = Color(0xFFCC4C4C)
-                                    )
-                                }
-
-                                // Icono Web
-                                IconButton(
-                                    onClick = {
-                                        // Abrir enlace web
-                                        val intent = Intent(Intent.ACTION_VIEW,
-                                            "https://www.sdrimsac.com".toUri())
-                                        contexto.startActivity(intent)
-                                    },
-                                    modifier = Modifier.background(Color.White, CircleShape)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.globe), // Reemplaza con tu recurso
-                                        contentDescription = "WhatsApp",
-                                        modifier = Modifier.size(30.dp),
-                                        tint = Color(0xFF0084C8)
+                                for (i in 4..6) {
+                                    PinButton(
+                                        number = i.toString(),
+                                        backgroundColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        onPinButtonClick = {
+                                            playButtonSoundPool(soundPool, soundId)
+                                            if (pinState.value.length < 6) {
+                                                pinState.value += i
+                                            }
+                                        },
                                     )
                                 }
                             }
+
+                            // Fila 3: 7, 8, 9
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                for (i in 7..9) {
+                                    PinButton(
+                                        number = i.toString(),
+                                        backgroundColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        onPinButtonClick = {
+                                            playButtonSoundPool(soundPool, soundId)
+                                            if (pinState.value.length < 6) {
+                                                pinState.value += i
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+
+                            // Fila 4: Borrar, 0, Confirmar
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                // Botón de borrar (rojo)
+                                PinButton(
+                                    icon = R.drawable.ic_backspace,
+                                    backgroundColor = Color(0xFFFF5252), // Rojo
+                                    contentColor = Color.White,
+                                    onPinButtonClick = {
+                                        playButtonSoundPool(soundPool, soundId)
+                                        if (pinState.value.isNotEmpty()) {
+                                            pinState.value = pinState.value.dropLast(1)
+                                        }
+                                    },
+                                )
+
+                                // Botón 0
+                                PinButton(
+                                    number = "0",
+                                    backgroundColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    onPinButtonClick = {
+                                        playButtonSoundPool(soundPool, soundId)
+                                        if (pinState.value.length < 6) {
+                                            pinState.value += "0"
+                                        }
+                                    },
+                                )
+
+                                PinButton(
+                                    icon = R.drawable.ic_check,
+                                    backgroundColor = Color(0xFF4CAF50), // Verde
+                                    contentColor = Color.White,
+                                    onPinButtonClick = {
+                                        playButtonSoundPool(soundPool, soundId)
+                                        verifyPin()
+                                    },
+                                )
+                            }
                         }
-                        // Diálogo de error
-                        if (showErrorDialog) {
-                            AlertDialog(
-                                onDismissRequest = { showErrorDialog = false },
-                                containerColor = MaterialTheme.colorScheme.background,
-                                title = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Error,
-                                            contentDescription = null,
-                                            tint = Color(0xFFD32F2F), // Rojo
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Error", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                                    }
+                        // Fila de iconos en la parte inferior
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            // Icono WhatsApp
+                            IconButton(
+                                onClick = {
+                                    playButtonSoundPool(soundPool, soundId)
+                                    // Abrir enlace whatsapp
+                                    val intent = Intent(Intent.ACTION_VIEW,
+                                        "https://wa.me/51995764963".toUri())
+                                    contexto.startActivity(intent)
                                 },
-                                text = {
-                                    Text(errorMessage, fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
+                                modifier = Modifier.background(Color.White, CircleShape)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.whatsapp), // Reemplaza con tu recurso
+                                    contentDescription = "WhatsApp",
+                                    modifier = Modifier.size(30.dp),
+                                    tint = Color(0xFF49C958)
+                                )
+                            }
+
+                            // Icono Facebook
+                            IconButton(
+                                onClick = {
+                                    playButtonSoundPool(soundPool, soundId)
+                                    // Abrir enlace facebook
+                                    val intent = Intent(Intent.ACTION_VIEW,
+                                        "https://www.facebook.com/sdrimsac".toUri())
+                                    contexto.startActivity(intent)
                                 },
-                                confirmButton = { },
-                                shape = RoundedCornerShape(16.dp)
-                            )
+                                modifier = Modifier.background(Color.White, CircleShape)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.facebook), // Reemplaza con tu recurso
+                                    contentDescription = "WhatsApp",
+                                    modifier = Modifier.size(30.dp),
+                                    tint = Color(0xFF0266FF)
+                                )
+                            }
+
+                            // Icono Instagram
+                            IconButton(
+                                onClick = {
+                                    playButtonSoundPool(soundPool, soundId)
+                                    // Abrir enlace instagram
+                                    val intent = Intent(Intent.ACTION_VIEW,
+                                        "https://www.instagram.com/sdrimsac".toUri())
+                                    contexto.startActivity(intent)
+                                },
+                                modifier = Modifier.background(Color.White, CircleShape)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.instagram), // Reemplaza con tu recurso
+                                    contentDescription = "WhatsApp",
+                                    modifier = Modifier.size(30.dp),
+                                    tint = Color(0xFFCC4C4C)
+                                )
+                            }
+
+                            // Icono Web
+                            IconButton(
+                                onClick = {
+                                    playButtonSoundPool(soundPool, soundId)
+                                    // Abrir enlace web
+                                    val intent = Intent(Intent.ACTION_VIEW,
+                                        "https://www.sdrimsac.com".toUri())
+                                    contexto.startActivity(intent)
+                                },
+                                modifier = Modifier.background(Color.White, CircleShape)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.globe), // Reemplaza con tu recurso
+                                    contentDescription = "WhatsApp",
+                                    modifier = Modifier.size(30.dp),
+                                    tint = Color(0xFF0084C8)
+                                )
+                            }
                         }
+                    }
+                    // Diálogo de error
+                    if (showErrorDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showErrorDialog = false },
+                            containerColor = MaterialTheme.colorScheme.background,
+                            title = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Error,
+                                        contentDescription = null,
+                                        tint = Color(0xFFD32F2F), // Rojo
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Error", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                }
+                            },
+                            text = {
+                                Text(errorMessage, fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
+                            },
+                            confirmButton = { },
+                            shape = RoundedCornerShape(16.dp)
+                        )
                     }
                 }
             }
         }
     }
+    // Liberar recursos de MediaPlayer cuando el composable se desmonte
+    DisposableEffect(Unit) {
+        onDispose {
+            soundPool.release()
+        }
+    }
+}
+
+// Función para reproducir sonido de clic
+private fun playButtonSoundPool(soundPool: SoundPool, soundId: Int) {
+    soundPool.play(soundId, 1.0f, 1.0f, 1, 0, 1.0f)
 }
 
 @Composable
@@ -520,15 +533,39 @@ fun PinButton(
     icon: Int? = null,
     backgroundColor: Color,
     contentColor: Color,
-    onPinButtonClick: () -> Unit,
-    modifier: Modifier
+    onPinButtonClick: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
+    var isPressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        if (isPressed) 0.85f else 1f,
+        label = "buttonScaleAnimation"
+    )
+    val buttonSize = 65.dp
+
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
+        modifier = Modifier
+            .size(buttonSize)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(CircleShape)
             .background(backgroundColor)
-            .clickable { onPinButtonClick() }
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onClick = {
+                    isPressed = true
+                    onPinButtonClick()
+                    // Resetear el estado después de un breve retraso
+                    scope.launch {
+                        delay(100)
+                        isPressed = false
+                    }
+                }
+            )
     ) {
         if (number != null) {
             Text(

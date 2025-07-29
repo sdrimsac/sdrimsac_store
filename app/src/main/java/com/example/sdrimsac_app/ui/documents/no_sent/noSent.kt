@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.ui.components.AppHeader
+import com.example.sdrimsac_app.ui.components.UnderConstructionScreen
 
 @Composable
 fun NoSentScreen(navController: NavController) {
@@ -22,6 +23,10 @@ fun NoSentScreen(navController: NavController) {
             title = "No Enviados",
             icon = Icons.Default.Email,
             navController = navController
+        )
+        UnderConstructionScreen(
+            navController = navController,
+            description = "Este módulo mostrará los documentos electrónicos que aún no han sido enviados a SUNAT y permitirá reenviarlos. Esta funcionalidad estará disponible próximamente."
         )
     }
 }

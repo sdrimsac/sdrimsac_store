@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.R
 import com.example.sdrimsac_app.ui.components.AppHeader
+import com.example.sdrimsac_app.ui.components.UnderConstructionScreen
 
 @Composable
 fun VoidedScreen(navController: NavController) {
@@ -40,6 +41,10 @@ fun VoidedScreen(navController: NavController) {
             title = "Anulado Sunat",
             icon = Icons.Default.Delete,
             navController = navController
+        )
+        UnderConstructionScreen(
+            navController = navController,
+            description = "Este módulo permitirá gestionar los documentos anulados en SUNAT y consultar su estado. Esta funcionalidad estará disponible próximamente."
         )
     }
 }

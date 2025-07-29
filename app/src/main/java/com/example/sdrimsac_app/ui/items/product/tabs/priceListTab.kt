@@ -55,25 +55,26 @@ import com.example.sdrimsac_app.models.Unit_types
 import com.example.sdrimsac_app.models.Warehouse
 import com.example.sdrimsac_app.ui.components.SelectorTarjeta
 import com.example.sdrimsac_app.ui.components.TextFieldTarjeta
+import kotlin.toString
 
 val gson = Gson()
 val newItem = ItemUnitTypes(
     id = 0,
     item_id = "",
     unit_type_id = "",
-    quantity_unit = "",
+    quantity_unit = "1", // ← Valor por defecto
     description = "",
-    price1 = "",
-    price2 = "",
-    price3 = "",
-    price_default = "",
+    price1 = "0", // ← Valor por defecto
+    price2 = "0", // ← Valor por defecto
+    price3 = "0", // ← Valor por defecto
+    price_default = "1", // ← Valor por defecto
     warehouse_id = "",
     total = "",
     has_promotion = "0",
     qty_min = "0.00",
     qty_max = "0.00",
     qty_free = "0.00",
-    unique_code = ""
+    unique_code = "",
 )
 
 val jsonObject: JsonObject = gson.toJsonTree(newItem).asJsonObject
@@ -169,6 +170,9 @@ fun PriceListTab(
                     val updatedList = state.item_unit_types.toMutableList()
                     updatedList.add(newItem)
                     onStateChange(state.copy(item_unit_types = updatedList))
+
+                    // Establecer el ID del item que se está editando para abrir el modal automáticamente
+                    editingItemId = newId
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -213,7 +217,8 @@ fun PriceListTab(
                             if (editingItemId == item.id) {
                                 editingItemId = null
                             }
-                        }
+                        },
+                        warehouses = warehouses // Pasar la lista de almacenes
                     )
                 }
             }
@@ -293,12 +298,12 @@ fun EditPriceDialog(
     var item_id by remember(item.id) { mutableStateOf(item.item_id) }
     var unit_type_id by remember { mutableStateOf(if (item.unit_type_id.isEmpty()) "NIU" else item.unit_type_id) }
     var warehouse_id by remember { mutableStateOf(if (item.warehouse_id.isEmpty()) "1" else item.warehouse_id) }
-    var quantity_unit  by remember(item.id) { mutableStateOf(item.quantity_unit ) }
+    var quantity_unit by remember(item.id) { mutableStateOf(if (item.quantity_unit.isEmpty()) "1" else item.quantity_unit) }
     var description by remember(item.id) { mutableStateOf(item.description) }
-    var price1 by remember(item.id) { mutableStateOf(item.price1) }
-    var price2 by remember(item.id) { mutableStateOf(item.price2) }
-    var price3 by remember(item.id) { mutableStateOf(item.price3) }
-    var price_default by remember(item.id) { mutableStateOf(item.price_default) }
+    var price1 by remember(item.id) { mutableStateOf(if (item.price1.isEmpty()) "0" else item.price1) }
+    var price2 by remember(item.id) { mutableStateOf(if (item.price2.isEmpty()) "0" else item.price2) }
+    var price3 by remember(item.id) { mutableStateOf(if (item.price3.isEmpty()) "0" else item.price3) }
+    var price_default by remember(item.id) { mutableStateOf(if (item.price_default.isEmpty()) "1" else item.price_default) }
     var total by remember(item.id) { mutableStateOf(item.total) }
     var has_promotion by remember(item.id) { mutableStateOf(item.has_promotion) }
     var qty_min by remember(item.id) { mutableStateOf(item.qty_min) }
@@ -346,11 +351,6 @@ fun EditPriceDialog(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,
                                 color = Color.White
-                            )
-                            Text(
-                                text = "Complete todos los campos necesarios",
-                                fontSize = 14.sp,
-                                color = Color.White.copy(alpha = 0.8f)
                             )
                         }
                         Row {
@@ -669,16 +669,13 @@ fun PriceListItemCard(
     item: ItemUnitTypes,
     itemIndex: Int,
     onEdit: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    warehouses: List<Warehouse> = emptyList()
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onEdit() },
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp,
-            hoveredElevation = 8.dp
-        ),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF003366).copy(alpha = 0.1f)),
         shape = RoundedCornerShape(12.dp)
     ) {
@@ -894,9 +891,14 @@ fun PriceListItemCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (item.warehouse_id.isNotEmpty()) {
+                            // Buscar la descripción del almacén basada en el ID
+                            val warehouseDescription = warehouses.find {
+                                it.id.toString() == item.warehouse_id
+                            }?.description ?: "ID: ${item.warehouse_id}"
+
                             InfoCard(
                                 label = "Almacén",
-                                value = item.warehouse_id,
+                                value = warehouseDescription,
                                 icon = Icons.Default.Home
                             )
                         }

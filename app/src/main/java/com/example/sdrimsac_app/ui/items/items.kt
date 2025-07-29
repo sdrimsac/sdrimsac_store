@@ -211,31 +211,6 @@ fun ItemsScreen(navController: NavController) {
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(48.dp))
-
-            // Fila inferior
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                Box(modifier = Modifier.weight(0.3f)) {
-                    CustomOptions(
-                        icon = Icons.Default.MenuBook,
-                        text = "Crear Catálogo",
-                        onClick = { navController.navigate("catalog") }
-                    )
-                }
-                Spacer(modifier = Modifier.weight(0.05f))
-                Box(modifier = Modifier.weight(0.3f)) {
-                    CustomOptions(
-                        icon = Icons.Default.LocalOffer,
-                        text = "Etiquetas",
-                        onClick = { navController.navigate("tag") }
-                    )
-                }
-                Spacer(modifier = Modifier.weight(0.05f))
-            }
         }
     }
 }

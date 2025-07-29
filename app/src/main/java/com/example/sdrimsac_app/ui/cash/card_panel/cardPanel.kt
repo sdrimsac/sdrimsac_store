@@ -109,27 +109,27 @@ fun CartPanel(
             Scaffold(
                 snackbarHost = {
                     // Snackbar personalizado con diseño moderno
+                    // Dentro de Scaffold en CartPanel
                     SnackbarHost(hostState = snackbarHostState) { data ->
+                        val isStockError = data.visuals.message == "No disponible por falta de stock"
                         Snackbar(
                             modifier = Modifier.padding(16.dp),
                             shape = RoundedCornerShape(12.dp),
-                            containerColor = Color(0xFF003366),
+                            containerColor = if (isStockError) Color(0xFFDC3545) else Color(0xFF003366), // Rojo si es error de stock
                             contentColor = Color.White,
                             content = {
-                                // Contenido principal alineado con el botón de acción
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    // Contenido del mensaje
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = "Éxito",
+                                            imageVector = if (isStockError) Icons.Default.Error else Icons.Default.CheckCircle,
+                                            contentDescription = if (isStockError) "Error" else "Éxito",
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Text(
@@ -138,13 +138,11 @@ fun CartPanel(
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
-
-                                    // Botón de cierre perfectamente alineado
                                     IconButton(
                                         onClick = { data.dismiss() },
                                         modifier = Modifier
                                             .size(24.dp)
-                                            .align(Alignment.CenterVertically) // Aseguramos alineación vertical
+                                            .align(Alignment.CenterVertically)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
@@ -246,22 +244,8 @@ fun CartPanel(
                     ) {
                         ProductList(
                             items = filteredItems,
-                            onProductSelected = { item ->
-                                onProductSelected(item)
-                                // Cancelar cualquier Snackbar actual antes de mostrar uno nuevo
-                                scope.launch {
-                                    snackbarHostState.currentSnackbarData?.dismiss()
-                                    snackbarHostState.showSnackbar(
-                                        message = "${
-                                            item.description?.take(30)?.let {
-                                                if (it.length == 30) "$it..." else it
-                                            } ?: "Producto"
-                                        } agregado ✓",
-                                        duration = SnackbarDuration.Short,
-                                        withDismissAction = false
-                                    )
-                                }
-                            }
+                            onProductSelected = onProductSelected,
+                            snackbarHostState = snackbarHostState
                         )
                     }
                 }
@@ -431,7 +415,8 @@ fun SearchProduct(
     if (searchItems.isNotEmpty()) {
         ProductList(
             items = searchItems, // Usar los resultados de búsqueda
-            onProductSelected = onProductSelected
+            onProductSelected = onProductSelected,
+            snackbarHostState = remember { SnackbarHostState() },
         )
     }
 }
@@ -456,8 +441,13 @@ private fun launchBarcodeScanner(
 @Composable
 fun ProductList(
     items: List<ItemCash>,
-    onProductSelected: (ItemCash) -> Unit // Nuevo parámetro
+    onProductSelected: (ItemCash) -> Unit, // Nuevo parámetro
+    snackbarHostState: SnackbarHostState,
+    configurationViewModel: ConfigurationViewModel = viewModel()
 ) {
+    val configurations by configurationViewModel.configurations
+    val scope = rememberCoroutineScope()
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -466,7 +456,40 @@ fun ProductList(
         items(items) { item ->
             ProductListItem(
                 item = item,
-                onProductSelected = onProductSelected // Pasamos el callback
+                onProductSelected = {
+                    val canAddProduct = configurations?.let { config ->
+                        if (config.sales_stock) {
+                            item.stock.toDouble() > 0
+                        } else {
+                            true
+                        }
+                    } ?: true
+
+                    if (canAddProduct) {
+                        onProductSelected(item)
+                        scope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(
+                                message = "${
+                                    item.description?.take(30)?.let {
+                                        if (it.length == 30) "$it..." else it
+                                    } ?: "Producto"
+                                } agregado ✓",
+                                duration = SnackbarDuration.Short,
+                                withDismissAction = false
+                            )
+                        }
+                    } else {
+                        scope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(
+                                message = "No disponible por falta de stock",
+                                duration = SnackbarDuration.Short,
+                                withDismissAction = false
+                            )
+                        }
+                    }
+                }
             )
         }
 
@@ -533,35 +556,14 @@ fun ProductListItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            //.then(
-            //    if (canAddProduct) {
-            //        Modifier.clickable { onProductSelected(item) }
-            //    } else {
-            //        Modifier
-            //    }
-            //),
-
-            .let { baseModifier ->
-                if (canAddProduct) {
-                    baseModifier.clickable { onProductSelected(item) }
-                } else {
-                    baseModifier
-                }
-            },
-
-        //{
-
-        //enabled = canAddProduct,
-        //onProductSelected(item)
-        // enabled = canAddProduct,
-        // onClick = { onProductSelected(item) }
-
-        //if (canAddProduct) {
-        //    Modifier.clickable { onProductSelected(item) }
-        //} else {
-        //   Modifier
-        //}
-        //},
+//            .let { baseModifier ->
+//                if (canAddProduct) {
+//                    baseModifier.clickable { onProductSelected(item) }
+//                } else {
+//                    baseModifier
+//                }
+//            },
+            .clickable { onProductSelected(item) }, // SIEMPRE clickable
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         shape = RoundedCornerShape(12.dp)
@@ -637,55 +639,61 @@ fun ProductListItem(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                val formattedPrice = "S/ %.2f".format(item.sale_unit_price)
-
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF003366).copy(alpha = 0.1f)
-                    ),
-                    shape = RoundedCornerShape(8.dp)
+                // Fila que contiene precio y stock
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = formattedPrice,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF003366),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                val stockText = if (item.stock.toDouble().toInt() > 0) {
-                    "En stock: ${item.stock.toDouble().toInt()}"
-                } else {
-                    "Agotado"
-                }
-
-                Text(
-                    text = stockText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (item.stock.toDouble().toInt() > 0) Color(0xFF28A745) else Color(
-                        0xFFDC3545
-                    )
-                )
-
-                if (!canAddProduct) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFFDC3545).copy(alpha = 0.1f))
-                            .padding(8.dp)
+                    // Precio
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFF003366).copy(alpha = 0.1f)
+                        ),
+                        shape = RoundedCornerShape(8.dp)
                     ) {
+                        val formattedPrice = "S/ %.2f".format(item.sale_unit_price)
                         Text(
-                            text = "No disponible por falta de stock",
-                            color = Color(0xFFDC3545),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
+                            text = formattedPrice,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF003366),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
+
+                    // Stock
+                    val stockText = if (item.stock.toDouble().toInt() > 0) {
+                        "Stock: ${item.stock.toDouble().toInt()}"
+                    } else {
+                        "Agotado"
+                    }
+
+                    Text(
+                        text = stockText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (item.stock.toDouble().toInt() > 0) Color(0xFF28A745) else Color(0xFFDC3545),
+                        fontWeight = FontWeight.Medium
+                    )
                 }
+
+//                if (!canAddProduct) {
+//                    Spacer(modifier = Modifier.height(4.dp))
+//                    Box(
+//                        modifier = Modifier
+//                            .fillMaxWidth()
+//                            .background(Color(0xFFDC3545).copy(alpha = 0.1f))
+//                            .padding(8.dp)
+//                    ) {
+//                        Text(
+//                            text = "No disponible por falta de stock",
+//                            color = Color(0xFFDC3545),
+//                            style = MaterialTheme.typography.bodySmall,
+//                            textAlign = TextAlign.Center,
+//                            modifier = Modifier.fillMaxWidth()
+//                        )
+//                    }
+//                }
             }
         }
     }

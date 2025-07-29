@@ -97,7 +97,7 @@ fun AppFooter(
                 modifier = Modifier
                     .width(240.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.surface,
+                        color = MaterialTheme.colorScheme.background,
                         shape = RoundedCornerShape(8.dp) // Bordes más redondeados
                     )
                     .border(
@@ -160,7 +160,7 @@ fun AppFooter(
                         .clip(RoundedCornerShape(8.dp)) // Bordes redondeados para el item
                         .background(
                             color = if (isSystemInDarkTheme())
-                                MaterialTheme.colorScheme.surfaceVariant
+                                MaterialTheme.colorScheme.background
                             else
                                 Color.Transparent
                         )

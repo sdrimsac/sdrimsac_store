@@ -156,9 +156,37 @@ fun EthernetConfiguration() {
                         Text("Probar")
                     }
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                when (val status = connectionStatus) {
+                    EthernetPrintViewModel.ConnectionStatus.Testing -> {
+                        ConnectionStatusCard(
+                            message = "Probando conexión...",
+                            icon = Icons.Default.HourglassEmpty,
+                            color = Color(0xFF1976D2),
+                            backgroundColor = Color(0xFFE3F2FD)
+                        )
+                    }
+                    EthernetPrintViewModel.ConnectionStatus.Success -> {
+                        ConnectionStatusCard(
+                            message = "¡Conectado a la impresora!",
+                            icon = Icons.Default.Check,
+                            color = Color(0xFF388E3C),
+                            backgroundColor = Color(0xFFE8F5E9)
+                        )
+                    }
+                    is EthernetPrintViewModel.ConnectionStatus.Error -> {
+                        ConnectionStatusCard(
+                            message = status.message,  // Mensaje específico del error
+                            icon = Icons.Default.Error,
+                            color = Color(0xFFD32F2F),
+                            backgroundColor = Color(0xFFFFEBEE)
+                        )
+                    }
+                    else -> {} // Estado Idle no muestra nada
+                }
             }
         }
-
         Spacer(modifier = Modifier.height(24.dp))
 
         // Card de prueba de impresión con fondo blanco

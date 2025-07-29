@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,6 +70,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.sdrimsac_app.R
 import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.viewModel.DocumentViewModel
@@ -92,6 +95,8 @@ import java.io.File
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.PrintErrorDialog
 import com.example.sdrimsac_app.ui.components.SearchTextField
+import kotlinx.coroutines.flow.flowOf
+import kotlin.text.get
 
 @Composable
 fun ReceiptsInvoicesScreen(navController: NavController, documentViewModel: DocumentViewModel) {
@@ -125,8 +130,6 @@ fun InvoicesReceiptsScreen (
     var pdfFilePath by remember { mutableStateOf<String?>(null) }
     var printAfterDownload by remember { mutableStateOf(false) } // Nuevo estado
     var lastProcessedPdf by remember { mutableStateOf<ResponseBody?>(null) }
-
-    val documents by documentViewModel.documents.observeAsState(emptyList())
 
     // Obtener ViewModel de impresión
     val activity = context as ComponentActivity
@@ -193,17 +196,17 @@ fun InvoicesReceiptsScreen (
             }
         }
     }
-    LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        val token = prefs.getString("token", null)
-        val fqdn = getSavedFqdn(context)
-        Log.d("documents", "Token obtenido en LaunchedEffect: $token")
-        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            documentViewModel.RecordDocuments(token, fqdn)
-        } else {
-            Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
-        }
-    }
+//    LaunchedEffect(Unit) {
+//        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+//        val token = prefs.getString("token", null)
+//        val fqdn = getSavedFqdn(context)
+//        Log.d("documents", "Token obtenido en LaunchedEffect: $token")
+//        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+//            documentViewModel.RecordDocuments(token, fqdn)
+//        } else {
+//            Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
+//        }
+//    }
     // Manejar respuesta PDF
     LaunchedEffect(pdfResponse) {
         if (pdfResponse != null && pdfResponse != lastProcessedPdf) {
@@ -265,10 +268,36 @@ fun InvoicesReceiptsScreen (
     // Agrega estado para el texto de búsqueda
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatus by remember { mutableStateOf("Todos") }
-    var expanded by remember { mutableStateOf(false) } // Controla si el menú está expandido
 
-    // Opciones de estados
+    // Mapeo de estados con sus IDs
+    val statusMap = mapOf(
+        "Todos" to null,
+        "Registrado" to "01",
+        "Enviado" to "03",
+        "Aceptado" to "05",
+        "Observado" to "07",
+        "Rechazado" to "09",
+        "Anulado" to "11",
+        "Por anular" to "13"
+    )
+
     val statusOptions = listOf("Todos", "Registrado", "Enviado", "Aceptado", "Observado", "Rechazado", "Anulado", "Por anular")
+
+    val documents = remember(token, fqdn, searchQuery, selectedStatus) {
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            val stateTypeId = statusMap[selectedStatus]
+            val searchNumber = if (searchQuery.isNotBlank()) searchQuery.trim() else null
+
+            documentViewModel.RecordsDocuments(
+                token = token,
+                fqdn = fqdn,
+                stateTypeId = stateTypeId,
+                number = searchNumber
+            )
+        } else {
+            flowOf(PagingData.empty())
+        }
+    }.collectAsLazyPagingItems()
 
     Column(
         modifier = Modifier
@@ -306,29 +335,42 @@ fun InvoicesReceiptsScreen (
                 label = "Estado"
             )
         }
-        when {
-            isLoadings -> {
-                LoadingDataCard()
+        // Lista de documentos con paginación
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 8.dp)
+        ) {
+            if (isLoadings && documents.itemCount == 0) {
+                item {
+                    LoadingDataCard()
+                }
             }
-            error != null -> {
-                ErrorViewSin(
-                    errorMessage = error,
-                )
+
+            error?.let { errorMessage ->
+                item {
+                    ErrorViewSin(errorMessage = errorMessage)
+                }
             }
-            documents.isEmpty() -> {
-                EmptyListMessage(itemName = "Comprobante de Pago Electrónico")
+
+            if (!isLoadings && documents.itemCount == 0 && error == null) {
+                item {
+                    EmptyListMessage(itemName = "Comprobantes de Pago")
+                }
             }
-            else -> {
-                LazyColumn {
-                    items(documents) { doc ->
-                        DocumentCard(
-                            doc = doc,
-                            documentViewModel = documentViewModel,
-                            fqdn = fqdn,
-                            token = token,
-                            onPrintClick = { handlePrint(doc) }
-                        )
-                    }
+
+            items(documents.itemCount) { index ->
+                val doc = documents[index]
+                doc?.let {
+                    DocumentCard(
+                        doc = it,
+                        documentViewModel = documentViewModel,
+                        fqdn = fqdn,
+                        token = token,
+                        onPrintClick = { handlePrint(it) }
+                    )
                 }
             }
         }

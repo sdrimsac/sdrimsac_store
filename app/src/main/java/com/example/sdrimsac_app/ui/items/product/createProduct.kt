@@ -3,6 +3,7 @@ package com.example.sdrimsac_app.ui.items.product
 
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -164,6 +165,19 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
         }
     }
 
+    // Función de validación
+    fun validateRequiredFields(state: ItemsForm): Pair<Boolean, String> {
+        return when {
+            state.internal_id.isBlank() -> false to "El código interno es obligatorio"
+            state.description.isBlank() -> false to "El nombre del producto es obligatorio"
+            state.category_id.isBlank() -> false to "La categoría es obligatoria"
+            state.sale_unit_price.isBlank() -> false to "El precio de venta es obligatorio"
+            state.stock_min.isNullOrBlank() -> false to "El stock mínimo es obligatorio"
+            state.purchase_unit_price.isNullOrBlank() -> false to "El precio unitario de compra es obligatorio"
+            else -> true to ""
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -243,6 +257,14 @@ fun CreateProductScreen(navController: NavController, ItemTableViewModel: ItemTa
         Button(
             onClick = {
                 val datos = formState.value
+                val (isValid, errorMessage) = validateRequiredFields(datos)
+
+                if (!isValid) {
+                    // Mostrar mensaje de error
+                    Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+                    return@Button
+                }
+
                 itemsSaveViewModel.saveItems(
                     description = datos.description,
                     account_id =  datos.account_id,

@@ -900,7 +900,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Vuelto",
+                                text = "Restante",
                                 color = Color(0xFF003366),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
@@ -912,7 +912,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
 
                         Text(
                             //text = "S/ 0.00",
-                            text = "Restante: S/ ${"%.2f".format(saldoPendiente)}",
+                            text = "S/ ${"%.2f".format(saldoPendiente)}",
                             color = Color(0xFF003366),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,

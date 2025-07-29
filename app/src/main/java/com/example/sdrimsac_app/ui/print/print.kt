@@ -65,7 +65,7 @@ fun PrintScreen(navController: NavController) {
     }
 
     // UI de configuración Bluetooth
-    BluetoothConfiguration(viewModel = viewModel)
+    BluetoothConfiguration(viewModel = viewModel, )
 
     PermissionHandler(
         permissions = bluetoothPermissions,

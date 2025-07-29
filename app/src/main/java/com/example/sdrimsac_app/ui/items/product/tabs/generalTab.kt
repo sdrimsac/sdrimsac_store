@@ -60,6 +60,7 @@ import kotlinx.coroutines.Dispatchers
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.MediaType.Companion.toMediaType
 import android.graphics.BitmapFactory
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -91,6 +92,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.Date
 import java.util.Locale
+import kotlin.toString
 
 const val REMOVE_BG_API_KEY = "ANGQYQoNmN4nKVXYBxKtruVB"
 
@@ -122,14 +124,14 @@ fun GeneralTab(state: ItemsForm,
     var currency_type_id by remember { mutableStateOf(state.currency_type_id) }
     var sale_unit_price by remember { mutableStateOf(state.sale_unit_price) }
     var stock by remember { mutableStateOf(state.stock) }
-    var stock_min by remember { mutableStateOf(state.stock_min) }
+    var stock_min by remember { mutableStateOf(if (state.stock_min.isNullOrEmpty()) "1" else state.stock_min) }
     var max_quantity by remember { mutableStateOf(state.max_quantity) }
     var location by remember { mutableStateOf(state.location) }
     val warehouse_id = remember { mutableStateOf(if (state.warehouse_id == null || state.warehouse_id == "") "1" else state.warehouse_id) }
     var sale_affectation_igv_type_id by remember { mutableStateOf(if (state.sale_affectation_igv_type_id.isNullOrEmpty()) "10" else state.sale_affectation_igv_type_id) }
     var unit_type_id by remember { mutableStateOf(if (state.unit_type_id.isNullOrEmpty()) "NIU" else state.unit_type_id) }
-    val defaultAreaId = areas.find { it.id == 2 }?.id?.toString() ?: "2"
-    val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id.toString().isEmpty()) defaultAreaId else state.area_id.toString()) }
+    val defaultAreaId = areas.find { it.id == 2 }?.id?.toString() ?: areas.firstOrNull()?.id?.toString() ?: "2"
+    val area_id = remember { mutableStateOf(if (state.area_id == null || state.area_id == 0) defaultAreaId else state.area_id.toString()) }
     var image by remember { mutableStateOf(state.image) }
     var delivery_cost by remember { mutableStateOf(state.delivery_cost) }
     var image_url by remember { mutableStateOf(state.image_url) }
@@ -954,7 +956,7 @@ fun GeneralTab(state: ItemsForm,
         ) {
             SelectorTarjeta(
                 label = "Zona",
-                valorSeleccionado = selectedArea?.description ?: "",
+                valorSeleccionado = selectedArea?.description ?: "",  // CAMBIO: Mostrar el nombre del área seleccionada
                 opciones = areas.map { it.description },
                 icono = Icons.Default.LocationOn,
                 onValorSeleccionado = { selectedDescription ->
@@ -974,6 +976,11 @@ fun GeneralTab(state: ItemsForm,
                 modifier = Modifier.weight(1f),
                 singleLine = true,
             )
+            LaunchedEffect(areas, area_id.value) {
+                Log.d("GeneralTab", "Areas disponibles: ${areas.map { "${it.id}: ${it.description}" }}")
+                Log.d("GeneralTab", "Area seleccionada ID: ${area_id.value}")
+                Log.d("GeneralTab", "Area seleccionada: ${selectedArea?.description}")
+            }
         }
 
         Spacer(modifier = Modifier.height(13.dp))

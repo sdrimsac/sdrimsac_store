@@ -55,7 +55,18 @@ interface ApiService {
     suspend fun login(@Body body: Map<String, String>): Response<Map<String, Any>>
 
     @GET("persons/{type}/records")
-    suspend fun getCustomers(@Header("Authorization") token: String, @Path("type") type: String): Response<CustomersResponse>
+    suspend fun getCustomers(
+        @Header("Authorization") token: String,
+        @Path("type") type: String,
+    ): Response<CustomersResponse>
+
+    @GET("persons/{type}/recordsMobile")
+    suspend fun getCustomerss(
+        @Header("Authorization") token: String,
+        @Path("type") type: String,
+        @Query("page") page: Int,
+        @Query("value") value: String,
+    ): Response<CustomersResponse>
 
     @GET("persons/record/{person}")
     suspend fun getPersonEdit(@Header("Authorization") token: String, @Path("person") person: String): Response<EditCustomersResponse>
@@ -118,16 +129,40 @@ interface ApiService {
     @POST("items") suspend fun SaveItems(@Header("Authorization") token: String, @Body item: ItemsForm): Response<ResponseBody>
 
     @GET("documents/records")
-    suspend fun getDocuments(@Header("Authorization") token: String): Response<DocumentResponse>
+    suspend fun getDocumentss(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int,
+        @Query("state_type_id") stateTypeId: String? = null,
+        @Query("number") number: String? = null
+    ): Response<DocumentResponse>
 
     @GET("quotations/recordsMobile")
     suspend fun getQotations(@Header("Authorization") token: String): Response<QotationsResponse>
 
+    @GET("quotations/recordsMobile")
+    suspend fun getQotationss(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int,
+        @Query("value") value: String? = null
+    ): Response<QotationsResponse>
+
     @GET("sale-notes/recordsMobile")
-    suspend fun getSaleNotes(@Header("Authorization") token: String): Response<SaleNoteResponse>
+    suspend fun getSaleNotess(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int,
+        @Query("state_type_id") stateTypeId: String? = null,
+        @Query("number") number: String? = null
+    ): Response<SaleNoteResponse>
 
     @GET("dispatches/records")
     suspend fun getDispatches(@Header("Authorization") token: String): Response<DispatchesResponse>
+
+    @GET("dispatches/records")
+    suspend fun getDispatchess(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int,
+        @Query("number") number: String? = null
+    ): Response<DispatchesResponse>
 
     @GET("purchases/recordsMobile")
     suspend fun getPurchases(@Header("Authorization") token: String): Response<PurchaseResponse>

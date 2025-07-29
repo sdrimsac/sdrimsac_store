@@ -62,14 +62,15 @@ import com.example.sdrimsac_app.viewModel.ItemViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Items
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.*
+import com.example.sdrimsac_app.ui.components.LoadingDataCard
+import com.example.sdrimsac_app.ui.components.ErrorViewSin
+import com.example.sdrimsac_app.ui.components.EmptyListMessage
 
 
 
@@ -119,6 +120,9 @@ fun ListProductScreen(navController: NavController, ItemViewModel: ItemViewModel
         }
     }.collectAsLazyPagingItems()
 
+    val isLoading by ItemViewModel.isLoading.observeAsState(false)
+    val error by ItemViewModel.error.observeAsState()
+
     //val items = ItemViewModel.RecordItems(token, fqdn).collectAsLazyPagingItems()
 
 
@@ -162,11 +166,12 @@ fun ListProductScreen(navController: NavController, ItemViewModel: ItemViewModel
                 .padding(horizontal = 16.dp)
         ) {
             ProductList(
-                //items = filteredItems,
                 items = items,
                 onProductClick = { productId ->
                     navController.navigate("productDetail/$productId")
-                }
+                },
+                isLoading = isLoading,
+                error = error
             )
         }
     }
@@ -375,40 +380,40 @@ private fun launchBarcodeScanner(
 @Composable
 fun ProductList(
     items: LazyPagingItems<Items>,
-    onProductClick: (String) -> Unit
+    onProductClick: (String) -> Unit,
+    isLoading: Boolean = false,
+    error: String? = null
 ) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 0.dp)
     ) {
+        // Estados de carga y error
+        if (isLoading && items.itemCount == 0) {
+            item {
+                LoadingDataCard()
+            }
+        }
+        error?.let { errorMessage ->
+            item {
+                ErrorViewSin(errorMessage = errorMessage)
+            }
+        }
+
+        if (!isLoading && items.itemCount == 0 && error == null) {
+            item {
+                EmptyListMessage(itemName = "Productos")
+            }
+        }
         items(items.itemCount) { index ->
             val item = items[index]
             item?.let {
                 ProductListItem(
-
                     item = it,
                     onClick = { onProductClick(item.id) }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
-
-        // Mensaje si no hay productos
-        if (items.itemCount == 0) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No se encontraron productos",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.Gray
-                    )
-                }
             }
         }
     }

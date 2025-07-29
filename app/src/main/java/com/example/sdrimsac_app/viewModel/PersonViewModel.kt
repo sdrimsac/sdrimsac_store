@@ -9,7 +9,12 @@ import kotlinx.coroutines.launch
 import com.example.sdrimsac_app.interfaces.ApiService
 import com.example.sdrimsac_app.interfaces.DynamicRetrofit
 import android.util.Log
-
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import com.example.sdrimsac_app.ui.components.BasePagingSource
+import kotlinx.coroutines.flow.Flow
 
 
 class PersonViewModel : ViewModel() {
@@ -44,5 +49,22 @@ class PersonViewModel : ViewModel() {
                 _isLoading.value = false
             }
         }
+    }
+
+    fun RecordsClientes(token: String, fqdn: String, searchText: String): Flow<PagingData<Persons>> {
+        return Pager(
+            config = PagingConfig(pageSize = 10),
+            pagingSourceFactory = {
+                BasePagingSource<Persons>(
+                    fetchData = { page: Int, size: Int ->
+                        val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
+                        val response = apiService.getCustomerss("Bearer $token", "customers", page, searchText)
+                        response.body()?.data ?: emptyList<Persons>()
+                    },
+                    onLoadingChanged = { isLoading -> _isLoading.postValue(isLoading) },
+                    onError = { error -> _error.postValue(error) }
+                )
+            }
+        ).flow.cachedIn(viewModelScope)
     }
 }

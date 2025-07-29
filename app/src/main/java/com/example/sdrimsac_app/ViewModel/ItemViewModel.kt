@@ -47,16 +47,24 @@ import kotlinx.coroutines.launch
 
 class ItemViewModel : ViewModel() {
 
+    private val _isLoading = MutableLiveData<Boolean>()
+    val isLoading: LiveData<Boolean> get() = _isLoading
+    private val _error = MutableLiveData<String?>()
+    val error: LiveData<String?> get() = _error
+
     fun RecordItems(token: String, fqdn: String, searchText: String): Flow<PagingData<Items>> {
         return Pager(
             config = PagingConfig(pageSize = 10),
             pagingSourceFactory = {
-                BasePagingSource { page, size ->
-                    // Aquí defines cómo obtener los datos
-                    val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
-                    val response = apiService.getItems("Bearer $token", page, searchText)
-                    response.body()?.data ?: emptyList()
-                }
+                BasePagingSource<Items>(
+                    fetchData = { page: Int, size: Int ->
+                        val apiService = DynamicRetrofit.getInstance(fqdn).create(ApiService::class.java)
+                        val response = apiService.getItems("Bearer $token", page, searchText)
+                        response.body()?.data ?: emptyList<Items>()
+                    },
+                    onLoadingChanged = { isLoading -> _isLoading.postValue(isLoading) },
+                    onError = { error -> _error.postValue(error) }
+                )
             }
         ).flow.cachedIn(viewModelScope)
     }

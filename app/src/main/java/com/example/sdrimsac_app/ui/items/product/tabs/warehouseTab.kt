@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +39,29 @@ fun WarehouseTab(
     onStateChange: (ItemsForm) -> Unit,
     warehouses: List<Warehouse>
 ) {
+    // Efecto para sincronizar el precio de venta general con TODOS los almacenes
+    LaunchedEffect(state.sale_unit_price) {
+        if (state.sale_unit_price.isNotEmpty()) {
+            val currentWarehouseForm = state.warehouseForm?.toMutableList() ?: MutableList(warehouses.size) {
+                WarehouseForm(
+                    id = warehouses[it].id,
+                    description = warehouses[it].description,
+                    price = "",
+                    stock = ""
+                )
+            }
+
+            // Actualizar el precio en TODOS los almacenes
+            for (index in currentWarehouseForm.indices) {
+                currentWarehouseForm[index] = currentWarehouseForm[index].copy(
+                    price = state.sale_unit_price
+                )
+            }
+
+            onStateChange(state.copy(warehouseForm = currentWarehouseForm))
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -92,29 +116,32 @@ fun WarehouseTab(
             ) {
                 LazyColumn {
                     itemsIndexed(warehouses) { index, warehouse ->
+                        val isSelectedWarehouse = warehouse.id.toString() == state.warehouse_id
+
                         WarehouseItem(
                             description = warehouse.description,
                             price = state.warehouseForm?.getOrNull(index)?.price ?: "",
                             stock = state.warehouseForm?.getOrNull(index)?.stock ?: "",
+                            isSelected = isSelectedWarehouse,
                             onPriceChange = { newValue ->
-                                val updated = (state.warehouseForm ?: List(warehouses.size) {
+                                val updated = (state.warehouseForm ?: List(warehouses.size) { idx ->
                                     WarehouseForm(
-                                        0,
-                                        "",
-                                        "",
-                                        ""
+                                        id = warehouses[idx].id,
+                                        description = warehouses[idx].description,
+                                        price = "",
+                                        stock = ""
                                     )
                                 }).toMutableList()
                                 updated[index] = updated[index].copy(price = newValue)
                                 onStateChange(state.copy(warehouseForm = updated))
                             },
                             onStockChange = { newValue ->
-                                val updated = (state.warehouseForm ?: List(warehouses.size) {
+                                val updated = (state.warehouseForm ?: List(warehouses.size) { idx ->
                                     WarehouseForm(
-                                        0,
-                                        "",
-                                        "",
-                                        ""
+                                        id = warehouses[idx].id,
+                                        description = warehouses[idx].description,
+                                        price = "",
+                                        stock = ""
                                     )
                                 }).toMutableList()
                                 updated[index] = updated[index].copy(stock = newValue)
@@ -138,6 +165,7 @@ fun WarehouseItem(
     description: String,
     price: String,
     stock: String,
+    isSelected: Boolean = false,
     onPriceChange: (String) -> Unit,
     onStockChange: (String) -> Unit
 ) {
@@ -151,25 +179,23 @@ fun WarehouseItem(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(bottom = 8.dp)
         ) {
-            // Icono (ej: icono de información)
             Icon(
                 imageVector = Icons.Default.Warehouse,
                 contentDescription = "Información del artículo",
-                tint = Color(0xFF003366),
+                tint = if (isSelected) Color(0xFF4CAF50) else Color(0xFF003366),
                 modifier = Modifier.size(20.dp)
             )
 
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
-                text = description,
-                color = Color(0xFF003366),
-                fontWeight = FontWeight.Medium,
+                text = description + if (isSelected) " (Seleccionado)" else "",
+                color = if (isSelected) Color(0xFF4CAF50) else Color(0xFF003366),
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 fontSize = 16.sp,
             )
         }
 
-        // Resto del contenido sin cambios
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically

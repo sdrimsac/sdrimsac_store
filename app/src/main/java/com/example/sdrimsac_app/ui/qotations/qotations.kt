@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +56,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.sdrimsac_app.R
 import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
@@ -76,11 +79,13 @@ import com.example.sdrimsac_app.ui.components.SearchTextField
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ResponseBody
 import java.io.File
+import kotlin.text.get
 
 @Composable
 fun QotationsScreen(navController: NavHostController, qotationsViewModel: QotationsViewModel) {
@@ -114,8 +119,6 @@ fun QotationsCardScreen (
     var pdfFilePath by remember { mutableStateOf<String?>(null) }
     var printAfterDownload by remember { mutableStateOf(false) }
     var lastProcessedPdf by remember { mutableStateOf<ResponseBody?>(null) }
-
-    val qotations by qotationsViewModel.qotations.observeAsState(emptyList())
 
     // Obtener ViewModel de impresión
     val activity = context as ComponentActivity
@@ -185,17 +188,17 @@ fun QotationsCardScreen (
         }
     }
 
-    LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        val token = prefs.getString("token", null)
-        val fqdn = getSavedFqdn(context)
-        Log.d("cotizacion", "Token obtenido en LaunchedEffect: $token")
-        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            qotationsViewModel.RecordQotations(token, fqdn)
-        } else {
-            Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
-        }
-    }
+//    LaunchedEffect(Unit) {
+//        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+//        val token = prefs.getString("token", null)
+//        val fqdn = getSavedFqdn(context)
+//        Log.d("cotizacion", "Token obtenido en LaunchedEffect: $token")
+//        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+//            qotationsViewModel.RecordQotations(token, fqdn)
+//        } else {
+//            Log.e("PersonsScreen", "Token o FQDN no encontrado o vacío en LaunchedEffect")
+//        }
+//    }
 
     // Manejar respuesta PDF
     LaunchedEffect(pdfResponse) {
@@ -257,6 +260,22 @@ fun QotationsCardScreen (
     }
     // Agrega estado para el texto de búsqueda
     var searchQuery by remember { mutableStateOf("") }
+
+    // Crear el Flow de cotizaciones con paginación
+    val qotations = remember(token, fqdn, searchQuery) {
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            val searchValue = if (searchQuery.isNotBlank()) searchQuery.trim() else null
+
+            qotationsViewModel.RecordsQotations(
+                token = token,
+                fqdn = fqdn,
+                value = searchValue
+            )
+        } else {
+            flowOf(PagingData.empty())
+        }
+    }.collectAsLazyPagingItems()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -282,29 +301,42 @@ fun QotationsCardScreen (
                     .height(56.dp)
             )
         }
-        when {
-            isLoadings -> {
-                LoadingDataCard()
+        // Lista de cotizaciones con paginación
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 8.dp)
+        ) {
+            if (isLoadings && qotations.itemCount == 0) {
+                item {
+                    LoadingDataCard()
+                }
             }
-            error != null -> {
-                ErrorViewSin(
-                    errorMessage = error,
-                )
+
+            error?.let { errorMessage ->
+                item {
+                    ErrorViewSin(errorMessage = errorMessage)
+                }
             }
-            qotations.isEmpty() -> {
-                EmptyListMessage(itemName = "Cotización")
+
+            if (!isLoadings && qotations.itemCount == 0 && error == null) {
+                item {
+                    EmptyListMessage(itemName = "Cotizaciones")
+                }
             }
-            else -> {
-                LazyColumn {
-                    items(qotations) { doc ->
-                        QotationCard(
-                            doc = doc,
-                            qotationsViewModel = qotationsViewModel,
-                            fqdn = fqdn,
-                            token = token,
-                            onPrintClick = { handlePrint(doc) }
-                        )
-                    }
+
+            items(qotations.itemCount) { index ->
+                val doc = qotations[index]
+                doc?.let {
+                    QotationCard(
+                        doc = it,
+                        qotationsViewModel = qotationsViewModel,
+                        fqdn = fqdn,
+                        token = token,
+                        onPrintClick = { handlePrint(it) }
+                    )
                 }
             }
         }

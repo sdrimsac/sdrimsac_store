@@ -43,12 +43,10 @@ fun PurchasesTab(state: ItemsForm,
                  affectation_igv_types: List<Affectation_igv_types>
                  ) {
     // Estados para los campos
-    var purchase_affectation_igv_type_id by remember { mutableStateOf(state.purchase_affectation_igv_type_id) }
-    var purchase_unit_price by remember { mutableStateOf(state.purchase_unit_price) }
+    var purchase_affectation_igv_type_id by remember { mutableStateOf(if (state.purchase_affectation_igv_type_id.isNullOrEmpty()) "10" else state.purchase_affectation_igv_type_id) }
+    var purchase_unit_price by remember { mutableStateOf(if (state.purchase_unit_price.isNullOrEmpty()) "0" else state.purchase_unit_price) }
     var percentage_of_profit by remember { mutableStateOf(state.percentage_of_profit) }
     var suggestedSalePrice by remember { mutableStateOf("0.00") }
-
-//    var expandedAffectationPurchase by remember { mutableStateOf(false) }
 
     val selectedAffectationPurchase = affectation_igv_types.find { it.id == purchase_affectation_igv_type_id }
 
@@ -59,6 +57,13 @@ fun PurchasesTab(state: ItemsForm,
             purchase_unit_price = purchase_unit_price,
             percentage_of_profit = percentage_of_profit
         ))
+    }
+
+    // Sincronizar con cambios externos del estado
+    LaunchedEffect(state.purchase_unit_price) {
+        if (!state.purchase_unit_price.isNullOrEmpty() && state.purchase_unit_price != purchase_unit_price) {
+            purchase_unit_price = state.purchase_unit_price
+        }
     }
 
     Column(
@@ -131,11 +136,8 @@ fun PurchasesTab(state: ItemsForm,
 
             TextFieldTarjeta(
                 value = purchase_unit_price,
-                onValueChange = {
-                    purchase_unit_price = it
-                    updateSuggestedPrice(purchase_unit_price, percentage_of_profit) { suggested ->
-                        suggestedSalePrice = suggested
-                    }
+                onValueChange = { newValue ->
+                    purchase_unit_price = if (newValue.isEmpty()) "0" else newValue
                 },
                 label = "Precio U.",
                 placeholder = "0.00",

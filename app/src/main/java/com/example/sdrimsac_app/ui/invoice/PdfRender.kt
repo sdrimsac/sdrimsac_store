@@ -71,6 +71,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
 import androidx.core.graphics.createBitmap
+import kotlin.div
+import kotlin.times
 
 @Composable
 fun PdfTicketDialog(pdfFilePath: String, onDismiss: () -> Unit) {
@@ -84,8 +86,17 @@ fun PdfTicketDialog(pdfFilePath: String, onDismiss: () -> Unit) {
     var offset by remember { mutableStateOf(Offset.Zero) }
 
     val transformableState = rememberTransformableState { zoomChange, offsetChange, _ ->
-        scale = (scale * zoomChange).coerceIn(0.5f, 5f)
-        offset += offsetChange
+        val newScale = (scale * zoomChange).coerceIn(0.5f, 5f)
+
+        // Limitar el offset basado en la escala actual
+        val maxOffsetX = if (newScale > 1f) (bitmap!!.width * (newScale - 1f)) / 4f else 0f
+        val maxOffsetY = if (newScale > 1f) (bitmap!!.height * (newScale - 1f)) / 4f else 0f
+
+        scale = newScale
+        offset = Offset(
+            x = (offset.x + offsetChange.x).coerceIn(-maxOffsetX, maxOffsetX),
+            y = (offset.y + offsetChange.y).coerceIn(-maxOffsetY, maxOffsetY)
+        )
     }
 
     LaunchedEffect(pdfFilePath) {
@@ -291,9 +302,9 @@ fun PdfTicketDialog(pdfFilePath: String, onDismiss: () -> Unit) {
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .verticalScroll(rememberScrollState())
-                                    .horizontalScroll(rememberScrollState())
                                     .transformable(state = transformableState)
+                                    .verticalScroll(rememberScrollState()), // Agregar scroll vertical
+                                contentAlignment = Alignment.TopCenter // Cambiado de Center a TopCenter
                             ) {
                                 Image(
                                     bitmap = bitmap!!.asImageBitmap(),
@@ -305,8 +316,8 @@ fun PdfTicketDialog(pdfFilePath: String, onDismiss: () -> Unit) {
                                             translationX = offset.x,
                                             translationY = offset.y
                                         )
-                                        .fillMaxWidth(),
-                                    contentScale = ContentScale.FillWidth
+                                        .fillMaxWidth(), // Cambiado de fillMaxSize a fillMaxWidth
+                                    contentScale = ContentScale.FillWidth // Cambiado de Crop a FillWidth
                                 )
                             }
 

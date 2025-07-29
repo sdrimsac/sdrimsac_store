@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +54,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.viewModel.DispatchesViewModel
 import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
@@ -71,10 +74,12 @@ import com.example.sdrimsac_app.ui.components.PrintErrorDialog
 import com.example.sdrimsac_app.ui.components.SearchTextField
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
 import java.io.File
+import kotlin.text.get
 
 @Composable
 fun DispatchesScreen(navController: NavHostController, dispatchesViewModel: DispatchesViewModel) {
@@ -114,7 +119,6 @@ fun DispatchesCardScreen (
     var printAfterDownload by remember { mutableStateOf(false) }
     var lastProcessedPdf by remember { mutableStateOf<ResponseBody?>(null) }
 
-    val dispatches by dispatchesViewModel.dispatches.observeAsState(emptyList())
     //Obtener ViewModel de impresión
     val activity = context as ComponentActivity
     val printViewModel: BluetoothPrintViewModel = viewModel(
@@ -176,17 +180,17 @@ fun DispatchesCardScreen (
         }
     }
 
-    LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        val token = prefs.getString("token", null)
-        val fqdn = getSavedFqdn(context)
-        Log.d("dispatches", "Token obtenido en LaunchedEffect: $token")
-        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            dispatchesViewModel.RecordDispatches(token, fqdn)
-        } else {
-            Log.e("DispatchesScreen", "Token o FQDN no disponibles")
-        }
-    }
+//    LaunchedEffect(Unit) {
+//        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+//        val token = prefs.getString("token", null)
+//        val fqdn = getSavedFqdn(context)
+//        Log.d("dispatches", "Token obtenido en LaunchedEffect: $token")
+//        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+//            dispatchesViewModel.RecordDispatches(token, fqdn)
+//        } else {
+//            Log.e("DispatchesScreen", "Token o FQDN no disponibles")
+//        }
+//    }
 
     //Manejar respuesta PDF
     LaunchedEffect(pdfResponse) {
@@ -243,6 +247,21 @@ fun DispatchesCardScreen (
 
     // Opciones de estados
     val statusOptions = listOf("Todos", "Registrado", "Aceptado", "Rechazado", "Anulado", "Por anular")
+
+    val dispatches = remember(token, fqdn, searchQuery) {
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            val searchNumber = if (searchQuery.isNotBlank()) searchQuery.trim() else null
+
+            dispatchesViewModel.RecordsDispatches(
+                token = token,
+                fqdn = fqdn,
+                number = searchNumber
+            )
+        } else {
+            flowOf(PagingData.empty())
+        }
+    }.collectAsLazyPagingItems()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -279,29 +298,42 @@ fun DispatchesCardScreen (
                 label = "Estado"
             )
         }
-        when {
-            isLoadings -> {
-                LoadingDataCard()
+        // Lista de despachos con paginación
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 8.dp)
+        ) {
+            if (isLoadings && dispatches.itemCount == 0) {
+                item {
+                    LoadingDataCard()
+                }
             }
-            error != null -> {
-                ErrorViewSin(
-                    errorMessage = error,
-                )
+
+            error?.let { errorMessage ->
+                item {
+                    ErrorViewSin(errorMessage = errorMessage)
+                }
             }
-            dispatches.isEmpty() -> {
-                EmptyListMessage(itemName = "Guía de Remisión")
+
+            if (!isLoadings && dispatches.itemCount == 0 && error == null) {
+                item {
+                    EmptyListMessage(itemName = "Guías de Remisión")
+                }
             }
-            else -> {
-                LazyColumn {
-                    items(dispatches) { doc ->
-                        DispatchesCard(
-                            doc = doc,
-                            dispatchesViewModel = dispatchesViewModel,
-                            fqdn = fqdn,
-                            token = token,
-                            onPrintClick = { handlePrint(doc) }
-                        )
-                    }
+
+            items(dispatches.itemCount) { index ->
+                val doc = dispatches[index]
+                doc?.let {
+                    DispatchesCard(
+                        doc = it,
+                        dispatchesViewModel = dispatchesViewModel,
+                        fqdn = fqdn,
+                        token = token,
+                        onPrintClick = { handlePrint(it) }
+                    )
                 }
             }
         }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.sdrimsac_app.R
 import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
@@ -78,10 +81,12 @@ import com.example.sdrimsac_app.ui.components.PrintErrorDialog
 import com.example.sdrimsac_app.ui.components.SearchTextField
 import com.example.sdrimsac_app.ui.invoice.PdfTicketDialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
 import java.io.File
+import kotlin.text.get
 
 @Composable
 fun SalesNoteScreen(navController: NavController, saleNoteViewModel: SaleNoteViewModel) {
@@ -114,8 +119,6 @@ fun SalesNoteCardScreen (
     var pdfFilePath by remember { mutableStateOf<String?>(null) }
     var printAfterDownload by remember { mutableStateOf(false) } // Nuevo estado
     var lastProcessedPdf by remember { mutableStateOf<ResponseBody?>(null) }
-
-    val saleNotes by saleNoteViewModel.saleNotes.observeAsState(emptyList())
 
     // Obtener ViewModel es impresión
     val activity = context as ComponentActivity
@@ -183,17 +186,17 @@ fun SalesNoteCardScreen (
         }
     }
 
-    LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        val token = prefs.getString("token", null)
-        val fqdn = getSavedFqdn(context)
-        Log.d("documents", "Token obtenido en LaunchedEffect: $token")
-        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
-            saleNoteViewModel.RecordSaleNotes(token, fqdn)
-        } else {
-            Log.e("SalesNoteScreen", "Token o fqdn no están disponibles")
-        }
-    }
+//    LaunchedEffect(Unit) {
+//        val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+//        val token = prefs.getString("token", null)
+//        val fqdn = getSavedFqdn(context)
+//        Log.d("documents", "Token obtenido en LaunchedEffect: $token")
+//        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+//            saleNoteViewModel.RecordSaleNotes(token, fqdn)
+//        } else {
+//            Log.e("SalesNoteScreen", "Token o fqdn no están disponibles")
+//        }
+//    }
 
     LaunchedEffect(pdfResponse) {
         if (pdfResponse != null && pdfResponse != lastProcessedPdf) {
@@ -258,8 +261,31 @@ fun SalesNoteCardScreen (
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatus by remember { mutableStateOf("Todos") }
 
-    // Opciones de estados
-    val statusOptions = listOf("Todos", "Pagado", "Anulado")
+    // Mapeo de estados con sus IDs para notas de venta
+    val statusMap = mapOf(
+        "Todos" to null,
+        "Registrado" to "01",
+        "Anulado" to "11"
+    )
+
+    val statusOptions = listOf("Todos", "Registrado", "Anulado")
+
+    // Crear el Flow de notas de venta con paginación
+    val saleNotes = remember(token, fqdn, searchQuery, selectedStatus) {
+        if (!token.isNullOrEmpty() && !fqdn.isNullOrEmpty()) {
+            val stateTypeId = statusMap[selectedStatus]
+            val searchNumber = if (searchQuery.isNotBlank()) searchQuery.trim() else null
+
+            saleNoteViewModel.RecordsSaleNotes(
+                token = token,
+                fqdn = fqdn,
+                stateTypeId = stateTypeId,
+                number = searchNumber
+            )
+        } else {
+            flowOf(PagingData.empty())
+        }
+    }.collectAsLazyPagingItems()
 
     Column(
         modifier = Modifier
@@ -297,29 +323,42 @@ fun SalesNoteCardScreen (
                 label = "Estado"
             )
         }
-        when {
-            isLoadings -> {
-                LoadingDataCard()
+        // Lista de notas de venta con paginación
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 8.dp)
+        ) {
+            if (isLoadings && saleNotes.itemCount == 0) {
+                item {
+                    LoadingDataCard()
+                }
             }
-            error != null -> {
-                ErrorViewSin(
-                    errorMessage = error,
-                )
+
+            error?.let { errorMessage ->
+                item {
+                    ErrorViewSin(errorMessage = errorMessage)
+                }
             }
-            saleNotes.isEmpty() -> {  // Nueva condición para lista vacía
-                EmptyListMessage(itemName = "Nota de Venta")
+
+            if (!isLoadings && saleNotes.itemCount == 0 && error == null) {
+                item {
+                    EmptyListMessage(itemName = "Notas de Venta")
+                }
             }
-            else -> {
-                LazyColumn {
-                    items(saleNotes) { doc ->
-                        SalesNoteCard(
-                            doc = doc,
-                            saleNoteViewModel = saleNoteViewModel,
-                            fqdn = fqdn,
-                            token = token,
-                            onPrintClick = { handlePrint(doc) }
-                        )
-                    }
+
+            items(saleNotes.itemCount) { index ->
+                val doc = saleNotes[index]
+                doc?.let {
+                    SalesNoteCard(
+                        doc = it,
+                        saleNoteViewModel = saleNoteViewModel,
+                        fqdn = fqdn,
+                        token = token,
+                        onPrintClick = { handlePrint(it) }
+                    )
                 }
             }
         }

@@ -330,7 +330,7 @@ fun DropdownSelector(
     options: List<String>,
     modifier: Modifier = Modifier,
     label: String = "Seleccionar",
-    backgroundColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    backgroundColor: Color = MaterialTheme.colorScheme.background,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     iconColor: Color = MaterialTheme.colorScheme.primary
 ) {

@@ -256,9 +256,8 @@ private fun BluetoothStatusCard(
                 Switch(
                     checked = isBluetoothEnabled,
                     onCheckedChange = {
-                        if (it && !isBluetoothEnabled) {
-                            onBluetoothToggle()
-                        }
+                        // Siempre llamar a la función de toggle
+                        onBluetoothToggle()
                     }
                 )
             }
