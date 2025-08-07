@@ -46,11 +46,7 @@ import com.example.sdrimsac_app.ui.login.LoginScreen
 import kotlinx.coroutines.launch
 import androidx.core.content.edit
 import com.example.sdrimsac_app.ui.cash.CajaScreen
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -79,11 +75,7 @@ import com.example.sdrimsac_app.ui.purchases.PurchasesScreen
 import com.example.sdrimsac_app.ui.qotations.QotationsScreen
 import com.example.sdrimsac_app.ui.reports.ReportsScreen
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.sdrimsac_app.ui.cash.PaymentQotation.QuotationForm

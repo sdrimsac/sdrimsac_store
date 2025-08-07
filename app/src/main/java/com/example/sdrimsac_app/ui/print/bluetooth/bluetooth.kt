@@ -10,17 +10,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.viewModel.PaperWidth
 import com.example.sdrimsac_app.viewModel.PrinterDevice
@@ -35,444 +36,300 @@ fun BluetoothConfiguration(viewModel: BluetoothPrintViewModel) {
     val permissionStatus by viewModel.permissionStatus.collectAsState()
     val paperWidth by viewModel.paperWidth.collectAsState()
 
-    val isReconnecting = remember { mutableStateOf(false) }
-
-    // Nuevos estados
-    val showReconnectDialog by viewModel.showReconnectDialog.collectAsState()
-    val reconnectCancelled by viewModel.reconnectCancelled.collectAsState()
-
-    // Observar el estado de conexión
-    LaunchedEffect(connectionStatus) {
-        isReconnecting.value = connectionStatus.contains("Intento") ||
-                connectionStatus.contains("reconexión")
-    }
-
-    Column(
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Mostrar estado de permisos si hay error
-        if (permissionStatus.isNotEmpty()) {
-            PermissionStatusCard(permissionStatus = permissionStatus)
-        }
-
-        // Estado del Bluetooth
-        BluetoothStatusCard(
-            isBluetoothEnabled = isBluetoothEnabled,
-            onBluetoothToggle = { viewModel.enableBluetooth() }
-        )
-
-        // Mostrar estado de conexión
-        if (connectionStatus.isNotEmpty()) {
-            ConnectionStatusCard(connectionStatus = connectionStatus)
-        }
-
-        // Contenido principal según estado Bluetooth
-        if (isBluetoothEnabled) {
-            BluetoothEnabledContent(
-                viewModel = viewModel,
-                isScanning = isScanning,
-                availableDevices = availableDevices,
-                selectedDevice = selectedDevice,
-                paperWidth = paperWidth,
-                isReconnecting = isReconnecting.value
+        // Header compacto
+        item {
+            BluetoothHeader(
+                isBluetoothEnabled = isBluetoothEnabled,
+                isConnected = connectionStatus.contains("Conectado"),
+                deviceName = selectedDevice?.name
             )
-        } else {
-            BluetoothDisabledContent()
+        }
+
+        // Panel de estado y controles principales
+        item {
+            BluetoothControlPanel(
+                isBluetoothEnabled = isBluetoothEnabled,
+                isScanning = isScanning,
+                hasSelectedDevice = selectedDevice != null,
+                connectionStatus = connectionStatus,
+                onToggleBluetooth = { viewModel.enableBluetooth() },
+                onScan = { viewModel.startDiscovery() }, // CORREGIDO
+                onConnect = { selectedDevice?.let { viewModel.connectToDevice(it) } },
+                onDisconnect = { selectedDevice?.let { viewModel.disconnectDevice(it) } }, // CORREGIDO
+                onTestPrint = { viewModel.printTestTicket() } // CORREGIDO
+            )
+        }
+
+        // Panel de configuración de papel
+        item {
+            PaperConfigPanel(
+                paperWidth = paperWidth,
+                onPaperWidthChange = { viewModel.setPaperWidth(it) }
+            )
+        }
+
+        // Lista de dispositivos
+        item {
+            DeviceListPanel(
+                devices = availableDevices,
+                selectedDevice = selectedDevice,
+                isScanning = isScanning,
+                isBluetoothEnabled = isBluetoothEnabled,
+                onDeviceSelect = { viewModel.selectDevice(it) }
+            )
+        }
+
+        // Estado de permisos
+        if (permissionStatus.isNotEmpty()) {
+            item {
+                StatusCard(
+                    message = permissionStatus,
+                    icon = Icons.Default.Warning,
+                    color = Color(0xFFFF9800),
+                    backgroundColor = Color(0xFFFFF3E0)
+                )
+            }
         }
     }
-
-    // Diálogo de reconexión
-    if (showReconnectDialog) {
-        ReconnectingDialog(
-            onCancel = { viewModel.cancelReconnect() }
-        )
-    }
 }
 
 @Composable
-fun ReconnectingDialog(onCancel: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = { /* Impedir cierre accidental */ },
-        properties = DialogProperties(
-            dismissOnBackPress = false,
-            dismissOnClickOutside = false
+private fun BluetoothHeader(
+    isBluetoothEnabled: Boolean,
+    isConnected: Boolean,
+    deviceName: String?
+) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = Color.White
         ),
-        title = {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Reconectando impresora",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center // Añadido centrado de texto
-                )
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // Contenedor sutil con efecto de profundidad
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(80.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f),
-                            shape = CircleShape
-                        )
-                        .border(
-                            width = 0.5.dp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                            shape = CircleShape
-                        )
-                        .padding(8.dp)
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(48.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 3.dp,
-                        strokeCap = StrokeCap.Round
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(28.dp))
-
-                // Texto principal con énfasis sutil
-                Text(
-                    text = "Estamos intentando reconectar con tu impresora",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-                    textAlign = TextAlign.Center, // Centrado explícito
-                    lineHeight = 20.sp
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Texto secundario más ligero
-                Text(
-                    text = "Por favor, espera un momento...",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    textAlign = TextAlign.Center // Centrado explícito
-                )
-            }
-        },
-        confirmButton = {
-            // Botón minimalista con efecto hover
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                TextButton(
-                    onClick = onCancel,
-                    modifier = Modifier
-                        .widthIn(min = 200.dp, max = 300.dp) // Ancho controlado
-                        .padding(vertical = 4.dp)
-                        .heightIn(min = 44.dp),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = "Cancelar reconexión",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        },
-        containerColor = Color.White, // Fondo blanco sólido
-        tonalElevation = 8.dp, // Mayor elevación para mejor contraste
-        shape = RoundedCornerShape(20.dp)
-    )
-}
-
-@Composable
-private fun PermissionStatusCard(permissionStatus: String) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.Warning,
-                contentDescription = "Advertencia",
-                tint = Color(0xFFD32F2F)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = permissionStatus,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFD32F2F)
-            )
-        }
-    }
-}
-
-@Composable
-private fun BluetoothStatusCard(
-    isBluetoothEnabled: Boolean,
-    onBluetoothToggle: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when {
+                            !isBluetoothEnabled -> Color(0xFF9E9E9E)
+                            isConnected -> Color(0xFF4CAF50)
+                            else -> Color(0xFF2196F3)
+                        }
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Bluetooth,
-                        contentDescription = "Bluetooth",
-                        tint = if (isBluetoothEnabled) Color(0xFF2196F3) else Color.Gray
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Bluetooth",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Switch(
-                    checked = isBluetoothEnabled,
-                    onCheckedChange = {
-                        // Siempre llamar a la función de toggle
-                        onBluetoothToggle()
+                Icon(
+                    imageVector = when {
+                        !isBluetoothEnabled -> Icons.Outlined.BluetoothDisabled
+                        isConnected -> Icons.Default.BluetoothConnected
+                        else -> Icons.Default.Bluetooth
+                    },
+                    contentDescription = "Bluetooth Status",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Bluetooth",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1A1A1A)
+                )
+                Text(
+                    text = when {
+                        !isBluetoothEnabled -> "Bluetooth desactivado"
+                        isConnected && deviceName != null -> "Conectado a $deviceName"
+                        isConnected -> "Conectado"
+                        else -> "Desconectado"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = when {
+                        !isBluetoothEnabled -> Color(0xFF757575)
+                        isConnected -> Color(0xFF4CAF50)
+                        else -> Color(0xFF757575)
                     }
                 )
             }
 
-            Text(
-                text = if (isBluetoothEnabled) "Activado" else "Desactivado",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray,
-                modifier = Modifier.padding(start = 32.dp)
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when {
+                            !isBluetoothEnabled -> Color(0xFF9E9E9E)
+                            isConnected -> Color(0xFF4CAF50)
+                            else -> Color(0xFFFF5722)
+                        }
+                    )
             )
         }
     }
 }
 
 @Composable
-private fun ConnectionStatusCard(connectionStatus: String) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF3E5F5))
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.Info,
-                contentDescription = "Información",
-                tint = Color(0xFF7B1FA2)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = connectionStatus,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF7B1FA2)
-            )
-        }
-    }
-}
-
-@Composable
-private fun BluetoothEnabledContent(
-    viewModel: BluetoothPrintViewModel,
+private fun BluetoothControlPanel(
+    isBluetoothEnabled: Boolean,
     isScanning: Boolean,
-    availableDevices: List<PrinterDevice>,
-    selectedDevice: PrinterDevice?,
-    paperWidth: PaperWidth,
-    isReconnecting: Boolean
+    hasSelectedDevice: Boolean,
+    connectionStatus: String,
+    onToggleBluetooth: () -> Unit,
+    onScan: () -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onTestPrint: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth()
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
-        // Botón de verificación de permisos
-        Button(
-            onClick = { viewModel.checkPermissions() },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF4CAF50)
-            )
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Security,
-                contentDescription = "Verificar permisos"
+            Text(
+                text = "Controles",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF1A1A1A)
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Verificar permisos")
-        }
 
-        // Botón de escaneo
-        ScanButton(
-            isScanning = isScanning,
-            onStartScan = { viewModel.startDiscovery() },
-            onStopScan = { viewModel.stopDiscovery() }
-        )
+            if (!isBluetoothEnabled) {
+                Button(
+                    onClick = onToggleBluetooth,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF2196F3)
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Bluetooth,
+                        contentDescription = "Activar Bluetooth",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Activar Bluetooth", fontWeight = FontWeight.Medium)
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Botón escanear
+                    OutlinedButton(
+                        onClick = onScan,
+                        enabled = !isScanning,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color(0xFF003366)
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (isScanning) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = Color(0xFF003366)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = "Buscar",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Buscar", fontWeight = FontWeight.Medium)
+                    }
 
-        // Indicador de búsqueda
-        if (isScanning) {
-            ScanningIndicator()
-        }
+                    // Botón conectar/desconectar
+                    Button(
+                        onClick = if (connectionStatus.contains("Conectado")) onDisconnect else onConnect,
+                        enabled = hasSelectedDevice && !isScanning,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (connectionStatus.contains("Conectado"))
+                                Color(0xFFFF5722) else Color(0xFF003366)
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (connectionStatus.contains("Conectado"))
+                                Icons.Default.PowerOff else Icons.Default.Power,
+                            contentDescription = if (connectionStatus.contains("Conectado"))
+                                "Desconectar" else "Conectar",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            if (connectionStatus.contains("Conectado")) "Desconectar" else "Conectar",
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
 
-        // Mostrar indicador de reconexión
-        if (isReconnecting) {
-            ReconnectingIndicator()
-        }
-
-        // Lista de dispositivos
-        DevicesList(
-            availableDevices = availableDevices,
-            selectedDevice = selectedDevice,
-            onDeviceSelect = { viewModel.selectDevice(it) },
-            onDeviceConnect = { device ->
-                if (device.isConnected) {
-                    viewModel.disconnectDevice(device)
-                } else {
-                    viewModel.connectToDevice(device)
+                // Botón imprimir prueba
+                Button(
+                    onClick = onTestPrint,
+                    enabled = connectionStatus.contains("Conectado"),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF4CAF50),
+                        disabledContainerColor = Color(0xFFE0E0E0)
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Print,
+                        contentDescription = "Imprimir Prueba",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Imprimir Prueba", fontWeight = FontWeight.Medium)
                 }
             }
-        )
 
-        // Selector de ancho de papel
-        PaperWidthSelector(
-            paperWidth = paperWidth,
-            onPaperWidthChange = { viewModel.setPaperWidth(it) }
-        )
-
-        // Botón de prueba de impresión
-        selectedDevice?.let { device ->
-            if (device.isConnected) {
-                TestPrintButton(onTestPrint = { viewModel.printTestTicket() })
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReconnectingIndicator() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(20.dp),
-            color = Color(0xFF003366)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = "Reconectando...",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF003366)
-        )
-    }
-}
-
-@Composable
-private fun ScanButton(
-    isScanning: Boolean,
-    onStartScan: () -> Unit,
-    onStopScan: () -> Unit
-) {
-    Button(
-        onClick = {
-            if (isScanning) {
-                onStopScan()
-            } else {
-                onStartScan()
-            }
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isScanning) Color(0xFFF44336) else Color(0xFF003366)
-        )
-    ) {
-        Icon(
-            imageVector = if (isScanning) Icons.Default.Stop else Icons.Default.Search,
-            contentDescription = if (isScanning) "Detener" else "Buscar"
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(if (isScanning) "Detener búsqueda" else "Buscar impresoras")
-    }
-}
-
-@Composable
-private fun ScanningIndicator() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(20.dp),
-            color = Color(0xFF003366)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = "Buscando dispositivos...",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF003366)
-        )
-    }
-}
-
-@Composable
-private fun DevicesList(
-    availableDevices: List<PrinterDevice>,
-    selectedDevice: PrinterDevice?,
-    onDeviceSelect: (PrinterDevice) -> Unit,
-    onDeviceConnect: (PrinterDevice) -> Unit
-) {
-    Text(
-        text = "Dispositivos disponibles (${availableDevices.size}):",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-
-    if (availableDevices.isEmpty()) {
-        EmptyDevicesCard()
-    } else {
-        LazyColumn {
-            items(availableDevices) { device ->
-                BluetoothDeviceItem(
-                    device = device,
-                    isSelected = selectedDevice == device,
-                    onDeviceClick = { onDeviceSelect(device) },
-                    onConnectClick = { onDeviceConnect(device) }
+            // Estado de conexión
+            if (connectionStatus.isNotEmpty()) {
+                StatusCard(
+                    message = connectionStatus,
+                    icon = when {
+                        connectionStatus.contains("Conectado") -> Icons.Default.Check
+                        connectionStatus.contains("Error") -> Icons.Default.Error
+                        connectionStatus.contains("Conectando") -> Icons.Default.HourglassEmpty
+                        else -> Icons.Default.Info
+                    },
+                    color = when {
+                        connectionStatus.contains("Conectado") -> Color(0xFF4CAF50)
+                        connectionStatus.contains("Error") -> Color(0xFFD32F2F)
+                        else -> Color(0xFF1976D2)
+                    },
+                    backgroundColor = when {
+                        connectionStatus.contains("Conectado") -> Color(0xFFE8F5E9)
+                        connectionStatus.contains("Error") -> Color(0xFFFFEBEE)
+                        else -> Color(0xFFE3F2FD)
+                    }
                 )
             }
         }
@@ -480,228 +337,274 @@ private fun DevicesList(
 }
 
 @Composable
-private fun EmptyDevicesCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = Icons.Default.Search,
-                contentDescription = "Sin dispositivos",
-                tint = Color.Gray,
-                modifier = Modifier.size(48.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "No se encontraron impresoras",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
-            )
-            Text(
-                text = "Presiona 'Buscar impresoras' para escanear",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
-        }
-    }
-}
-
-@Composable
-private fun PaperWidthSelector(
+private fun PaperConfigPanel(
     paperWidth: PaperWidth,
     onPaperWidthChange: (PaperWidth) -> Unit
 ) {
-    Text(
-        text = "Ancho de papel:",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(vertical = 8.dp)
-    )
-
-    Row(
+    ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
-    ) {
-        // Botón para 80mm
-        Button(
-            onClick = { onPaperWidthChange(PaperWidth.WIDTH_80MM) },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (paperWidth == PaperWidth.WIDTH_80MM)
-                    Color(0xFF003366) else Color.Gray
-            )
-        ) {
-            Text("80mm")
-        }
-
-        // Botón para 57mm
-        Button(
-            onClick = { onPaperWidthChange(PaperWidth.WIDTH_57MM) },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (paperWidth == PaperWidth.WIDTH_57MM)
-                    Color(0xFF003366) else Color.Gray
-            )
-        ) {
-            Text("57mm")
-        }
-    }
-}
-
-@Composable
-private fun TestPrintButton(onTestPrint: () -> Unit) {
-    Button(
-        onClick = onTestPrint,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color(0xFF4CAF50)
-        )
-    ) {
-        Icon(
-            imageVector = Icons.Default.Print,
-            contentDescription = "Probar impresión"
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text("Probar impresión")
-    }
-}
-
-@Composable
-private fun BluetoothDisabledContent() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.BluetoothDisabled,
-                contentDescription = "Bluetooth desactivado",
-                tint = Color.Gray,
-                modifier = Modifier.size(48.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Bluetooth desactivado",
+                text = "Configuración de Papel",
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.Gray,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF1A1A1A)
             )
-            Text(
-                text = "Activa el Bluetooth para buscar impresoras",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PaperWidth.values().forEach { width ->
+                    FilterChip(
+                        selected = paperWidth == width,
+                        onClick = { onPaperWidthChange(width) },
+                        label = { Text("${width.displayName}mm") },
+                        modifier = Modifier.weight(1f),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFF003366),
+                            selectedLabelColor = Color.White
+                        )
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-fun BluetoothDeviceItem(
+private fun DeviceListPanel(
+    devices: List<PrinterDevice>,
+    selectedDevice: PrinterDevice?,
+    isScanning: Boolean,
+    isBluetoothEnabled: Boolean,
+    onDeviceSelect: (PrinterDevice) -> Unit
+) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Dispositivos",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF1A1A1A)
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                if (devices.isNotEmpty()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF003366)
+                    ) {
+                        Text(
+                            text = "${devices.size}",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            when {
+                !isBluetoothEnabled -> {
+                    EmptyStateCard(
+                        icon = Icons.Outlined.BluetoothDisabled,
+                        message = "Bluetooth desactivado"
+                    )
+                }
+                isScanning -> {
+                    ScanningCard()
+                }
+                devices.isEmpty() -> {
+                    EmptyStateCard(
+                        icon = Icons.Outlined.BluetoothSearching,
+                        message = "No se encontraron dispositivos"
+                    )
+                }
+                else -> {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        devices.forEach { device ->
+                            DeviceItem(
+                                device = device,
+                                isSelected = device == selectedDevice,
+                                onSelect = { onDeviceSelect(device) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceItem(
     device: PrinterDevice,
     isSelected: Boolean,
-    onDeviceClick: () -> Unit,
-    onConnectClick: () -> Unit
+    onSelect: () -> Unit
 ) {
-    Card(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable { onDeviceClick() }
-            .then(
-                if (isSelected) Modifier.border(
-                    2.dp,
-                    Color(0xFF2196F3),
-                    RoundedCornerShape(8.dp)
-                ) else Modifier
-            ),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) Color(0xFFE3F2FD) else Color.White
-        )
+            .clickable { onSelect() },
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) Color(0xFFF3E5F5) else Color(0xFFFAFAFA),
+        border = if (isSelected) {
+            androidx.compose.foundation.BorderStroke(
+                width = 2.dp,
+                color = Color(0xFF003366)
+            )
+        } else null
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            RadioButton(
+                selected = isSelected,
+                onClick = onSelect,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = Color(0xFF003366)
+                )
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Print,
-                        contentDescription = "Impresora",
-                        tint = if (device.isConnected) Color(0xFF4CAF50) else Color.Gray,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = device.name ?: "Dispositivo desconocido",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF1A1A1A),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                device.address?.let { address ->
                     Text(
-                        text = device.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        text = address,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF757575)
                     )
                 }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = device.address,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
-                )
-
-                Row {
-                    if (device.isPaired) {
-                        Text(
-                            text = "Emparejado",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF4CAF50)
-                        )
-                    }
-                    if (device.isConnected) {
-                        if (device.isPaired) Text(" • ", color = Color.Gray)
-                        Text(
-                            text = "Conectado",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF2196F3),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
             }
 
-            Button(
-                onClick = onConnectClick,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = when {
-                        device.isConnected -> Color(0xFFE30000)
-                        device.isPaired -> Color(0xFF2196F3)
-                        else -> Color(0xFFFF9800)
-                    }
-                ),
-                modifier = Modifier.height(36.dp)
-            ) {
-                Text(
-                    text = when {
-                        device.isConnected -> "Desconectar"
-                        device.isPaired -> "Conectar"
-                        else -> "Emparejar"
-                    },
-                    style = MaterialTheme.typography.bodySmall
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = "Seleccionado",
+                    tint = Color(0xFF003366),
+                    modifier = Modifier.size(20.dp)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ScanningCard() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 24.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(20.dp),
+            strokeWidth = 2.dp,
+            color = Color(0xFF003366)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            "Buscando dispositivos...",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFF757575)
+        )
+    }
+}
+
+@Composable
+private fun EmptyStateCard(
+    icon: ImageVector,
+    message: String
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = "Estado vacío",
+            modifier = Modifier.size(32.dp),
+            tint = Color(0xFFBDBDBD)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFF757575),
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun StatusCard(
+    message: String,
+    icon: ImageVector,
+    color: Color,
+    backgroundColor: Color
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = backgroundColor
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = "Estado",
+                tint = color,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = color,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clase de impresoras estándar -->
+    <usb-device class="7" />
+
+    <!-- Dispositivos vendor-specific comunes en impresoras -->
+    <usb-device class="255" />
+
+    <!-- Vendor IDs comunes de fabricantes de impresoras -->
+    <usb-device vendor-id="1137" /> <!-- EPSON -->
+    <usb-device vendor-id="1208" /> <!-- Canon -->
+    <usb-device vendor-id="1046" /> <!-- HP -->
+    <usb-device vendor-id="1118" /> <!-- Brother -->
+    <usb-device vendor-id="1364" /> <!-- Zebra -->
+    <usb-device vendor-id="1155" /> <!-- Star Micronics -->
+
+    <!-- Filtro amplio para capturar otros dispositivos -->
+    <usb-device />
+</resources>

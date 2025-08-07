@@ -11,12 +11,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -26,6 +23,7 @@ import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.print.bluetooth.BluetoothConfiguration
 import com.example.sdrimsac_app.ui.print.ethernet.EthernetConfiguration
+import com.example.sdrimsac_app.ui.print.usb.USBConfiguration
 
 @Composable
 fun PrintScreen(navController: NavController) {
@@ -53,17 +51,6 @@ fun PrintScreen(navController: NavController) {
         )
     }
 
-    // Observar el dispositivo seleccionado
-    val selectedDevice by viewModel.selectedDevice.collectAsState()
-
-    // Guardar estado de conexión cuando se sale de la pantalla
-    DisposableEffect(Unit) {
-        onDispose {
-            // Guardar estado de conexión cuando el usuario sale de la pantalla
-            viewModel.saveConnectionState(selectedDevice?.isConnected == true)
-        }
-    }
-
     // UI de configuración Bluetooth
     BluetoothConfiguration(viewModel = viewModel, )
 
@@ -89,7 +76,7 @@ fun PrintScreen(navController: NavController) {
 
             // Tabs
             TabRow(selectedTabIndex = selectedTabIndex) {
-                val tabs = listOf("Bluetooth", "Ethernet")
+                val tabs = listOf("Bluetooth", "Ethernet", "USB")
                 tabs.forEachIndexed { index, title ->
                     Tab(
                         selected = selectedTabIndex == index,
@@ -106,6 +93,9 @@ fun PrintScreen(navController: NavController) {
                 }
                 1 -> {
                     EthernetConfiguration()
+                }
+                2 -> {
+                    USBConfiguration()
                 }
             }
         }

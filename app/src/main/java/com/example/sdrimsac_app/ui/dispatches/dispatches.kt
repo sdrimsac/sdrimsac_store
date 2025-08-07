@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -56,13 +55,16 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.example.sdrimsac_app.ViewModel.USBViewModel
 import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.viewModel.DispatchesViewModel
 import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
 import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
+import com.example.sdrimsac_app.factory.USBViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Dispatches
+import com.example.sdrimsac_app.repository.printRepository.USBConnectionService
 import com.example.sdrimsac_app.ui.components.ActionButtonsSection
 import com.example.sdrimsac_app.ui.components.AppHeaderWithAction
 import com.example.sdrimsac_app.ui.components.LoadingDataCard
@@ -79,7 +81,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
 import java.io.File
-import kotlin.text.get
 
 @Composable
 fun DispatchesScreen(navController: NavHostController, dispatchesViewModel: DispatchesViewModel) {
@@ -136,6 +137,14 @@ fun DispatchesCardScreen (
     val isEthernetConfigured = ethernetViewModel.ipAddress.isNotBlank() &&
             ethernetViewModel.port.isNotBlank()
 
+    // Obtener ViewModel de impresión USB
+    val usbViewModel: USBViewModel = viewModel(
+        activity,
+        factory = USBViewModelFactory(context)
+    )
+
+    val isUsbConnected by USBConnectionService.isConnected.collectAsState()
+
     var showPrintErrorDialog by remember { mutableStateOf(false) }
     var printErrorMessage by remember { mutableStateOf("") }
 
@@ -156,7 +165,9 @@ fun DispatchesCardScreen (
     fun handlePrint(doc: Dispatches) {
         dispatchesViewModel.resetPdfState()
         printAfterDownload = true
-        if (isBluetoothConnected) {
+        if (isUsbConnected) {
+            dispatchesViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+        } else if (isBluetoothConnected) {
             dispatchesViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
         } else if (isEthernetConfigured) {
             // Llamar dentro de una corrutina
@@ -202,7 +213,9 @@ fun DispatchesCardScreen (
                 }
                 pdfFilePath = file.absolutePath
                 if (printAfterDownload) {
-                    if (isBluetoothConnected) {
+                    if (isUsbConnected) {
+                        usbViewModel.printPdfContent(file.absolutePath)
+                    } else if (isBluetoothConnected) {
                         printViewModel.printPdfContent(file.absolutePath)
                     } else if (isEthernetConfigured) {
                         ethernetViewModel.printPdfContent(file.absolutePath)

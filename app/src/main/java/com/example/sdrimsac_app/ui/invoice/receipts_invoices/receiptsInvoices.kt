@@ -5,11 +5,9 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,11 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Block
@@ -40,8 +35,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +58,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -73,6 +65,7 @@ import androidx.navigation.NavController
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.sdrimsac_app.R
+import com.example.sdrimsac_app.ViewModel.USBViewModel
 import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.viewModel.DocumentViewModel
 import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
@@ -96,7 +89,8 @@ import com.example.sdrimsac_app.ui.components.LoadingDataCard
 import com.example.sdrimsac_app.ui.components.PrintErrorDialog
 import com.example.sdrimsac_app.ui.components.SearchTextField
 import kotlinx.coroutines.flow.flowOf
-import kotlin.text.get
+import com.example.sdrimsac_app.factory.USBViewModelFactory
+import com.example.sdrimsac_app.repository.printRepository.USBConnectionService
 
 @Composable
 fun ReceiptsInvoicesScreen(navController: NavController, documentViewModel: DocumentViewModel) {
@@ -150,6 +144,14 @@ fun InvoicesReceiptsScreen (
     val isEthernetConfigured = ethernetViewModel.ipAddress.isNotBlank() &&
             ethernetViewModel.port.isNotBlank()
 
+    // Obtener ViewModel de impresión USB
+    val usbViewModel: USBViewModel = viewModel(
+        activity,
+        factory = USBViewModelFactory(context)
+    )
+
+    val isUsbConnected by USBConnectionService.isConnected.collectAsState()
+
     var showPrintErrorDialog by remember { mutableStateOf(false) }
     var printErrorMessage by remember { mutableStateOf("") }
 
@@ -172,7 +174,9 @@ fun InvoicesReceiptsScreen (
         documentViewModel.resetPdfState() // Resetear antes de la solicitud
         printAfterDownload = true
 
-        if (isBluetoothConnected) {
+        if (isUsbConnected) {
+            documentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+        } else if (isBluetoothConnected) {
             documentViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
         } else if (isEthernetConfigured) {
             // Llamar dentro de una corrutina
@@ -218,7 +222,9 @@ fun InvoicesReceiptsScreen (
                 pdfFilePath = file.absolutePath
 
                 if (printAfterDownload) {
-                    if (isBluetoothConnected) {
+                    if (isUsbConnected) {
+                        usbViewModel.printPdfContent(file.absolutePath)
+                    } else if (isBluetoothConnected) {
                         printViewModel.printPdfContent(file.absolutePath)
                     } else if (isEthernetConfigured) {
                         ethernetViewModel.printPdfContent(file.absolutePath)

@@ -390,14 +390,15 @@ fun LoginScreen(navController: NavController, companiesViewModel: CompaniesViewM
                                         }
                                     },
                                 )
-
                                 PinButton(
                                     icon = R.drawable.ic_check,
-                                    backgroundColor = Color(0xFF4CAF50), // Verde
+                                    backgroundColor = if (pinState.value.length == 6) Color.Gray else Color(0xFF4CAF50), // Gris si está bloqueado
                                     contentColor = Color.White,
                                     onPinButtonClick = {
-                                        playButtonSoundPool(soundPool, soundId)
-                                        verifyPin()
+                                        if (pinState.value.length < 6) { // Solo permite si no está bloqueado
+                                            playButtonSoundPool(soundPool, soundId)
+                                            verifyPin()
+                                        }
                                     },
                                 )
                             }

@@ -63,13 +63,16 @@ import androidx.navigation.NavController
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.sdrimsac_app.R
+import com.example.sdrimsac_app.ViewModel.USBViewModel
 import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
 import com.example.sdrimsac_app.viewModel.SaleNoteViewModel
 import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
+import com.example.sdrimsac_app.factory.USBViewModelFactory
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.SaleNotes
+import com.example.sdrimsac_app.repository.printRepository.USBConnectionService
 import com.example.sdrimsac_app.ui.components.ActionButtonsSection
 import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.AutoScrollingTextSimple
@@ -139,6 +142,14 @@ fun SalesNoteCardScreen (
     val isEthernetConfigured = ethernetViewModel.ipAddress.isNotBlank() &&
             ethernetViewModel.port.isNotBlank()
 
+    // Obtener ViewModel de impresión USB
+    val usbViewModel: USBViewModel = viewModel(
+        activity,
+        factory = USBViewModelFactory(context)
+    )
+
+    val isUsbConnected by USBConnectionService.isConnected.collectAsState()
+
     var showPrintErrorDialog by remember { mutableStateOf(false) }
     var printErrorMessage by remember { mutableStateOf("") }
 
@@ -162,7 +173,9 @@ fun SalesNoteCardScreen (
         saleNoteViewModel.resetPdfState() // Resetear antes de la solicitud
         printAfterDownload = true
 
-        if (isBluetoothConnected) {
+        if (isUsbConnected) {
+            saleNoteViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
+        } else if (isBluetoothConnected) {
             saleNoteViewModel.obtenerPdf(token ?: "", fqdn, doc.external_id)
         } else if (isEthernetConfigured) {
             //Llamar dentro de una corrutina
@@ -209,7 +222,9 @@ fun SalesNoteCardScreen (
                 pdfFilePath = file.absolutePath
 
                 if (printAfterDownload) {
-                    if (isBluetoothConnected) {
+                    if (isUsbConnected) {
+                        usbViewModel.printPdfContent(file.absolutePath)
+                    } else if (isBluetoothConnected) {
                         printViewModel.printPdfContent(file.absolutePath)
                     } else if (isEthernetConfigured) {
                         ethernetViewModel.printPdfContent(file.absolutePath)
