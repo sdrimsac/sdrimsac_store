@@ -64,7 +64,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.ui.components.extractBaseDomain
-import com.example.sdrimsac_app.viewModel.CompaniesViewModel
+import com.example.sdrimsac_app.ViewModel.CompaniesViewModel
 import android.media.SoundPool
 import android.media.AudioAttributes
 

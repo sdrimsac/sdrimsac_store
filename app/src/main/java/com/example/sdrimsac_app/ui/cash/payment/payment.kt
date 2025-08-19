@@ -14,13 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.viewModel.PersonViewModel
 import com.example.sdrimsac_app.models.Persons
-import com.example.sdrimsac_app.viewModel.CashViewModel
-import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
-import com.example.sdrimsac_app.ViewModel.SendPaymentViewModel
-import com.example.sdrimsac_app.viewModel.SeriesViewModel
-import com.example.sdrimsac_app.viewModel.ShopViewModel
 import com.example.sdrimsac_app.models.Actions
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedVisibility
@@ -82,6 +76,7 @@ import com.example.sdrimsac_app.models.PaymentMethodTypes
 import com.example.sdrimsac_app.ui.maintenance.persons.FormPerson
 import androidx.compose.ui.graphics.Brush
 import com.example.sdrimsac_app.ViewModel.SearchCustomerViewModel
+import com.example.sdrimsac_app.ViewModel.SendPaymentViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.ItemCash
 import com.example.sdrimsac_app.models.LocalOrden
@@ -89,6 +84,11 @@ import com.example.sdrimsac_app.models.SaleItem
 import com.example.sdrimsac_app.models.AffectationIgvType
 import com.example.sdrimsac_app.models.ItemModel
 import com.example.sdrimsac_app.models.ItemWarehouse
+import com.example.sdrimsac_app.ViewModel.CashViewModel
+import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.ViewModel.PersonViewModel
+import com.example.sdrimsac_app.ViewModel.SeriesViewModel
+import com.example.sdrimsac_app.ViewModel.ShopViewModel
 
 
 @Composable
@@ -485,6 +485,7 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                 total_value_without_rounding = valorTotal,
                 total_without_rounding = valorTotal + totalIgv,
                 system_isc_type_id = null,
+
             )
         }
     }
@@ -1366,225 +1367,451 @@ fun PaymentScreen(navController: NavController, cashViewModel: CashViewModel) {
                 ) {
                     showDialog = true
                 }
+
                 if (showDialog) {
-                    ConfirmationDialog(onDismiss = { showDialog = false }) {
-                        if (paymentBoxes.isEmpty()) {
-                            paymentBoxes = paymentBoxes + PaymentBox(
-                                id = null,
-                                bank_account_id = null,
-                                date = date_of_issue,
-                                method = metodoPagoSeleccionado?.description ?: "Efectivo",
-                                method_payment_id = metodoPagoSeleccionado?.id ?: "01",
-                                operation_number = 2,
-                                amount = saldoPendiente // o total, según tu lógica
-                            )
-                        }
-
-                        // Primero formatear los ítems correctamente
-                        val itemsFormateados = formatearItems(itemsCash)
-
-                        val totalExonerado = itemsFormateados.sumOf {
-                            if (it.affectation_igv_type_id == "20") it.total_value else 0.0
-                        }
-
-                        val totalGravado = itemsFormateados.sumOf {
-                            if (it.affectation_igv_type_id == "10") it.total_value else 0.0
-                        }
-
-                        val totalIgv = itemsFormateados.sumOf { it.total_igv }
-                        val total = itemsFormateados.sumOf { it.total }
-
-                        // Kotlin
-                        val cajasFormateadas = if (paymentBoxes.isEmpty()) {
-                            listOf(
-                                mapOf(
-                                    "date_of_payment" to date_of_issue,
-                                    "method" to (metodoPagoSeleccionado?.description ?: "Efectivo"),
-                                    "amount" to total,
-                                    "id" to null,
-                                    "document_id" to null,
-                                    "reference" to null,
-                                    "cash_id" to null,
-                                    "payment" to 0
-                                )
-                            )
-                        } else {
-                            paymentBoxes.map { caja ->
-                                mapOf(
-                                    "date_of_payment" to caja.date,
-                                    "method" to caja.method,
-                                    "amount" to caja.amount,
-                                    "id" to caja.id,
-                                    "document_id" to null,
-                                    "reference" to null,
-                                    "cash_id" to null,
-                                    "payment" to 0
+                    ConfirmationDialog(
+                        onDismiss = { showDialog = false },
+                        onConfirm = { printerOn -> // Solo una lambda
+                            if (paymentBoxes.isEmpty()) {
+                                paymentBoxes = paymentBoxes + PaymentBox(
+                                    id = null,
+                                    bank_account_id = null,
+                                    date = date_of_issue,
+                                    method = metodoPagoSeleccionado?.description ?: "Efectivo",
+                                    method_payment_id = metodoPagoSeleccionado?.id ?: "01",
+                                    operation_number = 2,
+                                    amount = saldoPendiente
                                 )
                             }
+
+                            // Primero formatear los ítems correctamente
+                            val itemsFormateados = formatearItems(itemsCash)
+
+                            val totalExonerado = itemsFormateados.sumOf {
+                                if (it.affectation_igv_type_id == "20") it.total_value else 0.0
+                            }
+
+                            val totalGravado = itemsFormateados.sumOf {
+                                if (it.affectation_igv_type_id == "10") it.total_value else 0.0
+                            }
+
+                            val totalIgv = itemsFormateados.sumOf { it.total_igv }
+                            val total = itemsFormateados.sumOf { it.total }
+
+                            // Kotlin
+                            val cajasFormateadas = if (paymentBoxes.isEmpty()) {
+                                listOf(
+                                    mapOf(
+                                        "date_of_payment" to date_of_issue,
+                                        "method" to (metodoPagoSeleccionado?.description ?: "Efectivo"),
+                                        "amount" to total,
+                                        "id" to null,
+                                        "document_id" to null,
+                                        "reference" to null,
+                                        "cash_id" to null,
+                                        "payment" to 0
+                                    )
+                                )
+                            } else {
+                                paymentBoxes.map { caja ->
+                                    mapOf(
+                                        "date_of_payment" to caja.date,
+                                        "method" to caja.method,
+                                        "amount" to caja.amount,
+                                        "id" to caja.id,
+                                        "document_id" to null,
+                                        "reference" to null,
+                                        "cash_id" to null,
+                                        "payment" to 0
+                                    )
+                                }
+                            }
+
+                            val timeFormatter = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+                            val currentTime = timeFormatter.format(Date())
+
+                            val (seriesId, prefix) = when (selectedOption) {
+                                "01" -> Pair(1, "F")
+                                "03" -> Pair(2, "B")
+                                "80" -> Pair(3, "NV")
+                                else -> Pair(0, "")
+                            }
+
+
+                            if (selectedOption == "80") {
+                                sendPaymentViewModel.savePayment(
+                                    printerOn = printerOn,
+                                    token = token ?: "",
+                                    actions = actions,
+                                    attributes = emptyList(),
+                                    boxes = paymentBoxes,
+                                    charges = charges,
+                                    currency_type_id = "PEN",
+                                    customer_id = clienteSeleccionado?.id ?: 1,
+                                    date_of_issue = date_of_issue,
+                                    discounts = emptyList(),
+                                    establishment_id = establishment_id,
+                                    exchange_rate_sale = 0.0,
+                                    guides = guides,
+                                    afectar_caja = true,
+                                    difference = 0.0,
+                                    items = itemsFormateados,
+                                    method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
+                                    operation_type_id = "0101",
+                                    payments = emptyList(),
+                                    restaurant = false,
+                                    observation = observation,
+                                    series_id = when (serieSeleccionada) {
+                                        "F001" -> 1
+                                        "B001" -> 2
+                                        "NV01" -> 10
+                                        else -> 0
+                                    },
+                                    time_of_issue = currentTime,
+                                    total = total,
+                                    total_advances = 0.0,
+                                    total_base_isc = 0.0,
+                                    total_base_other_taxes = 0.0,
+                                    total_charge = 0.0,
+                                    total_discount = 0.0,
+                                    total_exonerated = totalExonerado,
+                                    total_exportation = 0.0,
+                                    total_free = 0.0,
+                                    total_igv = totalIgv,
+                                    total_isc = 0.0,
+                                    total_other_taxes = 0.0,
+                                    total_payment = 0.0,
+                                    total_prepayment = total,
+                                    total_rounded = 0.0,
+                                    total_taxed = totalGravado,
+                                    total_taxes = totalIgv,
+                                    total_unaffected = 0.0,
+                                    total_value = total,
+                                    generate = false,
+                                    prefix = when (selectedOption) {
+                                        "01" -> "F"
+                                        "03" -> "B"
+                                        "80" -> "NV"
+                                        else -> ""
+                                    },
+                                    total_balance = 0.0,
+                                    tasadefault = 0.0,
+                                    month = 0,
+                                    user_id = 2,
+                                    type_payment = "",
+                                ) { success ->
+                                    if (success) {
+                                        paymentBoxes = emptyList()
+                                        cashViewModel.clearAll()
+                                        navController.navigate("cashes") {
+                                            popUpTo("payment") { inclusive = true }
+                                        }
+                                    }
+                                    showDialog = false
+                                }
+                            } else {
+                                sendPaymentViewModel.saveDocument(
+                                    printerOn = printerOn,
+                                    token = token ?: "",
+                                    actions = actions,
+                                    attributes = emptyList(),
+                                    boxes = paymentBoxes,
+                                    charges = charges,
+                                    currency_type_id = "PEN",
+                                    customer_id = clienteSeleccionado?.id ?: 1,
+                                    date_of_issue = date_of_issue,
+                                    discounts = emptyList(),
+                                    establishment_id = establishment_id,
+                                    exchange_rate_sale = 0.0,
+                                    guides = guides,
+                                    afectar_caja = true,
+                                    items = itemsFormateados,
+                                    method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
+                                    operation_type_id = "",
+                                    payments = emptyList(),
+                                    restaurant = false,
+                                    observation = observation,
+                                    series_id = when (serieSeleccionada) {
+                                        "F001" -> 1
+                                        "B001" -> 2
+                                        "NV01" -> 10
+                                        else -> 0
+                                    },
+                                    time_of_issue = currentTime,
+                                    total = total,
+                                    total_base_isc = 0.0,
+                                    total_base_other_taxes = 0.0,
+                                    total_charge = 0.0,
+                                    total_discount = 0.0,
+                                    total_exonerated = totalExonerado,
+                                    total_exportation = 0.0,
+                                    total_free = 0.0,
+                                    total_igv = totalIgv,
+                                    total_isc = 0.0,
+                                    total_other_taxes = 0.0,
+                                    total_payment = 0.0,
+                                    total_prepayment = total,
+                                    total_rounded = 0.0,
+                                    total_taxed = totalGravado,
+                                    total_taxes = totalIgv,
+                                    total_unaffected = 0.0,
+                                    total_value = total,
+                                    user_id = 2,
+                                    document_type_id = when (selectedOption) {
+                                        "01" -> "01"
+                                        "03" -> "03"
+                                        else -> null
+                                    },
+                                    number = "#",
+                                    payment_condition_id = "01",
+                                    total_base_igv = totalGravado,
+                                    generar_document = "Si",
+                                    additional_information = additional_information,
+                                    purchase_order = purchase_order
+                                ) { success ->
+                                    if (success) {
+                                        paymentBoxes = emptyList()
+                                        cashViewModel.clearAll()
+                                        navController.navigate("cashes") {
+                                            popUpTo("payment") { inclusive = true }
+                                        }
+                                    }
+                                    showDialog = false
+                                }
+                            }
                         }
+                    )
+                }
 
-                        val timeFormatter = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-                        val currentTime = timeFormatter.format(Date())
+                /*if (showDialog) {
+                    ConfirmationDialog(
+                        onDismiss = { showDialog = false },
+                        onConfirm = { printerOn ->
 
-                        val (seriesId, prefix) = when (selectedOption) {
-                            "01" -> Pair(1, "F")
-                            "03" -> Pair(2, "B")
-                            "80" -> Pair(3, "NV")
-                            else -> Pair(0, "")
-                        }
+                                if (paymentBoxes.isEmpty()) {
+                                    paymentBoxes = paymentBoxes + PaymentBox(
+                                        id = null,
+                                        bank_account_id = null,
+                                        date = date_of_issue,
+                                        method = metodoPagoSeleccionado?.description ?: "Efectivo",
+                                        method_payment_id = metodoPagoSeleccionado?.id ?: "01",
+                                        operation_number = 2,
+                                        amount = saldoPendiente // o total, según tu lógica
+                                    )
+                                }
 
-                        if (selectedOption == "80") {
+                                // Primero formatear los ítems correctamente
+                                val itemsFormateados = formatearItems(itemsCash)
 
-                            sendPaymentViewModel.savePayment(
-                                token = token ?: "",
-                                actions = actions,
-                                attributes = emptyList(),
-                                boxes = paymentBoxes,
-                                charges = charges,
-                                currency_type_id = "PEN",
-                                customer_id = clienteSeleccionado?.id ?: 1,
-                                date_of_issue = date_of_issue,
-                                discounts = emptyList(),
-                                establishment_id = establishment_id,
-                                exchange_rate_sale = 0.0,
-                                guides = guides,
-                                afectar_caja = true,
-                                difference = 0.0,
-                                items = itemsFormateados,
-                                method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
-                                operation_type_id = "0101",
-                                payments = emptyList(),
-                                restaurant = false,
-                                observation = observation,
-                                series_id = when (serieSeleccionada) {
-                                    "F001" -> 1
-                                    "B001" -> 2
-                                    "NV01" -> 10
-                                    else -> 0
-                                },
-                                time_of_issue = currentTime,
-                                total = total,
-                                total_advances = 0.0,
-                                total_base_isc = 0.0,
-                                total_base_other_taxes = 0.0,
-                                total_charge = 0.0,
-                                total_discount = 0.0,
-                                total_exonerated = totalExonerado,
-                                total_exportation = 0.0,
-                                total_free = 0.0,
-                                total_igv = totalIgv,
-                                total_isc = 0.0,
-                                total_other_taxes = 0.0,
-                                total_payment = 0.0,
-                                total_prepayment = total,
-                                total_rounded = 0.0,
-                                total_taxed = totalGravado,
-                                total_taxes = totalIgv,
-                                total_unaffected = 0.0,
-                                total_value = total,
-                                generate = false,
-                                prefix = when (selectedOption) {
-                                    "01" -> "F"
-                                    "03" -> "B"
-                                    "80" -> "NV"
-                                    else -> ""
-                                },
-                                total_balance = 0.0,
-                                tasadefault = 0.0,
-                                month = 0,
-                                user_id = 2,
-                                type_payment = "",
-                            ) { success ->
-                                if (success) {
-                                    // Limpiar los datos de pago
-                                    paymentBoxes = emptyList()
-                                    cashViewModel.clearAll()
-                                    // Navegar a la pantalla de cashes
-                                    navController.navigate("cashes") {
-                                        popUpTo("payment") { inclusive = true }
+                                val totalExonerado = itemsFormateados.sumOf {
+                                    if (it.affectation_igv_type_id == "20") it.total_value else 0.0
+                                }
+
+                                val totalGravado = itemsFormateados.sumOf {
+                                    if (it.affectation_igv_type_id == "10") it.total_value else 0.0
+                                }
+
+                                val totalIgv = itemsFormateados.sumOf { it.total_igv }
+                                val total = itemsFormateados.sumOf { it.total }
+
+                                // Kotlin
+                                val cajasFormateadas = if (paymentBoxes.isEmpty()) {
+                                    listOf(
+                                        mapOf(
+                                            "date_of_payment" to date_of_issue,
+                                            "method" to (metodoPagoSeleccionado?.description ?: "Efectivo"),
+                                            "amount" to total,
+                                            "id" to null,
+                                            "document_id" to null,
+                                            "reference" to null,
+                                            "cash_id" to null,
+                                            "payment" to 0
+                                        )
+                                    )
+                                } else {
+                                    paymentBoxes.map { caja ->
+                                        mapOf(
+                                            "date_of_payment" to caja.date,
+                                            "method" to caja.method,
+                                            "amount" to caja.amount,
+                                            "id" to caja.id,
+                                            "document_id" to null,
+                                            "reference" to null,
+                                            "cash_id" to null,
+                                            "payment" to 0
+                                        )
+                                    }
+                                }
+
+                                val timeFormatter = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+                                val currentTime = timeFormatter.format(Date())
+
+                                val (seriesId, prefix) = when (selectedOption) {
+                                    "01" -> Pair(1, "F")
+                                    "03" -> Pair(2, "B")
+                                    "80" -> Pair(3, "NV")
+                                    else -> Pair(0, "")
+                                }
+
+                                if (selectedOption == "80") {
+
+                                    sendPaymentViewModel.savePayment(
+
+                                        printerOn = printerOn,
+                                        token = token ?: "",
+                                        actions = actions,
+                                        attributes = emptyList(),
+                                        boxes = paymentBoxes,
+                                        charges = charges,
+                                        currency_type_id = "PEN",
+                                        customer_id = clienteSeleccionado?.id ?: 1,
+                                        date_of_issue = date_of_issue,
+                                        discounts = emptyList(),
+                                        establishment_id = establishment_id,
+                                        exchange_rate_sale = 0.0,
+                                        guides = guides,
+                                        afectar_caja = true,
+                                        difference = 0.0,
+                                        items = itemsFormateados,
+                                        method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
+                                        operation_type_id = "0101",
+                                        payments = emptyList(),
+                                        restaurant = false,
+                                        observation = observation,
+                                        series_id = when (serieSeleccionada) {
+                                            "F001" -> 1
+                                            "B001" -> 2
+                                            "NV01" -> 10
+                                            else -> 0
+                                        },
+                                        time_of_issue = currentTime,
+                                        total = total,
+                                        total_advances = 0.0,
+                                        total_base_isc = 0.0,
+                                        total_base_other_taxes = 0.0,
+                                        total_charge = 0.0,
+                                        total_discount = 0.0,
+                                        total_exonerated = totalExonerado,
+                                        total_exportation = 0.0,
+                                        total_free = 0.0,
+                                        total_igv = totalIgv,
+                                        total_isc = 0.0,
+                                        total_other_taxes = 0.0,
+                                        total_payment = 0.0,
+                                        total_prepayment = total,
+                                        total_rounded = 0.0,
+                                        total_taxed = totalGravado,
+                                        total_taxes = totalIgv,
+                                        total_unaffected = 0.0,
+                                        total_value = total,
+                                        generate = false,
+                                        prefix = when (selectedOption) {
+                                            "01" -> "F"
+                                            "03" -> "B"
+                                            "80" -> "NV"
+                                            else -> ""
+                                        },
+                                        total_balance = 0.0,
+                                        tasadefault = 0.0,
+                                        month = 0,
+                                        user_id = 2,
+                                        type_payment = "",
+                                    ) { success ->
+                                        if (success) {
+                                            // Limpiar los datos de pago
+                                            paymentBoxes = emptyList()
+                                            cashViewModel.clearAll()
+                                            // Navegar a la pantalla de cashes
+                                            navController.navigate("cashes") {
+                                                popUpTo("payment") { inclusive = true }
+                                            }
+                                        } else {
+                                            // Manejar error si lo deseas
+                                        }
+                                        showDialog = false
                                     }
                                 } else {
-                                    // Manejar error si lo deseas
+                                    sendPaymentViewModel.saveDocument(
+                                        printerOn = printerOn,
+                                        token = token ?: "",
+                                        actions = actions,
+                                        attributes = emptyList(),
+                                        boxes = paymentBoxes,
+                                        charges = charges,
+                                        currency_type_id = "PEN",
+                                        customer_id = clienteSeleccionado?.id ?: 1,
+                                        date_of_issue = date_of_issue,
+                                        discounts = emptyList(),
+                                        establishment_id = establishment_id,
+                                        exchange_rate_sale = 0.0,
+                                        guides = guides,
+                                        afectar_caja = true,
+                                        items = itemsFormateados,
+                                        method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
+                                        operation_type_id = "",
+                                        payments = emptyList(),
+                                        restaurant = false,
+                                        observation = observation,
+                                        series_id = when (serieSeleccionada) {
+                                            "F001" -> 1
+                                            "B001" -> 2
+                                            "NV01" -> 10
+                                            else -> 0
+                                        },
+                                        time_of_issue = currentTime,
+                                        total = total,
+                                        total_base_isc = 0.0,
+                                        total_base_other_taxes = 0.0,
+                                        total_charge = 0.0,
+                                        total_discount = 0.0,
+                                        total_exonerated = totalExonerado,
+                                        total_exportation = 0.0,
+                                        total_free = 0.0,
+                                        total_igv = totalIgv,
+                                        total_isc = 0.0,
+                                        total_other_taxes = 0.0,
+                                        total_payment = 0.0,
+                                        total_prepayment = total,
+                                        total_rounded = 0.0,
+                                        total_taxed = totalGravado,
+                                        total_taxes = totalIgv,
+                                        total_unaffected = 0.0,
+                                        total_value = total,
+                                        user_id = 2,
+                                        document_type_id = when (selectedOption) {
+                                            "01" -> "01"
+                                            "03" -> "03"
+                                            else -> null
+                                        },
+                                        number = "#",
+                                        payment_condition_id = "01",
+                                        total_base_igv = totalGravado,
+                                        generar_document = "Si",
+                                        additional_information = additional_information,
+                                        purchase_order = purchase_order
+
+
+                                    ) { success ->
+                                        if (success) {
+                                            // Limpiar los datos de pago
+                                            paymentBoxes = emptyList()
+                                            cashViewModel.clearAll()
+                                            // Navegar a la pantalla de cashes
+                                            navController.navigate("cashes") {
+                                                popUpTo("payment") { inclusive = true }
+                                            }
+                                        } else {
+                                            // Manejar error si lo deseas
+                                        }
+                                    }
                                 }
                                 showDialog = false
                             }
-                        } else {
-                            sendPaymentViewModel.saveDocument(
-                                token = token ?: "",
-                                actions = actions,
-                                attributes = emptyList(),
-                                boxes = paymentBoxes,
-                                charges = charges,
-                                currency_type_id = "PEN",
-                                customer_id = clienteSeleccionado?.id ?: 1,
-                                date_of_issue = date_of_issue,
-                                discounts = emptyList(),
-                                establishment_id = establishment_id,
-                                exchange_rate_sale = 0.0,
-                                guides = guides,
-                                afectar_caja = true,
-                                items = itemsFormateados,
-                                method_pay = metodoPagoSeleccionado?.description ?: "Efectivo",
-                                operation_type_id = "",
-                                payments = emptyList(),
-                                restaurant = false,
-                                observation = observation,
-                                series_id = when (serieSeleccionada) {
-                                    "F001" -> 1
-                                    "B001" -> 2
-                                    "NV01" -> 10
-                                    else -> 0
-                                },
-                                time_of_issue = currentTime,
-                                total = total,
-                                total_base_isc = 0.0,
-                                total_base_other_taxes = 0.0,
-                                total_charge = 0.0,
-                                total_discount = 0.0,
-                                total_exonerated = totalExonerado,
-                                total_exportation = 0.0,
-                                total_free = 0.0,
-                                total_igv = totalIgv,
-                                total_isc = 0.0,
-                                total_other_taxes = 0.0,
-                                total_payment = 0.0,
-                                total_prepayment = total,
-                                total_rounded = 0.0,
-                                total_taxed = totalGravado,
-                                total_taxes = totalIgv,
-                                total_unaffected = 0.0,
-                                total_value = total,
-                                user_id = 2,
-                                document_type_id = when (selectedOption) {
-                                    "01" -> "01"
-                                    "03" -> "03"
-                                    else -> null
-                                },
-                                number = "#",
-                                payment_condition_id = "01",
-                                total_base_igv = totalGravado,
-                                generar_document = "Si",
-                                additional_information = additional_information,
-                                purchase_order = purchase_order
 
 
-                            ) { success ->
-                                if (success) {
-                                    // Limpiar los datos de pago
-                                    paymentBoxes = emptyList()
-                                    cashViewModel.clearAll()
-                                    // Navegar a la pantalla de cashes
-                                    navController.navigate("cashes") {
-                                        popUpTo("payment") { inclusive = true }
-                                    }
-                                } else {
-                                    // Manejar error si lo deseas
-                                }
-                            }
-                        }
-                        showDialog = false
-                    }
-                }
+
+                        )
+                }*/
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -1876,7 +2103,7 @@ fun ActionButton(
 }
 
 @Composable
-fun ConfirmationDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmationDialog(onDismiss: () -> Unit, onConfirm: (printerOn: Boolean) -> Unit) {
     AlertDialog(
         containerColor = Color.White,
         modifier = Modifier.padding(16.dp),
@@ -1907,7 +2134,7 @@ fun ConfirmationDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
         confirmButton = {
             TextButton(
                 onClick = {
-                    onConfirm()
+                    onConfirm(true)
                 },
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = Color(0xFF4CAF50) // Color verde para el botón de confirmación
@@ -1918,7 +2145,9 @@ fun ConfirmationDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
+                onClick = {
+                    onConfirm(false)
+                },
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = Color(0xFFB00020) // Color rojo para el botón de rechazo
                 )

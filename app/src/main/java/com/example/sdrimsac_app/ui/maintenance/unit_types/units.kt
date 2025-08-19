@@ -57,7 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.viewModel.UnitViewModel
+import com.example.sdrimsac_app.ViewModel.UnitViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource

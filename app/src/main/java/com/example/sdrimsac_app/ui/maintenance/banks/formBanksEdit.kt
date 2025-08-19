@@ -35,7 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.livedata.observeAsState
-import com.example.sdrimsac_app.viewModel.BanksFormEditViewModel
+import com.example.sdrimsac_app.ViewModel.BanksFormEditViewModel
 import com.example.sdrimsac_app.models.BanksForm
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.viewModel.FormBanksViewModel
+import com.example.sdrimsac_app.ViewModel.FormBanksViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.ui.components.ErrorView
 import com.example.sdrimsac_app.ui.components.LoadingDataCard

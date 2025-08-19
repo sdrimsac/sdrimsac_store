@@ -30,9 +30,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.example.sdrimsac_app.viewModel.SupliersViewModel
+import com.example.sdrimsac_app.ViewModel.SupliersViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
@@ -58,7 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.sdrimsac_app.ui.components.AppHeader
-import com.example.sdrimsac_app.viewModel.SupliersFormEditViewModel
+import com.example.sdrimsac_app.ViewModel.SupliersFormEditViewModel
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.LoadingDataCard

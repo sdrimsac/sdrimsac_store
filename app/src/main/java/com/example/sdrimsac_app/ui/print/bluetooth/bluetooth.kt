@@ -22,9 +22,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
-import com.example.sdrimsac_app.viewModel.PaperWidth
-import com.example.sdrimsac_app.viewModel.PrinterDevice
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sdrimsac_app.ViewModel.BluetoothPrintViewModel
+import com.example.sdrimsac_app.ViewModel.PaperWidth
+import com.example.sdrimsac_app.models.PrinterDevice
+import androidx.compose.foundation.BorderStroke
 
 @Composable
 fun BluetoothConfiguration(viewModel: BluetoothPrintViewModel) {
@@ -81,7 +83,8 @@ fun BluetoothConfiguration(viewModel: BluetoothPrintViewModel) {
                 selectedDevice = selectedDevice,
                 isScanning = isScanning,
                 isBluetoothEnabled = isBluetoothEnabled,
-                onDeviceSelect = { viewModel.selectDevice(it) }
+                onDeviceSelect = { viewModel.selectDevice(it) },
+                viewModel = viewModel
             )
         }
 
@@ -386,7 +389,8 @@ private fun DeviceListPanel(
     selectedDevice: PrinterDevice?,
     isScanning: Boolean,
     isBluetoothEnabled: Boolean,
-    onDeviceSelect: (PrinterDevice) -> Unit
+    onDeviceSelect: (PrinterDevice) -> Unit,
+    viewModel: BluetoothPrintViewModel
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
@@ -442,15 +446,42 @@ private fun DeviceListPanel(
                     )
                 }
                 else -> {
-                    Column(
+                    /*Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         devices.forEach { device ->
                             DeviceItem(
                                 device = device,
                                 isSelected = device == selectedDevice,
-                                onSelect = { onDeviceSelect(device) }
+                                onSelect = { onDeviceSelect(device) },
+                                isScanning = isScanning,
+                                isBluetoothEnabled = isBluetoothEnabled,
+                                selectedDevice = selectedDevice,
+                                onAliasChange = { newAlias ->
+                                    viewModel.updateDeviceAlias(device, newAlias) // Usar la instancia del viewModel
+                                },
+                                onDeviceSelect = onDeviceSelect
+
                             )
+                        }
+                    }*/
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        devices.forEach { device ->
+                            key(device.address + device.alias) { // Añadir key para forzar recomposición
+                                DeviceItem(
+                                    device = device,
+                                    isSelected = device == selectedDevice,
+                                    onSelect = { onDeviceSelect(device) },
+                                    isScanning = isScanning,
+                                    isBluetoothEnabled = isBluetoothEnabled,
+                                    selectedDevice = selectedDevice,
+                                    onAliasChange = { newAlias ->
+                                        viewModel.updateDeviceAlias(device, newAlias)
+                                    },
+                                    onDeviceSelect = onDeviceSelect
+                                )
+                            }
                         }
                     }
                 }
@@ -459,8 +490,165 @@ private fun DeviceListPanel(
     }
 }
 
+
+//@Composable
+/*fun DeviceItem(
+    device: PrinterDevice,
+    selectedDevice: PrinterDevice?,
+    isScanning: Boolean,
+    isBluetoothEnabled: Boolean,
+    isSelected: Boolean,
+    onSelect: (PrinterDevice) -> Unit,
+    onAliasChange: (String) -> Unit,
+    onDeviceSelect: (PrinterDevice) -> Unit
+) {
+    var showDialog by remember { mutableStateOf(false) }
+    var newAlias by remember { mutableStateOf(device.alias) }
+
+    Column(
+        modifier = Modifier
+            .clickable { onSelect(device) }
+            .padding(8.dp)
+    ) {
+        Text(text = device.alias.ifEmpty { device.address })
+        Text(text = "(${device.type})")
+
+        Button(onClick = { showDialog = true }) {
+            Text("Editar")
+        }
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Asignar nombre") },
+            text = {
+                TextField(
+                    value = newAlias,
+                    onValueChange = { newAlias = it },
+                    label = { Text("Alias de impresora") }
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onAliasChange(newAlias)
+                    showDialog = false
+                }) {
+                    Text("Guardar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+}*/
+
 @Composable
-private fun DeviceItem(
+fun DeviceItem(
+    device: PrinterDevice,
+    selectedDevice: PrinterDevice?,
+    isScanning: Boolean,
+    isBluetoothEnabled: Boolean,
+    isSelected: Boolean,
+    onSelect: (PrinterDevice) -> Unit,
+    onAliasChange: (String) -> Unit,
+    onDeviceSelect: (PrinterDevice) -> Unit
+) {
+    var showDialog by remember { mutableStateOf(false) }
+    //var newAlias by remember { mutableStateOf(device.alias) }
+    //var newAlias by remember(device.alias) { mutableStateOf(device.alias.ifEmpty { device.name }) }
+    var newAlias by remember(device.alias) { mutableStateOf(device.alias) }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelect(device) },
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) Color(0xFFF3E5F5) else Color(0xFFFAFAFA),
+        border = if (isSelected) {
+            BorderStroke(
+                width = 2.dp,
+                color = Color(0xFF003366)
+            )
+        } else null
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(
+                selected = isSelected,
+                onClick = { onSelect(device) },
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = Color(0xFF003366)
+                )
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    // Usar el alias si existe, si no, usar el nombre
+                    //text = device.alias.ifEmpty { device.name },
+                    text = if (device.alias.isNotEmpty()) device.alias else device.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF1A1A1A),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = device.address,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF757575)
+                )
+            }
+
+            IconButton(onClick = { showDialog = true }) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Editar alias",
+                    tint = Color(0xFF003366)
+                )
+            }
+        }
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Asignar nombre") },
+            text = {
+                TextField(
+                    value = newAlias,
+                    onValueChange = { newAlias = it },
+                    label = { Text("Alias de impresora") }
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onAliasChange(newAlias)
+                    showDialog = false
+                }) {
+                    Text("Guardar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+}
+
+//@Composable
+/*private fun DeviceItem(
     device: PrinterDevice,
     isSelected: Boolean,
     onSelect: () -> Unit
@@ -522,7 +710,7 @@ private fun DeviceItem(
             }
         }
     }
-}
+}*/
 
 @Composable
 private fun ScanningCard() {

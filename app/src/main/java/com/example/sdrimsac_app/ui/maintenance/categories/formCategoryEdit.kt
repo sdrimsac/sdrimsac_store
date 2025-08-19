@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.viewModel.CategoryFormEditViewModel
-import com.example.sdrimsac_app.viewModel.FormCategoryViewModel
+import com.example.sdrimsac_app.ViewModel.CategoryFormEditViewModel
+import com.example.sdrimsac_app.ViewModel.FormCategoryViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.CategoryForm
 import com.example.sdrimsac_app.ui.components.ErrorView

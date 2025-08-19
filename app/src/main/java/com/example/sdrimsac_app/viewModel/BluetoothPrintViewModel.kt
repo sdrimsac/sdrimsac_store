@@ -1,4 +1,4 @@
-package com.example.sdrimsac_app.viewModel
+package com.example.sdrimsac_app.ViewModel
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
@@ -16,6 +16,7 @@ import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sdrimsac_app.models.PrinterDevice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,13 +30,21 @@ import kotlinx.coroutines.delay
 import com.example.sdrimsac_app.ui.print.pdf.PdfPrintHelper
 import com.example.sdrimsac_app.ui.print.pdf.PdfPrintHelper.PaperWidth as PdfPaperWidth
 
-data class PrinterDevice(
+/*data class PrinterDevice(
     val name: String,
     val address: String,
     val isConnected: Boolean = false,
     val isPaired: Boolean = false,
     val bluetoothDevice: BluetoothDevice? = null
-)
+)*/
+/*val printerDevice = PrinterDevice.create(
+    name = deviceName,
+    address = device.address,
+    isPaired = device.bondState == BluetoothDevice.BOND_BONDED,
+    bluetoothDevice = device,
+    type = PrinterDevice.PrinterType.BLUETOOTH,
+    sharedPreferences = sharedPreferences
+)*/
 
 // Agregar enum para los anchos de papel
 enum class PaperWidth(val displayName: String, val key: String) {
@@ -174,6 +183,73 @@ class BluetoothPrintViewModel(
         _selectedDevice.value = null
         setConnectionStatus("Configuraciones restablecidas")
     }
+
+    fun updateDeviceAlias(device: PrinterDevice, newAlias: String) {
+        // Actualizar el alias del dispositivo
+        _availableDevices.value = _availableDevices.value.map {
+            if (it.address == device.address) it.copy(alias = newAlias) else it
+        }
+
+        if (_selectedDevice.value?.address == device.address) {
+            _selectedDevice.value = _selectedDevice.value?.copy(alias = newAlias)
+        }
+
+        sharedPreferences.edit()
+            .putString("alias_${device.address}", newAlias)
+            .apply()
+
+        setConnectionStatus("Alias actualizado: $newAlias")
+    }
+
+    private fun createPrinterDevice(device: BluetoothDevice): PrinterDevice {
+        try {
+            val deviceName = device.name ?: "Dispositivo desconocido"
+            val savedAlias = sharedPreferences.getString(
+                "alias_${device.address}",
+                deviceName
+            )
+
+            return PrinterDevice(
+                name = deviceName,
+                address = device.address,
+                isPaired = device.bondState == BluetoothDevice.BOND_BONDED,
+                bluetoothDevice = device,
+                type = PrinterDevice.PrinterType.BLUETOOTH,
+                alias = savedAlias ?: deviceName // Usar el alias guardado o el nombre por defecto
+            )
+        } catch (e: SecurityException) {
+            setPermissionStatus("Error de permisos al crear dispositivo")
+            return PrinterDevice(
+                name = "Dispositivo desconocido",
+                address = device.address,
+                isPaired = false,
+                bluetoothDevice = device,
+                type = PrinterDevice.PrinterType.BLUETOOTH,
+                alias = "Dispositivo desconocido"
+            )
+        }
+    }
+
+
+    /*private fun addDiscoveredDevice(device: BluetoothDevice) {
+        if (!hasBluetoothPermissions()) return
+
+        try {
+            val deviceName = device.name ?: "Dispositivo desconocido"
+            if (isPrinterDevice(deviceName)) {
+                val printerDevice = createPrinterDevice(device)
+
+                val currentDevices = _availableDevices.value.toMutableList()
+                if (!currentDevices.any { it.address == device.address }) {
+                    currentDevices.add(printerDevice)
+                    _availableDevices.value = currentDevices
+                    setConnectionStatus("Dispositivo encontrado: $deviceName")
+                }
+            }
+        } catch (e: SecurityException) {
+            setPermissionStatus("Error de permisos al procesar dispositivo: ${e.message}")
+        }
+    }*/
 
     private val bluetoothReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -346,7 +422,9 @@ class BluetoothPrintViewModel(
                                 name = deviceName,
                                 address = device.address,
                                 isPaired = true,
-                                bluetoothDevice = device
+                                bluetoothDevice = device,
+                                type = PrinterDevice.PrinterType.BLUETOOTH, // Asignar tipo Bluetooth
+                                alias = deviceName
                             )
                         } else null
                     } catch (e: SecurityException) {
@@ -434,24 +512,52 @@ class BluetoothPrintViewModel(
         try {
             val deviceName = device.name ?: "Dispositivo desconocido"
             if (isPrinterDevice(deviceName)) {
-                val printerDevice = PrinterDevice(
+                val printerDevice = createPrinterDevice(device)
+                /*val printerDevice = PrinterDevice(
                     name = deviceName,
                     address = device.address,
                     isPaired = device.bondState == BluetoothDevice.BOND_BONDED,
-                    bluetoothDevice = device
-                )
+                    bluetoothDevice = device,
+                    type = PrinterDevice.PrinterType.BLUETOOTH,
+                    alias = deviceName
+                )*/
 
                 val currentDevices = _availableDevices.value.toMutableList()
                 if (!currentDevices.any { it.address == device.address }) {
                     currentDevices.add(printerDevice)
                     _availableDevices.value = currentDevices
-                    setConnectionStatus("Dispositivo encontrado: $deviceName")
+                    setConnectionStatus("Dispositivo encontrado: ${printerDevice.name}")
                 }
             }
         } catch (e: SecurityException) {
             setPermissionStatus("Error de permisos al procesar dispositivo: ${e.message}")
         }
     }
+
+    /*private fun loadPairedDevices() {
+        if (!hasBluetoothPermissions()) {
+            setPermissionStatus("Permisos requeridos para cargar dispositivos emparejados")
+            return
+        }
+
+        try {
+            bluetoothAdapter?.bondedDevices?.let { pairedDevices ->
+                val devices = pairedDevices.mapNotNull { device ->
+                    try {
+                        if (isPrinterDevice(device.name ?: "Dispositivo desconocido")) {
+                            createPrinterDevice(device)
+                        } else null
+                    } catch (e: SecurityException) {
+                        null
+                    }
+                }
+                _availableDevices.value = devices
+                loadSavedSelectedDevice()
+            }
+        } catch (e: SecurityException) {
+            setPermissionStatus("Error de permisos al cargar dispositivos: ${e.message}")
+        }
+    }*/
 
     private fun isPrinterDevice(deviceName: String): Boolean {
         val printerKeywords = listOf(
@@ -639,6 +745,17 @@ class BluetoothPrintViewModel(
             setConnectionStatus("Error al desconectar: ${e.message}")
         }
     }
+
+    fun savePrinterAlias(context: Context, alias: String, address: String) {
+        val prefs = context.getSharedPreferences("printers", Context.MODE_PRIVATE)
+        prefs.edit().putString(alias, address).apply()
+    }
+
+    fun getPrinterAddress(context: Context, alias: String): String? {
+        val prefs = context.getSharedPreferences("printers", Context.MODE_PRIVATE)
+        return prefs.getString(alias, null)
+    }
+
 
     // Modificar la función tryAutoReconnect
     fun tryAutoReconnect() {

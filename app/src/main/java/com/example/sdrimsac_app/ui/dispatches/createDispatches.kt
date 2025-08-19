@@ -68,7 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.sdrimsac_app.viewModel.ItemViewModel
+import com.example.sdrimsac_app.ViewModel.ItemViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Items
 import com.google.zxing.client.android.Intents
@@ -81,8 +81,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
-import com.example.sdrimsac_app.viewModel.PersonViewModel
-import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.ViewModel.PersonViewModel
+import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
 import com.example.sdrimsac_app.models.Persons
 import com.example.sdrimsac_app.ui.maintenance.persons.FormPerson
 import androidx.compose.material3.ExperimentalMaterial3Api

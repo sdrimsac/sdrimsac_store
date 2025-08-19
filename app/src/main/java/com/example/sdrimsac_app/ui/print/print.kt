@@ -18,7 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.activity.ComponentActivity
-import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
+import com.example.sdrimsac_app.ViewModel.BluetoothPrintViewModel
 import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.print.bluetooth.BluetoothConfiguration

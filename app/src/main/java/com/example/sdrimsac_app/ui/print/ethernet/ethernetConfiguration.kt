@@ -22,8 +22,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
+import com.example.sdrimsac_app.ViewModel.EthernetPrintViewModel
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
+import com.example.sdrimsac_app.repository.printRepository.PrinterRepository
+import kotlinx.coroutines.launch
 
 @Composable
 fun EthernetConfiguration() {
@@ -91,6 +93,10 @@ fun EthernetConfiguration() {
                     backgroundColor = Color(0xFFE8F5E9)
                 )
             }
+        }
+
+        item {
+            ListPrinter()
         }
 
         // Información adicional
@@ -422,6 +428,196 @@ private fun PrintTestPanel(
                     )
                 }
                 else -> {}
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListPrinter() {
+    val context = LocalContext.current
+    val repository = PrinterRepository(context)
+    val viewModel: EthernetPrintViewModel = viewModel(
+        factory = EthernetPrintViewModelFactory(context)
+    )
+    val scope = rememberCoroutineScope()
+    val printers by viewModel.printers.collectAsState(initial = emptyList())
+
+    var showDialog by remember { mutableStateOf(false) }
+    var printerName by remember { mutableStateOf("") }
+    var currentIp by remember { mutableStateOf("") }
+    var currentPort by remember { mutableStateOf("") }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showDialog = false
+                printerName = ""
+            },
+            title = {
+                Text("Cambiar nombre de impresora",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = printerName,
+                        onValueChange = { printerName = it },
+                        label = { Text("Nuevo nombre") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Print,
+                                contentDescription = "Nombre",
+                                tint = Color(0xFF003366)
+                            )
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "IP: $currentIp",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF757575)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (printerName.isNotEmpty()) {
+                            scope.launch {
+                                repository.savePrinter(printerName, currentIp, currentPort)
+                                showDialog = false
+                                printerName = ""
+                            }
+                            //viewModel.saveConfiguration(printerName, currentIp, currentPort)
+
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF003366)
+                    )
+                ) {
+                    Text("Guardar")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        showDialog = false
+                        printerName = ""
+                    }
+                ) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = Color(0xFFF8F9FA)
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocalPrintshop,
+                    contentDescription = "Impresoras",
+                    tint = Color(0xFF003366),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Lista de Impresoras",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF1A1A1A)
+                )
+            }
+
+            Divider(color = Color(0xFFE0E0E0), thickness = 1.dp)
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (printers.isEmpty()) {
+                    Text(
+                        text = "No hay impresoras guardadas",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF757575),
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                } else {
+                    printers.forEach { printer ->
+                        ElevatedCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.elevatedCardColors(containerColor = Color.White),
+                            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = printer.name,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFF1A1A1A)
+                                    )
+                                    Text(
+                                        text = "${printer.ip}:${printer.port}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFF757575)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        currentIp = printer.ip
+                                        currentPort = printer.port
+                                        printerName = printer.name
+                                        showDialog = true
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Editar Impresora",
+                                        tint = Color(0xFF073F68)
+
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        scope.launch {
+                                            repository.deletePrinter(printer.ip)
+                                            //viewModel.loadPrinters() // Recargar la lista después de eliminar
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = "Eliminar Impresora",
+                                        tint = Color(0xFFD32F2F)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

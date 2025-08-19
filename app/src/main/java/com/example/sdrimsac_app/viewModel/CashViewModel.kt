@@ -1,4 +1,4 @@
-package com.example.sdrimsac_app.viewModel
+package com.example.sdrimsac_app.ViewModel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf

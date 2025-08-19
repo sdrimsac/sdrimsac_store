@@ -39,13 +39,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.sdrimsac_app.ViewModel.ConfigurationViewModel
+import com.example.sdrimsac_app.ViewModel.ItemCashViewModel
+import com.example.sdrimsac_app.ViewModel.ItemSearchViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.ItemCash
 import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.CaptureActivity
 import kotlinx.coroutines.launch
-import com.example.sdrimsac_app.ViewModel.ItemSearchViewModel
-import com.example.sdrimsac_app.ViewModel.ItemCashViewModel
 import kotlinx.coroutines.flow.*
 
 

@@ -28,8 +28,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.BrandForm
 import androidx.compose.runtime.Composable
-import com.example.sdrimsac_app.viewModel.FormUnitViewModel
-import com.example.sdrimsac_app.viewModel.UnitViewModel
+import com.example.sdrimsac_app.ViewModel.FormUnitViewModel
+import com.example.sdrimsac_app.ViewModel.UnitViewModel
 import com.example.sdrimsac_app.models.UnitForm
 
 

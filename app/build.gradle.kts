@@ -68,6 +68,13 @@ dependencies {
     implementation ("androidx.datastore:datastore-preferences:1.0.0")
     implementation ("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
 
+    //para el socket escuchar eventos del backend
+    implementation ("com.pusher:pusher-java-client:2.4.2")
+
+    implementation ("io.socket:socket.io-client:2.1.0")
+    implementation ("org.json:json:20210307")
+    implementation ("androidx.core:core-ktx:1.10.1")
+
     implementation("com.github.DantSu:ESCPOS-ThermalPrinter-Android:3.3.0")
 
     implementation ("androidx.paging:paging-compose:3.2.1")

@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.OutlinedTextField
 import androidx.navigation.NavHostController
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.viewModel.PersonViewModel
+import com.example.sdrimsac_app.ViewModel.PersonViewModel
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.*
 import android.content.Context
@@ -36,7 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.paging.PagingData

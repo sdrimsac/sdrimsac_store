@@ -48,8 +48,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.viewModel.BanksFormEditViewModel
-import com.example.sdrimsac_app.viewModel.BanksViewModel
+import com.example.sdrimsac_app.ViewModel.BanksFormEditViewModel
+import com.example.sdrimsac_app.ViewModel.BanksViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Banks
 import com.example.sdrimsac_app.ui.components.AppHeader

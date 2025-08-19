@@ -78,13 +78,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.sdrimsac_app.Printer.PrinterManager
+import com.example.sdrimsac_app.Printer.PusherManager
+import com.example.sdrimsac_app.ViewModel.CashViewModel
+import com.example.sdrimsac_app.ViewModel.DispatchesViewModel
+import com.example.sdrimsac_app.ViewModel.DocumentViewModel
+import com.example.sdrimsac_app.ViewModel.PurchaseViewModel
+import com.example.sdrimsac_app.ViewModel.QotationsViewModel
+import com.example.sdrimsac_app.ViewModel.SaleNoteViewModel
 import com.example.sdrimsac_app.ui.cash.PaymentQotation.QuotationForm
-import com.example.sdrimsac_app.viewModel.CashViewModel
-import com.example.sdrimsac_app.viewModel.DispatchesViewModel
-import com.example.sdrimsac_app.viewModel.DocumentViewModel
-import com.example.sdrimsac_app.viewModel.PurchaseViewModel
-import com.example.sdrimsac_app.viewModel.QotationsViewModel
-import com.example.sdrimsac_app.viewModel.SaleNoteViewModel
 import com.example.sdrimsac_app.ui.cash.payment.PaymentScreen
 import com.example.sdrimsac_app.ui.components.extractBaseDomain
 import com.example.sdrimsac_app.ui.print.PrintScreen
@@ -137,12 +139,18 @@ import com.example.sdrimsac_app.ui.reports.series_sale.SeriesSaleScreen
 import com.example.sdrimsac_app.ui.reports.stock_products.StockProductsScreen
 import com.example.sdrimsac_app.ui.reports.valued_stock_products.ValuedStockProductsScreen
 import kotlinx.coroutines.delay
+import com.example.sdrimsac_app.Printer.PrintQueueManager
 
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        //setContentView(R.layout.activity_main)
+
+        PrintQueueManager.initialize(this)
+        (PrintQueueManager.getPrinterManager() as? PrinterManager)?.setActivity(this)
+
         setContent {
             Sdrimsac_appTheme {
 
@@ -158,6 +166,10 @@ class MainActivity : ComponentActivity() {
                         onSurface = Color(0xFF073f68)
                     )
                 ) {
+                    //val socketChannel = "7MUamQUlza"
+                    //val appKey = "public-key-1234"
+                    //connectToLaravelSocket(socketChannel, appKey)
+
                     val navController = rememberNavController()
                     val cashViewModel: CashViewModel = viewModel()
 
@@ -394,6 +406,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+    override fun onDestroy() {
+        super.onDestroy()
+        PusherManager.disconnect()
     }
 }
 

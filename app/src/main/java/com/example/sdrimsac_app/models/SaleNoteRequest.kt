@@ -20,6 +20,7 @@ data class SaleNoteRequest(
     val purchase_order: String? = null,
     val items: List<SaleItem>,
     val exchange_rate_sale: Double,
+    val printerOn: Boolean,
     val advances: Int = 0,
     val total_balance: Double,
     val total_advances: Double,

@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.sdrimsac_app.R
-import com.example.sdrimsac_app.viewModel.PurchaseViewModel
+import com.example.sdrimsac_app.ViewModel.PurchaseViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.Purchases
 import com.example.sdrimsac_app.ui.components.AppHeaderWithAction

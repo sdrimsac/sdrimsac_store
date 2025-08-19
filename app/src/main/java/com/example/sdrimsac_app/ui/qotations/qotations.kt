@@ -60,9 +60,9 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.sdrimsac_app.R
 import com.example.sdrimsac_app.ViewModel.USBViewModel
-import com.example.sdrimsac_app.viewModel.BluetoothPrintViewModel
-import com.example.sdrimsac_app.viewModel.EthernetPrintViewModel
-import com.example.sdrimsac_app.viewModel.QotationsViewModel
+import com.example.sdrimsac_app.ViewModel.BluetoothPrintViewModel
+import com.example.sdrimsac_app.ViewModel.EthernetPrintViewModel
+import com.example.sdrimsac_app.ViewModel.QotationsViewModel
 import com.example.sdrimsac_app.factory.BluetoothPrintViewModelFactory
 import com.example.sdrimsac_app.factory.EthernetPrintViewModelFactory
 import com.example.sdrimsac_app.factory.USBViewModelFactory

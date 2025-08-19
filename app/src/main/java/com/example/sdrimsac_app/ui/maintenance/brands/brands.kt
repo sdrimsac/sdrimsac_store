@@ -53,8 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.viewModel.BrandFormEditviewModel
-import com.example.sdrimsac_app.viewModel.BrandViewModel
+import com.example.sdrimsac_app.ViewModel.BrandFormEditviewModel
+import com.example.sdrimsac_app.ViewModel.BrandViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.ui.components.AppHeader
 import com.example.sdrimsac_app.ui.components.EmptyListMessage

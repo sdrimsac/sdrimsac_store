@@ -1,4 +1,4 @@
-package com.example.sdrimsac_app.viewModel
+package com.example.sdrimsac_app.ViewModel
 
 import android.content.Context
 import android.util.Log
@@ -19,18 +19,35 @@ import com.dantsu.escposprinter.EscPosPrinter
 import com.dantsu.escposprinter.connection.tcp.TcpConnection
 import com.example.sdrimsac_app.ui.print.pdf.PdfPrintHelper
 import java.io.OutputStream
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import kotlin.text.toIntOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 
 class EthernetPrintViewModel(private val context: Context) : ViewModel() {
+
+
+    private val repository = PrinterRepository(context)
+
+    val printers = repository.printersFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
     // Estados para la configuración
     var ipAddress by mutableStateOf("192.168.1.100")
         private set
     var port by mutableStateOf("9100")
         private set
+    var printerName by mutableStateOf("Impresora Ethernet")
 
     // Estados para la prueba de conexión
-    var connectionStatus by mutableStateOf(ConnectionStatus.Idle)
+    var connectionStatus by mutableStateOf<ConnectionStatus>(ConnectionStatus.Idle)
         private set
 
     // Estados para validación
@@ -41,18 +58,34 @@ class EthernetPrintViewModel(private val context: Context) : ViewModel() {
     var saveStatus by mutableStateOf(SaveStatus.Idle)
         private set
 
-    private val repository = PrinterRepository(context)
+
 
     var printStatus by mutableStateOf<PrintStatus>(PrintStatus.Idle)
         private set
 
-    init {
+    /*init {
         // Cargar configuración guardada al iniciar
         viewModelScope.launch {
             repository.ethernetConfig.collect { config ->
                 if (config.ip.isNotEmpty()) {
                     ipAddress = config.ip
                     port = config.port
+                    printerName = config.name
+                    isIpValid = validateIpAddress(ipAddress)
+                }
+            }
+        }
+    }*/
+
+    init {
+        // Cargar configuración guardada al iniciar
+        viewModelScope.launch {
+            repository.printersFlow.collect { printers ->
+                // Tomar la primera impresora si existe
+                printers.firstOrNull()?.let { printer ->
+                    ipAddress = printer.ip
+                    port = printer.port
+                    printerName = printer.name
                     isIpValid = validateIpAddress(ipAddress)
                 }
             }
@@ -279,30 +312,87 @@ class EthernetPrintViewModel(private val context: Context) : ViewModel() {
 
     fun saveConfiguration() {
         viewModelScope.launch {
-            repository.saveEthernetConfig(ipAddress, port)
+            repository.savePrinter(printerName, ipAddress, port) // ahora con nombre
             saveStatus = SaveStatus.Success
             delay(2000)
             saveStatus = SaveStatus.Idle
         }
     }
 
+    fun DeleteConfiguration() {
+        viewModelScope.launch {
+            repository.deletePrinter(printerName) // ahora con nombre
+            saveStatus = SaveStatus.Success
+            delay(2000)
+            saveStatus = SaveStatus.Idle
+        }
+    }
+
+    // EN VIEWMODEL
+    private suspend fun testRealPrinterConnection(): Boolean {
+        return withContext(Dispatchers.IO) {
+            var socket: Socket? = null
+            try {
+                val portNumber = port.toIntOrNull() ?: 9100
+                socket = Socket().apply {
+                    connect(InetSocketAddress(ipAddress, portNumber), 5000)
+                    soTimeout = 3000  // Timeout para lectura
+                }
+
+                val outputStream = socket.getOutputStream()
+                outputStream.write(byteArrayOf(0x1B, 0x76)) // Comando alternativo más compatible
+                outputStream.flush()
+
+                val inputStream = socket.getInputStream()
+                val response = ByteArray(1)
+                val bytesRead = try {
+                    inputStream.read(response)
+                } catch (e: java.net.SocketTimeoutException) {
+                    0 // Timeout de lectura no es fatal
+                }
+
+                // Considerar éxito si al menos se pudo conectar
+                return@withContext true
+
+            } catch (e: Exception) {
+                false
+            } finally {
+                try {
+                    socket?.close()
+                } catch (e: Exception) {
+                    Log.e("SocketClose", "Error closing socket", e)
+                }
+            }
+        }
+    }
+
+    // ACTUALIZAR testConnection()
     fun testConnection() {
         connectionStatus = ConnectionStatus.Testing
 
         viewModelScope.launch {
             try {
-                val result = testBasicConnection()
-
-                connectionStatus = if (result) {
-                    ConnectionStatus.Success
-                } else {
-                    ConnectionStatus.Error
+                // Validar configuración primero
+                val portInt = port.toIntOrNull()
+                if (!isIpValid || portInt == null || portInt !in 1..65535) {
+                    throw Exception("Configuración inválida")
                 }
 
-                delay(3000)
-                connectionStatus = ConnectionStatus.Idle
+                val isConnected = testRealPrinterConnection()
+
+                connectionStatus = if (isConnected) {
+                    ConnectionStatus.Success
+                } else {
+                    ConnectionStatus.Error("No se pudo conectar a la impresora")
+                }
             } catch (e: Exception) {
-                connectionStatus = ConnectionStatus.Error
+                connectionStatus = when (e) {
+                    is SocketTimeoutException -> ConnectionStatus.Error("Timeout: Impresora inalcanzable")
+                    is ConnectException -> ConnectionStatus.Error("Puerto bloqueado o IP incorrecta")
+                    is UnknownHostException -> ConnectionStatus.Error("Dirección IP inválida")
+                    else -> ConnectionStatus.Error(e.message ?: "Error desconocido")
+                }
+            } finally {
                 delay(3000)
                 connectionStatus = ConnectionStatus.Idle
             }
@@ -314,8 +404,12 @@ class EthernetPrintViewModel(private val context: Context) : ViewModel() {
         return ip.matches(pattern.toRegex())
     }
 
-    enum class ConnectionStatus {
-        Idle, Testing, Success, Error
+    // 2. Modifica la definición de ConnectionStatus
+    sealed class ConnectionStatus {
+        object Idle : ConnectionStatus()
+        object Testing : ConnectionStatus()
+        object Success : ConnectionStatus()
+        data class Error(val message: String) : ConnectionStatus()  // Ahora con parámetro
     }
 
     enum class SaveStatus {

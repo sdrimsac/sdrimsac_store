@@ -33,6 +33,7 @@ class SendPaymentViewModel : ViewModel() {
     }
 
     fun savePayment(
+        printerOn : Boolean = false,
         token: String,
         actions: Actions,
         additional_information: String? = null,
@@ -103,6 +104,7 @@ class SendPaymentViewModel : ViewModel() {
                 withTimeout(15000) {
 
                     val SaleNoteRequest = SaleNoteRequest(
+                        printerOn = printerOn,
                         actions = actions,
                         additional_information = additional_information,
                         //advances = advances,

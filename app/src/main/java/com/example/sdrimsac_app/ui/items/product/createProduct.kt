@@ -53,7 +53,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.viewModel.ItemTablesViewModel
+import com.example.sdrimsac_app.ViewModel.ItemTablesViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.ItemUnitTypes
 import com.example.sdrimsac_app.models.ItemsForm
@@ -61,7 +61,7 @@ import com.example.sdrimsac_app.ui.items.product.tabs.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
-import com.example.sdrimsac_app.viewModel.ItemsSaveViewModel
+import com.example.sdrimsac_app.ViewModel.ItemsSaveViewModel
 import com.example.sdrimsac_app.models.Configuration
 import com.example.sdrimsac_app.ui.components.AppHeader
 import kotlinx.coroutines.launch

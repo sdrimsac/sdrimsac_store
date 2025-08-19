@@ -28,7 +28,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sdrimsac_app.ViewModel.PersonFormViewModel
-import com.example.sdrimsac_app.viewModel.PersonTablesViewModel
+import com.example.sdrimsac_app.ViewModel.PersonTablesViewModel
 import com.example.sdrimsac_app.getSavedFqdn
 import com.example.sdrimsac_app.models.*
 import com.example.sdrimsac_app.ui.components.DropdownSelector

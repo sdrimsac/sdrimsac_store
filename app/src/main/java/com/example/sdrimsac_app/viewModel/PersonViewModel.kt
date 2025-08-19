@@ -1,4 +1,4 @@
-package com.example.sdrimsac_app.viewModel
+package com.example.sdrimsac_app.ViewModel
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData

@@ -42,7 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.sdrimsac_app.viewModel.CategoryViewModel
+import com.example.sdrimsac_app.ViewModel.CategoryViewModel
 import androidx.compose.ui.platform.LocalContext
 import com.example.sdrimsac_app.getSavedFqdn
 import androidx.compose.foundation.lazy.items
@@ -63,7 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.sdrimsac_app.ui.components.AppHeader
-import com.example.sdrimsac_app.viewModel.CategoryFormEditViewModel
+import com.example.sdrimsac_app.ViewModel.CategoryFormEditViewModel
 import com.example.sdrimsac_app.ui.components.EmptyListMessage
 import com.example.sdrimsac_app.ui.components.ErrorViewSin
 import com.example.sdrimsac_app.ui.components.LoadingDataCard

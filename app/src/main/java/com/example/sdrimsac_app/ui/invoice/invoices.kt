@@ -31,7 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.example.sdrimsac_app.viewModel.DocumentViewModel
+import com.example.sdrimsac_app.ViewModel.DocumentViewModel
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CardDefaults
@@ -47,9 +47,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.sdrimsac_app.ui.components.AppHeader
-import com.example.sdrimsac_app.viewModel.DispatchesViewModel
-import com.example.sdrimsac_app.viewModel.QotationsViewModel
-import com.example.sdrimsac_app.viewModel.SaleNoteViewModel
+import com.example.sdrimsac_app.ViewModel.DispatchesViewModel
+import com.example.sdrimsac_app.ViewModel.QotationsViewModel
+import com.example.sdrimsac_app.ViewModel.SaleNoteViewModel
 import com.example.sdrimsac_app.ui.dispatches.DispatchesCardScreen
 import com.example.sdrimsac_app.ui.invoice.receipts_invoices.InvoicesReceiptsScreen
 import com.example.sdrimsac_app.ui.invoice.sales_note.SalesNoteCardScreen

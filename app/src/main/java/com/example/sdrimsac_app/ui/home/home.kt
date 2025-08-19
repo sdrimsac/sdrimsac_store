@@ -67,7 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.sdrimsac_app.getSavedFqdn
-import com.example.sdrimsac_app.viewModel.CompaniesViewModel
+import com.example.sdrimsac_app.ViewModel.CompaniesViewModel
 import java.net.InetAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
